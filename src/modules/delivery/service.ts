@@ -47,3 +47,39 @@ export async function listUpazilas(districtId: string) {
     .where(eq(upazilas.districtId, districtId))
     .orderBy(asc(upazilas.name));
 }
+
+export type AddressNames = {
+  divisionName: string;
+  districtName: string;
+  upazilaName: string;
+};
+
+/**
+ * Validates that the selected upazila belongs to the district, and the district
+ * belongs to the division, returning the names snapshotted on the order.
+ */
+export async function getAddressNames(input: {
+  divisionId: string;
+  districtId: string;
+  upazilaId: string;
+}): Promise<AddressNames | null> {
+  const [row] = await db
+    .select({
+      divisionName: divisions.name,
+      districtName: districts.name,
+      upazilaName: upazilas.name,
+    })
+    .from(districts)
+    .innerJoin(divisions, eq(districts.divisionId, divisions.id))
+    .innerJoin(upazilas, eq(upazilas.districtId, districts.id))
+    .where(
+      and(
+        eq(districts.id, input.districtId),
+        eq(districts.divisionId, input.divisionId),
+        eq(upazilas.id, input.upazilaId),
+      ),
+    )
+    .limit(1);
+
+  return row ?? null;
+}

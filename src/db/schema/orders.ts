@@ -6,6 +6,7 @@ import {
   index,
   integer,
   jsonb,
+  pgSequence,
   pgTable,
   text,
   timestamp,
@@ -23,6 +24,11 @@ import {
 import { productVariants } from "./catalog";
 import { districts, divisions, upazilas } from "./geo";
 import { users } from "./staff";
+
+export const orderNumberSequence = pgSequence("order_number_seq", {
+  startWith: 1,
+  increment: 1,
+});
 
 export const orders = pgTable(
   "orders",

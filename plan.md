@@ -1,6 +1,6 @@
 # Cholo Kini — master plan
 
-**Status:** WP0–WP7 complete locally; WP8 next.
+**Status:** WP0–WP8 complete locally; WP9 next.
 **Scope:** Public storefront + staff admin portal for an imported-accessories business in Bangladesh. COD orders, phone confirmation, one warehouse, one Singapore/Dhaka VPS.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (optional until staging; verify price/renewal and own it in the company name).

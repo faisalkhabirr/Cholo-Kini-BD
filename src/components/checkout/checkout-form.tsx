@@ -2,12 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useCartStore } from "@/components/cart/cart-store";
 import { ProductImage } from "@/components/product/product-image";
 import { formatBdt } from "@/lib/money";
-import { normalizeBdPhone } from "@/lib/phone";
 import {
   checkoutFormSchema,
   type CheckoutFormValues,
@@ -29,8 +29,10 @@ async function fetchGeo(url: string): Promise<GeoOption[]> {
 }
 
 export function CheckoutForm() {
+  const router = useRouter();
   const items = useCartStore((state) => state.items);
   const hasHydrated = useCartStore((state) => state.hasHydrated);
+  const clearCart = useCartStore((state) => state.clear);
 
   const [divisions, setDivisions] = useState<GeoOption[]>([]);
   const [districts, setDistricts] = useState<GeoOption[]>([]);
@@ -46,7 +48,8 @@ export function CheckoutForm() {
   const [quoteReload, setQuoteReload] = useState(0);
 
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   const {
     register,
@@ -194,12 +197,74 @@ export function CheckoutForm() {
     return () => controller.abort();
   }, [hasHydrated, items, districtId, quoteReload]);
 
-  function onSubmit(values: CheckoutFormValues) {
-    const phone = normalizeBdPhone(values.phone);
-    setValue("phone", phone.ok ? phone.phone : values.phone);
-    setReviewNotice(
-      `Details checked${phone.ok ? ` for ${phone.phone}` : ""}. Order placement and stock reservation open in the next release.`,
-    );
+  async function onSubmit(values: CheckoutFormValues) {
+    if (!turnstileToken || quoteState !== "ready") return;
+
+    setOrderError(null);
+    const idempotencyKey = idempotencyKeyRef.current ?? crypto.randomUUID();
+    idempotencyKeyRef.current = idempotencyKey;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const utmSource = urlParams.get("utm_source") ?? undefined;
+    const utmMedium = urlParams.get("utm_medium") ?? undefined;
+    const utmCampaign = urlParams.get("utm_campaign") ?? undefined;
+    const fbclid = urlParams.get("fbclid") ?? undefined;
+
+    try {
+      const response = await fetch("/api/v1/checkout/order", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify({
+          items: items.map((item) => ({
+            variantId: item.variantId,
+            qty: item.qty,
+          })),
+          customer: {
+            name: values.name,
+            phone: values.phone,
+            email: values.email || undefined,
+          },
+          address: {
+            divisionId: values.divisionId,
+            districtId: values.districtId,
+            upazilaId: values.upazilaId,
+            area: values.area,
+            addressLine: values.addressLine,
+            landmark: values.landmark || undefined,
+            postcode: values.postcode || undefined,
+          },
+          note: values.note || undefined,
+          turnstileToken,
+          attribution:
+            utmSource || utmMedium || utmCampaign || fbclid
+              ? { utmSource, utmMedium, utmCampaign, fbclid }
+              : undefined,
+        }),
+      });
+
+      const body = (await response.json()) as {
+        data?: { orderNumber: string; accessKey: string };
+        detail?: string;
+      };
+
+      if (!response.ok || !body.data) {
+        setOrderError(body.detail ?? "Could not place the order. Please try again.");
+        if (response.status < 500) idempotencyKeyRef.current = null;
+        return;
+      }
+
+      clearCart();
+      router.push(
+        `/order/${encodeURIComponent(body.data.orderNumber)}?key=${encodeURIComponent(body.data.accessKey)}`,
+      );
+    } catch {
+      setOrderError(
+        "Network error. Your cart is safe. Check your connection and try again.",
+      );
+    }
   }
 
   if (!hasHydrated) {
@@ -251,17 +316,12 @@ export function CheckoutForm() {
   );
   const hasOutOfStock = displayLines.some((line) => !line.inStock);
   const quoteBlocksSubmit = quoteState === "error" || hasOutOfStock;
-  const turnstileBlocksSubmit =
-    Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) && !turnstileToken;
+  const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  const turnstileBlocksSubmit = !turnstileConfigured || !turnstileToken;
+  const quoteNotReady = quoteState !== "ready";
 
   return (
     <div className="mt-6">
-      <div className="mb-6 rounded-xl border border-line bg-surface p-4 text-sm leading-6 text-ink/60">
-        <strong className="text-ink">Preview checkout.</strong> Order submission and
-        stock reservation arrive in the next release. Your cart is saved on this
-        device.
-      </div>
-
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
@@ -587,24 +647,37 @@ export function CheckoutForm() {
           <div className="sticky bottom-0 -mx-4 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             <button
               type="submit"
-              disabled={isSubmitting || quoteBlocksSubmit || turnstileBlocksSubmit}
+              disabled={
+                isSubmitting ||
+                quoteBlocksSubmit ||
+                quoteNotReady ||
+                turnstileBlocksSubmit
+              }
               className="flex h-12 w-full items-center justify-center rounded-full bg-ink text-sm font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Continue to review
+              {isSubmitting
+                ? "Placing order…"
+                : quote?.totalMinor !== null && quote?.totalMinor !== undefined
+                  ? `Place order · ${formatBdt(quote.totalMinor)}`
+                  : "Place order"}
             </button>
             <p className="mt-2 text-center text-xs text-ink/45 lg:text-left">
               {quoteBlocksSubmit
                 ? "Resolve the cart issue above to continue."
-                : turnstileBlocksSubmit
-                  ? "Complete the bot check to continue."
-                  : "No order is placed in this build."}
+                : quoteNotReady
+                  ? "Calculating delivery…"
+                  : !turnstileConfigured
+                    ? "Bot protection is not configured; ordering is disabled."
+                    : !turnstileToken
+                      ? "Complete the bot check to place the order."
+                      : "Cash on Delivery. We call before dispatch."}
             </p>
-            {reviewNotice ? (
+            {orderError ? (
               <p
-                role="status"
-                className="mt-3 rounded-lg border border-success/30 bg-success/5 p-3 text-xs leading-5 text-success"
+                role="alert"
+                className="mt-3 rounded-lg border border-danger/30 bg-danger/5 p-3 text-xs leading-5 text-danger"
               >
-                {reviewNotice}
+                {orderError}
               </p>
             ) : null}
           </div>

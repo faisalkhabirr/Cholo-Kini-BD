@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP7 cart/checkout UI complete locally. Order creation and the full admin portal are not built yet.
+**Status:** WP8 transactional checkout and inventory reservation complete locally. The admin order workflow and full portal are not built yet.
 
 ## Stack
 
@@ -104,6 +104,25 @@ docs/             Plan and runbooks
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
 
+## WP8 acceptance
+
+- [x] `POST /api/v1/checkout/order` with `Idempotency-Key`, RFC 7807 errors, 1 MB body cap
+- [x] Server-side price, delivery fee, free-over, and total recomputation
+- [x] Conditional reservation per variant (`available >= qty`), ordered by `variant_id`
+- [x] Order + items + event + stock ledger + email outbox in one transaction
+- [x] Unique idempotency key; retries return the same order and access key
+- [x] 50 concurrent last-unit orders → exactly **1** succeeds
+- [x] Rollback releases all earlier reservations when any line fails
+- [x] E.164 phone storage (`+8801XXXXXXXXX`), DB check constraint satisfied
+- [x] Turnstile server verification fails closed; IP burst/hourly and phone hourly limits
+- [x] Order number `CK-YYYYMMDD-####` from `order_number_seq` in Asia/Dhaka
+- [x] Confirmation page and `GET /api/v1/orders/{orderNumber}?key=` with access-key hash
+- [x] No stock numbers in responses; only availability booleans
+- [x] **117 tests** pass (72 unit + 45 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+
+> Email outbox rows are queued but **no email is sent until WP12**. The 72h expiry worker is WP10; admin confirmation is WP9. The rate limiter is in-process until the documented shared-store scaling trigger.
+
 ## WP7 acceptance
 
 - [x] Persistent cart (Zustand + `localStorage`, versioned) with 5-per-item cap
@@ -117,7 +136,7 @@ docs/             Plan and runbooks
 - [x] 95 tests pass in a fresh CI-like database
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
 
-> Checkout is a preview: no order is created. WP8 adds the transactional checkout API, stock reservation, and Turnstile server verification. Browser-level 360 px and keyboard checks are still manual; Playwright E2E is WP17.
+> WP8 now creates real orders from this UI. Browser-level 360 px and keyboard checks are still manual; Playwright E2E is WP17.
 
 ## WP6 acceptance
 

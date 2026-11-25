@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_QTY_PER_ITEM,
   checkoutFormSchema,
+  checkoutOrderSchema,
   quoteRequestSchema,
 } from "@/modules/checkout/schemas";
 
@@ -66,6 +67,63 @@ describe("checkoutFormSchema", () => {
       postcode: "41",
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("checkoutOrderSchema", () => {
+  const order = {
+    items: [
+      {
+        variantId: "44444444-4444-4444-8444-444444444444",
+        qty: 2,
+      },
+    ],
+    customer: {
+      name: "Rahim Uddin",
+      phone: "01812 345678",
+      email: "rahim@example.com",
+    },
+    address: {
+      divisionId,
+      districtId,
+      upazilaId,
+      area: "Agrabad",
+      addressLine: "House 12, Road 3, Block B",
+      landmark: "Near Wellpark",
+      postcode: "4100",
+    },
+    note: "Call before delivery",
+    turnstileToken: "test-token",
+    attribution: { utmSource: "facebook", fbclid: "abc123" },
+  };
+
+  it("accepts a complete order payload", () => {
+    expect(checkoutOrderSchema.safeParse(order).success).toBe(true);
+  });
+
+  it("requires a Turnstile token", () => {
+    expect(
+      checkoutOrderSchema.safeParse({ ...order, turnstileToken: "" }).success,
+    ).toBe(false);
+  });
+
+  it("rejects an invalid phone and empty cart", () => {
+    expect(
+      checkoutOrderSchema.safeParse({
+        ...order,
+        customer: { ...order.customer, phone: "0171234567" },
+      }).success,
+    ).toBe(false);
+    expect(checkoutOrderSchema.safeParse({ ...order, items: [] }).success).toBe(false);
+  });
+
+  it("rejects an unknown attribution source", () => {
+    expect(
+      checkoutOrderSchema.safeParse({
+        ...order,
+        attribution: { source: "tiktok" },
+      }).success,
+    ).toBe(false);
   });
 });
 

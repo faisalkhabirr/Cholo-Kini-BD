@@ -415,6 +415,7 @@ export type PublicCheckoutVariant = {
   productSlug: string;
   productName: string;
   variantTitle: string;
+  sku: string;
   unitPriceMinor: number;
   inStock: boolean;
 };
@@ -435,6 +436,7 @@ export async function getPublicCheckoutVariants(
       productSlug: products.slug,
       productName: products.name,
       variantTitle: productVariants.title,
+      sku: productVariants.sku,
       unitPriceMinor: productVariants.priceMinor,
       available: inventory.available,
     })
@@ -456,6 +458,7 @@ export async function getPublicCheckoutVariants(
     productSlug: row.productSlug,
     productName: row.productName,
     variantTitle: row.variantTitle,
+    sku: row.sku,
     unitPriceMinor: row.unitPriceMinor,
     inStock: (row.available ?? 0) > 0,
   }));
