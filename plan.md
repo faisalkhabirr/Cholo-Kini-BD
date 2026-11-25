@@ -256,6 +256,6 @@ Top risks: fake COD orders, overselling, viral traffic, courier returns, wrong e
 
 - `AGENTS.md` — binding rules for coding sessions.
 - `docs/13-roadmap.md` — WP plan, purchase timing, gates.
-- Detailed docs `01`–`12`, `14`–`15` are written before their WPs; `16`–`17` are Phase 2 production guides.
+- Detailed docs `01`–`12`, `14`–`15` are created and maintained as WPs land; `16`–`17` are Phase 2 production guides.
 - One WP at a time: plan → approval → implement → typecheck/lint/test → report. No commit/push without approval.
 - No application code outside a WP. No schema change without a migration. No weakening of tests/constraints.

@@ -1,0 +1,338 @@
+# 05. API design
+
+## 1. Style
+
+REST under `/api/v1`, JSON, Zod contracts. No tRPC/GraphQL: the storefront is server-rendered, the write surface is small, and webhooks are HTTP.
+
+| Topic | Convention |
+|---|---|
+| Base path | `/api/v1` (health at `/api/health`) |
+| Success | `{ "data": ..., "meta": {...} }` |
+| Error | RFC 7807 `application/problem+json` |
+| Auth | HttpOnly session cookie; no bearer tokens |
+| Money | integer poisha |
+| Time | ISO 8601 UTC; UI renders Asia/Dhaka |
+| IDs | UUID |
+| Pagination | catalogue `page`/`pageSize` (max 48); admin cursor `cursor`/`limit` (max 100) |
+| Idempotency | `Idempotency-Key` on checkout and transitions |
+| CSRF | SameSite=Lax + Origin/Sec-Fetch-Site check on cookie mutations |
+| CORS | same-origin only |
+| Cache | admin/checkout/order `no-store`; public catalogue tagged/short TTL |
+| Body limit | 1 MB JSON; 8 MB per image |
+| Tracing | `x-request-id` accepted/generated and returned |
+
+## 2. RFC 7807 errors
+
+```json
+{
+  "type": "https://cholokinibd.shop/problems/out-of-stock",
+  "title": "Out of stock",
+  "status": 409,
+  "detail": "One or more items are no longer available.",
+  "instance": "/api/v1/checkout/order",
+  "code": "OUT_OF_STOCK",
+  "errors": [
+    { "variantId": "uuid", "requested": 2, "available": false }
+  ]
+}
+```
+
+| HTTP | Code | When |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Zod/field validation |
+| 400 | `TURNSTILE_FAILED` | Bot check failed/expired |
+| 401 | `UNAUTHORIZED` | No/invalid session |
+| 403 | `FORBIDDEN` | Valid session, missing permission |
+| 404 | `NOT_FOUND` | Missing or not visible to role |
+| 409 | `CONFLICT` | Status/version conflict |
+| 409 | `OUT_OF_STOCK` | Reservation failed |
+| 409 | `PRICE_CHANGED` | Server price differs from client snapshot |
+| 409 | `INVALID_TRANSITION` | Illegal state change |
+| 409 | `STOCK_CONFLICT` | Adjustment violates `on_hand >= reserved` |
+| 429 | `RATE_LIMITED` | Limit exceeded; `Retry-After` |
+| 500 | `INTERNAL_ERROR` | Unhandled; Sentry id in `requestId` |
+| 503 | `SERVICE_UNAVAILABLE` | DB/provider unavailable |
+
+Never return SQL, stack traces, secrets, or full PII in errors.
+
+## 3. Auth endpoints
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/login` | Public + rate limit | Email/password; may return `2fa_required` |
+| `POST` | `/api/v1/auth/2fa/verify` | Pending 2FA | Complete TOTP |
+| `POST` | `/api/v1/auth/logout` | Staff | Revoke session |
+| `GET` | `/api/v1/auth/session` | Staff | Current user/role |
+| `POST` | `/api/v1/auth/2fa/setup` | Staff | Begin TOTP setup |
+| `POST` | `/api/v1/auth/2fa/enable` | Staff | Confirm TOTP + recovery codes |
+| `POST` | `/api/v1/auth/password/forgot` | Public + rate limit | Generic response |
+| `POST` | `/api/v1/auth/password/reset` | Token | Consume reset token |
+| `POST` | `/api/v1/auth/invitations/accept` | Token | Set password + 2FA |
+
+Cookie: `__Host-ck_session` in production; `ck_session` in development; HttpOnly, Secure (prod), SameSite=Lax, Path=/.
+
+## 4. Public endpoints
+
+| Method | Path | Purpose | Cache |
+|---|---|---|---|
+| `GET` | `/api/v1/products` | List/search/filter/sort/paginate (`q`, `category`, `brand`, `minPrice`, `maxPrice`, `inStock`, `sort`, `page`, `pageSize`) | 30 s + SWR, tag `catalog` |
+| `GET` | `/api/v1/products/{slug}` | PDP data: variants, images, category, in-stock boolean | 60 s, tag `product:{id}` |
+| `GET` | `/api/v1/products/{slug}/availability` | `{ variants: [{ id, inStock }] }` | `no-store` |
+| `GET` | `/api/v1/categories` | Active category tree | 5 min, tag `catalog` |
+| `GET` | `/api/v1/search/suggest?q=` | Up to 8 suggestions | 60 s |
+| `GET` | `/api/v1/banners` | Active hero banners | 60 s |
+| `GET` | `/api/v1/geo/divisions` | Divisions | 1 day |
+| `GET` | `/api/v1/geo/districts?divisionId=` | Districts | 1 day |
+| `GET` | `/api/v1/geo/upazilas?districtId=` | Upazilas | 1 day |
+| `POST` | `/api/v1/delivery/quote` | Fee by district/subtotal | `no-store` |
+| `POST` | `/api/v1/checkout/order` | Create COD order | `no-store` |
+| `GET` | `/api/v1/orders/{orderNumber}?key=` | Confirmation page data | `no-store` |
+| `POST` | `/api/v1/orders/track` | Order number + phone | `no-store` |
+| `GET` | `/api/og/product/{slug}` | 1200×630 PNG | 1 day |
+| `GET` | `/api/health` | DB/version health | `no-store` |
+
+**Public responses never include `on_hand`, `reserved`, or `available`.** Only `inStock: boolean`.
+
+### 4.1 Checkout request
+
+```json
+{
+  "items": [
+    { "variantId": "uuid", "qty": 1 },
+    { "variantId": "uuid", "qty": 2 }
+  ],
+  "customer": {
+    "name": "Rahim Uddin",
+    "phone": "01812345678",
+    "email": "rahim@example.com"
+  },
+  "address": {
+    "divisionId": "uuid",
+    "districtId": "uuid",
+    "upazilaId": "uuid",
+    "area": "Agrabad",
+    "addressLine": "House 12, Road 3, Block B",
+    "landmark": "Near Wellpark",
+    "postcode": "4100"
+  },
+  "note": "Call before delivery",
+  "turnstileToken": "token",
+  "attribution": {
+    "source": "facebook",
+    "utmSource": "facebook",
+    "utmMedium": "paid_social",
+    "utmCampaign": "nov-accessories",
+    "fbclid": "..."
+  }
+}
+```
+
+Header: `Idempotency-Key: <uuid>`.
+
+Response `201` (or `200` for existing key):
+
+```json
+{
+  "data": {
+    "orderNumber": "CK-20261125-0007",
+    "accessKey": "random-url-safe-key",
+    "status": "pending",
+    "totalMinor": 259800,
+    "currency": "BDT",
+    "reservationExpiresAt": "2026-11-28T10:15:30.000Z"
+  },
+  "meta": { "created": true }
+}
+```
+
+The `accessKey` is returned only here and in the redirect. Never log it or send it to analytics.
+
+### 4.2 Track order
+
+`POST /api/v1/orders/track` (POST to keep the phone out of URLs):
+
+```json
+{ "orderNumber": "CK-20261125-0007", "phone": "01812345678" }
+```
+
+Returns status timeline, items, and masked address. No stock counts.
+
+## 5. Admin endpoints
+
+### 5.1 Session/dashboard
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/me` | Any staff | User/role/permissions |
+| `GET` | `/api/v1/admin/dashboard` | Any staff | Counts, revenue, low stock, recent |
+| `GET` | `/api/v1/admin/events` | Any staff | SSE stream (order changes) |
+
+SSE: `text/event-stream`, heartbeat 25 s, `Last-Event-ID` reconnect, `no-store`, bypass Cloudflare cache.
+
+### 5.2 Orders
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/orders` | Any staff (Worker scoped) | `status`, `q`, `from`, `to`, `cursor`, `limit` |
+| `GET` | `/api/v1/admin/orders/{id}` | Any staff (Worker scoped) | Detail + events + notes |
+| `PATCH` | `/api/v1/admin/orders/{id}/transition` | Per state matrix | CAS transition |
+| `POST` | `/api/v1/admin/orders/{id}/notes` | Any staff | Add note |
+| `PATCH` | `/api/v1/admin/orders/{id}/customer` | Owner/Manager/Moderator | Fix name/phone/email/address before ship |
+| `POST` | `/api/v1/admin/orders/{id}/resend-email` | Owner/Manager/Moderator | Requeue template |
+| `POST` | `/api/v1/admin/orders/{id}/extend-ship-by` | Owner/Manager | One 24 h extension, reason required |
+| `GET` | `/api/v1/admin/orders/{id}/packing-slip` | Any staff | Printable HTML/PDF |
+| `GET` | `/api/v1/admin/orders/export` | Owner/Manager/Worker | CSV, audited |
+
+**Transition request:**
+
+```json
+{
+  "to": "confirmed",
+  "expectedStatus": "contacted",
+  "expectedVersion": 3,
+  "note": "Customer confirmed by phone",
+  "reason": null,
+  "condition": null,
+  "courierName": null,
+  "trackingCode": null
+}
+```
+
+Rules:
+- `expectedStatus` and `expectedVersion` are required; mismatch → 409.
+- `reason` required for `cancelled`, `failed`, `returned`.
+- `condition` (`sellable`/`damaged`) required for `returned`.
+- `courierName` required for `shipped` (use “In-house” for self-delivery).
+- If `to === current`, return 200 unchanged (idempotent retry).
+- Illegal → 409 with `allowedNext`.
+
+### 5.3 Delivery, products, images, categories, banners
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/delivery` | Any staff | Confirmed/ready grouped by district |
+| `GET` | `/api/v1/admin/delivery/export` | Owner/Manager/Worker | Courier CSV |
+| `GET` | `/api/v1/admin/products` | Owner/Manager | List/filter |
+| `POST` | `/api/v1/admin/products` | Owner/Manager | Create draft |
+| `GET` | `/api/v1/admin/products/{id}` | Owner/Manager/Worker (read) | Edit payload |
+| `PATCH` | `/api/v1/admin/products/{id}` | Owner/Manager | Update |
+| `POST` | `/api/v1/admin/products/{id}/publish` | Owner/Manager | Validate/publish |
+| `POST` | `/api/v1/admin/products/{id}/archive` | Owner/Manager | Archive |
+| `DELETE` | `/api/v1/admin/products/{id}` | Owner | Only if no orders |
+| `POST` | `/api/v1/admin/products/{id}/images` | Owner/Manager/Worker | Multipart (max 10 × 8 MB) |
+| `PATCH` | `/api/v1/admin/products/{id}/images/reorder` | Owner/Manager/Worker | Order |
+| `PATCH` | `/api/v1/admin/products/{id}/images/{imageId}` | Owner/Manager/Worker | Alt/primary/variant |
+| `DELETE` | `/api/v1/admin/products/{id}/images/{imageId}` | Owner/Manager | Delete R2 objects |
+| `POST` | `/api/v1/admin/products/{id}/variants` | Owner/Manager | Add variant |
+| `PATCH` | `/api/v1/admin/products/{id}/variants/{variantId}` | Owner/Manager | Update |
+| `DELETE` | `/api/v1/admin/products/{id}/variants/{variantId}` | Owner/Manager | Archive/delete if no orders |
+| `GET` | `/api/v1/admin/categories` | Owner/Manager | Tree |
+| `POST` | `/api/v1/admin/categories` | Owner/Manager | Create |
+| `PATCH` | `/api/v1/admin/categories/{id}` | Owner/Manager | Update/reorder |
+| `DELETE` | `/api/v1/admin/categories/{id}` | Owner | Only if empty |
+| `GET` | `/api/v1/admin/banners` | Owner/Manager | List |
+| `POST` | `/api/v1/admin/banners` | Owner/Manager | Create |
+| `PATCH` | `/api/v1/admin/banners/{id}` | Owner/Manager | Update/reorder |
+| `DELETE` | `/api/v1/admin/banners/{id}` | Owner/Manager | Delete |
+
+Product create:
+
+```json
+{
+  "name": "Anker 20W USB-C Charger",
+  "slug": "anker-20w-usb-c-charger",
+  "categoryId": "uuid",
+  "brand": "Anker",
+  "shortDescription": "Compact 20W fast charger.",
+  "description": "<p>...</p>",
+  "status": "DRAFT",
+  "isFeatured": true,
+  "seoTitle": "...",
+  "seoDescription": "...",
+  "variants": [
+    {
+      "sku": "ANK-20W-WHT",
+      "title": "White",
+      "options": { "color": "White" },
+      "priceMinor": 129900,
+      "compareAtPriceMinor": 159900,
+      "weightGrams": 120,
+      "isActive": true
+    }
+  ]
+}
+```
+
+### 5.4 Inventory
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/inventory` | Any staff | On hand/reserved/available, low-stock filter |
+| `GET` | `/api/v1/admin/inventory/{variantId}/movements` | Any staff | Ledger |
+| `POST` | `/api/v1/admin/inventory/{variantId}/adjust` | Owner/Manager (negative); Owner/Manager/Worker (positive) | Delta + reason |
+
+```json
+{ "delta": 10, "reason": "Supplier delivery — INV-1042", "type": "restock" }
+```
+
+Negative delta that would make `on_hand < reserved` → 409 `STOCK_CONFLICT`. No “set to N.”
+
+### 5.5 Reports, staff, settings, audit, email
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/reports/summary?from=&to=` | Owner/Manager | Orders, confirmed/delivered revenue, AOV, cancellation |
+| `GET` | `/api/v1/admin/reports/sales?from=&to=&groupBy=day` | Owner/Manager | Time series |
+| `GET` | `/api/v1/admin/reports/top-products?from=&to=&by=qty|revenue` | Owner/Manager | Top products |
+| `GET` | `/api/v1/admin/reports/low-stock` | Owner/Manager | Low stock |
+| `GET` | `/api/v1/admin/reports/cancellations?from=&to=` | Owner/Manager | Reasons |
+| `GET` | `/api/v1/admin/staff` | Owner | Staff list |
+| `POST` | `/api/v1/admin/staff/invite` | Owner | Invite + role |
+| `PATCH` | `/api/v1/admin/staff/{id}` | Owner | Role/status; last-owner protection |
+| `POST` | `/api/v1/admin/staff/{id}/reset-sessions` | Owner | Revoke sessions |
+| `POST` | `/api/v1/admin/staff/{id}/reset-2fa` | Owner | Reset TOTP |
+| `GET` | `/api/v1/admin/settings` | Owner | Settings (secrets masked) |
+| `PATCH` | `/api/v1/admin/settings` | Owner | Whitelisted keys |
+| `GET` | `/api/v1/admin/audit-log` | Owner | Filter by actor/entity/action/date |
+| `GET` | `/api/v1/admin/email-outbox` | Owner/Manager | Pending/failed |
+| `POST` | `/api/v1/admin/email-outbox/{id}/retry` | Owner/Manager | Retry |
+
+## 6. Webhooks and health
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| `POST` | `/api/webhooks/resend` | Resend/Svix signature | Bounce/complaint/delivered |
+| `POST` | `/api/webhooks/payments/{provider}` | Signature (P2) | Payment status |
+| `POST` | `/api/webhooks/courier/{provider}` | Shared secret/signature (P2) | Delivery status |
+| `GET` | `/api/health` | Public | DB/version health |
+
+No internal cron HTTP endpoints at launch; pg-boss worker runs in-process. Backups run via systemd.
+
+## 7. Rate limits
+
+| Endpoint | Limit | Key |
+|---|---|---|
+| `POST /checkout/order` | 5/h + 2/min burst | IP |
+| `POST /checkout/order` | 3/h | normalized phone |
+| `POST /orders/track` | 10/h | IP |
+| `GET /search/suggest` | 30/min | IP |
+| `GET /products` | 60/min | IP |
+| Staff login | 5/15 min, then 15 min lock | IP + email |
+| Admin mutations | 120/min | user |
+| Image upload | 30/h | user |
+| Webhooks | 300/min | provider |
+| Any public API | 100/min | IP |
+
+`429` includes `Retry-After`. Cloudflare adds coarse limits/WAF.
+
+## 8. Idempotency and concurrency
+
+- Checkout: unique `orders.idempotency_key`; duplicate returns the existing order.
+- Transitions: `expectedStatus` + `expectedVersion`; CAS update; retry with same target is a no-op.
+- Stock: conditional `UPDATE`; ledger unique keys.
+- Outbox: `dedupe_key` prevents duplicate email.
+- Webhooks: provider event id stored in `webhook_events` (P2).
+
+## 9. OpenAPI
+
+Zod schemas in `src/modules/*/schemas.ts`; generate `docs/api/openapi.json` in CI. Every endpoint: auth, validation, error codes, rate limit, audit, integration test.

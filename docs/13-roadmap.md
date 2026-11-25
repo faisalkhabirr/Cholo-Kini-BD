@@ -145,7 +145,7 @@ WP0 is implemented and locally verified:
 - CI with Postgres service.
 - `AGENTS.md`, `plan.md`, this roadmap.
 
-Remaining before WP1: review WP0 output, approve, and create the detailed `01`–`12` and `14`–`15` docs.
+The detailed `01`–`12` and `14`–`15` docs are now created. Remaining before WP1: review this documentation pass, then approve WP1 (schema/migrations).
 
 ## 8. Phase 2 documents
 

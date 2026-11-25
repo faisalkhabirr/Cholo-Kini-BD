@@ -87,7 +87,10 @@ docs/             Plan and runbooks
 
 - `plan.md` — master plan summary
 - `docs/README.md` — documentation index and status
+- `docs/01-overview.md` through `docs/12-costs.md` — detailed plan
 - `docs/13-roadmap.md` — WP0–WP21 roadmap, purchase timing, and gates
+- `docs/14-qa-launch-risks.md` — QA, launch, maintenance, risk register
+- `docs/15-structure-agents.md` — structure and AI workflow
 - `AGENTS.md` — binding rules for every coding session
 
 ## Security notes

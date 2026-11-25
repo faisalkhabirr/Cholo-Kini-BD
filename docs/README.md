@@ -11,25 +11,25 @@ WP0 creates the minimum guardrails so the first code is not built on assumptions
 - `AGENTS.md` — binding engineering rules
 - `README.md` — local setup and WP0 acceptance
 
-The detailed documents below are written before their corresponding work packages. They are listed here so the structure is fixed and no one invents a different one.
+The detailed documents below are created. Each work package updates the relevant document when behavior changes; do not let docs drift from code.
 
-| File | Contents | Needed before |
+| File | Contents | Relevant phase |
 |---|---|---|
-| `01-overview.md` | Executive summary, decisions, assumptions, feature split | WP1 |
+| `01-overview.md` | Executive summary, decisions, assumptions, feature split | WP0–WP1 |
 | `02-roles-flows.md` | Owner/manager/moderator/worker permissions, customer/admin flows | WP2 |
-| `03-architecture.md` | Mermaid architecture, ADRs, monolith vs services, MongoDB vs PostgreSQL | WP1 |
+| `03-architecture.md` | Mermaid architecture, ADRs, monolith vs services, MongoDB vs PostgreSQL | WP0–WP1 |
 | `04-database.md` | Full Drizzle schema, ER diagram, indexes, constraints | WP1 |
-| `05-api.md` | REST `/api/v1`, RFC 7807 errors, auth, rate limits | WP2 |
-| `06-orders-inventory.md` | State machine, reserve/confirm/ship/deduct, 72h expiry, edge cases | WP8 |
-| `07-frontend.md` | Page map, design system, gallery, carousel, mobile, SEO | WP5 |
-| `08-admin.md` | Admin screens, order detail, inventory, delivery, reports | WP9 |
-| `09-security.md` | Threat model, OWASP controls, sessions, uploads, PII | WP2 |
-| `10-scalability-infra.md` | Load estimates, caching, scaling triggers, VPS, CI/CD, backups | WP18 |
+| `05-api.md` | REST `/api/v1`, RFC 7807 errors, auth, rate limits | WP2+ |
+| `06-orders-inventory.md` | State machine, reserve/confirm/ship/deduct, 72h expiry, edge cases | WP8–WP10 |
+| `07-frontend.md` | Page map, design system, gallery, carousel, mobile, SEO | WP5–WP7 |
+| `08-admin.md` | Admin screens, order detail, inventory, delivery, reports | WP9–WP13 |
+| `09-security.md` | Threat model, OWASP controls, sessions, uploads, PII | WP2, WP15 |
+| `10-scalability-infra.md` | Load estimates, caching, scaling triggers, VPS, CI/CD, backups | WP18–WP19 |
 | `11-domain-services.md` | Domain/DNS/SSL/email, R2, Resend, Cloudflare, Meta | WP18 |
 | `12-costs.md` | BDT/USD launch/growth/high traffic, free-tier limits | WP18 |
-| `13-roadmap.md` | **Created.** WP0–WP21, purchase timing, gates | Now |
-| `14-qa-launch-risks.md` | Test plan, UAT, launch checklist, risk register | WP17 |
-| `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1 |
+| `13-roadmap.md` | **Created.** WP0–WP21, purchase timing, gates | All |
+| `14-qa-launch-risks.md` | Test plan, UAT, launch checklist, risk register | WP17–WP21 |
+| `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1+ |
 | `16-production-guide.md` | Live production setup, account/server/domain/Coolify runbook | Phase 2 |
 | `17-purchase-timeline.md` | Purchase checklist with status and exact costs | Phase 2 |
 
