@@ -164,7 +164,7 @@ Returns status timeline, items, and masked address. No stock counts.
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
 | `GET` | `/api/v1/admin/me` | Any staff | User/role/permissions |
-| `GET` | `/api/v1/admin/events` | Orders view (Worker filtered) | SSE stream (`order.created`, `order.updated`) |
+| `GET` | `/api/v1/admin/events` | Orders view (Worker filtered) | SSE stream (`order.created`, `order.updated`, `order.alert`) |
 
 SSE: `text/event-stream`, heartbeat 25 s, `Last-Event-ID` reconnect (up to 100 events), `no-store`, bypass Cloudflare cache. The dashboard page reads counts server-side; no separate dashboard API yet.
 
@@ -176,8 +176,9 @@ SSE: `text/event-stream`, heartbeat 25 s, `Last-Event-ID` reconnect (up to 100 e
 | `GET` | `/api/v1/admin/orders/{id}` | Orders view (Worker scoped) | Detail + items + events + notes |
 | `POST` | `/api/v1/admin/orders/{id}/transitions` | Per state matrix | CAS status transition |
 | `POST` | `/api/v1/admin/orders/{id}/notes` | Orders notes | Add note |
+| `POST` | `/api/v1/admin/orders/{id}/extend-ship-by` | Owner/Manager | One 24 h extension, reason required |
 
-Customer edits, resend-email, ship-by extension, CSV export, and a dedicated packing-slip endpoint are deferred to later work packages. The detail page has a browser print action.
+Customer edits, resend-email, CSV export, and a dedicated packing-slip endpoint are deferred to later work packages. The detail page has a browser print action.
 
 **Transition request:**
 
@@ -207,8 +208,9 @@ Rules:
 
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
-| `GET` | `/api/v1/admin/delivery` | Any staff | Confirmed/ready grouped by district |
-| `GET` | `/api/v1/admin/delivery/export` | Owner/Manager/Worker | Courier CSV |
+| `GET` | `/api/v1/admin/delivery` | Delivery view | Confirmed/ready queue |
+| `GET` | `/api/v1/admin/delivery/export?status=ready\|confirmed` | Delivery export | Safe CSV; audited, no-store |
+| `POST` | `/api/v1/admin/delivery/ship` | Orders fulfil | Bulk ready→shipped; partial results |
 | `GET` | `/api/v1/admin/products` | Owner/Manager | List/filter |
 | `POST` | `/api/v1/admin/products` | Owner/Manager | Create draft |
 | `GET` | `/api/v1/admin/products/{id}` | Owner/Manager/Worker (read) | Edit payload |
@@ -264,15 +266,15 @@ Product create:
 
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
-| `GET` | `/api/v1/admin/inventory` | Any staff | On hand/reserved/available, low-stock filter |
-| `GET` | `/api/v1/admin/inventory/{variantId}/movements` | Any staff | Ledger |
-| `POST` | `/api/v1/admin/inventory/{variantId}/adjust` | Owner/Manager (negative); Owner/Manager/Worker (positive) | Delta + reason |
+| `GET` | `/api/v1/admin/inventory` | Inventory view | On hand/reserved/available, low-stock filter, search |
+| `GET` | `/api/v1/admin/inventory/{variantId}` | Inventory view | Variant stock + latest 100 ledger rows |
+| `POST` | `/api/v1/admin/inventory/{variantId}/adjustments` | Restock (positive) / adjust (negative) | Delta + reason; `Idempotency-Key` required |
 
 ```json
 { "delta": 10, "reason": "Supplier delivery — INV-1042", "type": "restock" }
 ```
 
-Negative delta that would make `on_hand < reserved` → 409 `STOCK_CONFLICT`. No “set to N.”
+Negative delta that would make `on_hand < reserved` → 409 `INSUFFICIENT_STOCK`. Duplicate idempotency key returns the existing ledger row with 200. No “set to N.”
 
 ### 5.5 Reports, staff, settings, audit, email
 

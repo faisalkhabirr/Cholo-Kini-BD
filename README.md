@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP9 admin order workflow, stock transitions, and SSE complete locally. Inventory/expiry, reports, and the rest of the admin portal are not built yet.
+**Status:** WP11 delivery operations, CSV export, and bulk shipping complete locally. Email, reports, and the rest of the admin portal are not built yet.
 
 ## Stack
 
@@ -54,6 +54,8 @@ pnpm db:seed            # seed geo, delivery rates, settings (idempotent)
 pnpm db:seed:demo       # seed the 20-product demo catalogue (staging/dev only)
 pnpm db:seed:geo        # regenerate geo.json from bangladesh-geo-data
 pnpm create:owner       # one-time Owner creation; requires OWNER_EMAIL/OWNER_PASSWORD
+pnpm worker             # pg-boss worker: expiry, deadline alerts, reconciliation
+pnpm inventory:reconcile # one-off ledger-vs-projection check; exits 1 on drift
 ```
 
 ## Health check
@@ -104,6 +106,44 @@ docs/             Plan and runbooks
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
 
+## WP11 acceptance
+
+- [x] Delivery queue grouped by district; confirmed and ready counts + COD totals
+- [x] Customer, phone, address, landmark/note, item count, COD, dispatch deadline
+- [x] Printable manifest at `/admin/delivery/manifest`
+- [x] CSV export for ready/all: UTF-8 BOM, RFC 4180 quoting, formula-injection protection
+- [x] Export requires `delivery.export` and writes an audit entry without PII
+- [x] Bulk hand-over only for Ready orders, using the existing ready → shipped transition
+- [x] Partial bulk results: each order succeeds/fails independently; stock deducts once
+- [x] Courier adapter interface stub (`manual`) with no provider SDK
+- [x] Worker/Manager/Owner can ship; Moderator is read-only
+- [x] **149 tests** pass (84 unit + 65 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+- [x] Smoke: delivery page 200, bulk ship partial result, CSV generated, stock deducted
+
+> CSV export includes full customer PII by design and is restricted/audited. Courier integration is manual until a provider adapter is added. Emails remain queued for WP12.
+
+## WP10 acceptance
+
+- [x] Inventory list/search/low-stock filter with on-hand, reserved, available, threshold
+- [x] Variant ledger history with order, actor, reason, and deltas
+- [x] Delta-only adjustments with reason; positive Worker+, negative Owner/Manager
+- [x] Idempotent adjustments; duplicate key returns the existing ledger row
+- [x] Negative adjustments cannot push on-hand below reserved
+- [x] pg-boss worker: expiry every 5 min, T-12h alerts every 15 min, reconcile daily
+- [x] Pending/contacted reservations expire after 72h and release stock
+- [x] Confirmed/ready orders expire at `ship_by` and release stock
+- [x] T-12h alert marker + SSE `order.alert`, once per deadline
+- [x] One-time Manager/Owner 24h deadline extension with reason, note, and audit
+- [x] Reconciliation compares ledger sums to inventory projections and reports drift
+- [x] Demo seed backfills `initial` ledger rows
+- [x] **143 tests** pass (79 unit + 64 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+- [x] `pnpm worker` starts and registers all three schedules
+- [x] Production smoke: inventory pages 200, +1/−1 adjustments, duplicate 200, reconcile clean
+
+> The worker must run as a separate process (`pnpm worker`). Emails remain queued for WP12. Reports and customer edits are later packages. Reconciliation alerts are currently job/CLI logs and fail non-zero; Sentry routing is WP19.
+
 ## WP9 acceptance
 
 - [x] Admin shell, dashboard counts, order queue with status tabs/search/pagination
@@ -122,7 +162,7 @@ docs/             Plan and runbooks
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
 - [x] Seeded-session smoke: admin page 200, create event, transition event, audit row
 
-> Emails remain queued for WP12. The 72h expiry worker and ship-by extension/alerting are WP10. Delivery grouping/export, customer edits, resend-email, and reports are later packages. The SSE listener is single-node and replays the latest 100 events after reconnect.
+> Emails remain queued for WP12. The 72h expiry worker and ship-by extension/alerting are implemented in WP10. Delivery grouping/export, customer edits, resend-email, and reports are later packages. The SSE listener is single-node and replays the latest 100 events after reconnect.
 
 ## WP8 acceptance
 
@@ -141,7 +181,7 @@ docs/             Plan and runbooks
 - [x] **117 tests** pass (72 unit + 45 integration)
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
 
-> Email outbox rows are queued but **no email is sent until WP12**. The 72h expiry worker is WP10. The rate limiter is in-process until the documented shared-store scaling trigger.
+> Email outbox rows are queued but **no email is sent until WP12**. The 72h expiry worker is implemented in WP10. The rate limiter is in-process until the documented shared-store scaling trigger.
 
 ## WP7 acceptance
 

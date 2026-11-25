@@ -5,6 +5,10 @@ import type { PublicUser } from "@/modules/auth/service";
 import type { CheckoutOrderInput } from "@/modules/checkout/schemas";
 import { createOrder } from "@/modules/checkout/service";
 import {
+  buildDeliveryExport,
+  shipDeliveryOrders,
+} from "@/modules/delivery/service";
+import {
   addOrderNote,
   getOrderAdmin,
   getOrderStatusCounts,
@@ -38,6 +42,8 @@ const ids = {
   returnDamaged: randomUUID(),
   stale: randomUUID(),
   workerOrder: randomUUID(),
+  bulkReady: randomUUID(),
+  bulkConfirmed: randomUUID(),
 };
 
 const orderKeys: string[] = [];
@@ -178,6 +184,8 @@ async function seed() {
     [ids.returnDamaged, "Return damaged", "return-damaged"],
     [ids.stale, "Stale", "stale"],
     [ids.workerOrder, "Worker order", "worker-order"],
+    [ids.bulkReady, "Bulk ready", "bulk-ready"],
+    [ids.bulkConfirmed, "Bulk confirmed", "bulk-confirmed"],
   ] as const;
 
   for (const [id, title, signature] of variants) {
@@ -230,6 +238,7 @@ async function cleanup() {
       orderIds,
     ]);
   }
+  await pool!.query(`delete from audit_log where entity_type = 'delivery'`);
 
   await pool!.query(`delete from products where id = $1`, [ids.product]);
   await pool!.query(`delete from categories where id = $1`, [ids.category]);
@@ -511,5 +520,59 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
     });
 
     expect((await inventoryFor(ids.cancel)).reserved).toBe(0);
+  });
+
+  it("bulk-ships ready orders and reports confirmed orders as failures", async () => {
+    const ready = await seedOrder(ids.bulkReady);
+    const confirmed = await seedOrder(ids.bulkConfirmed);
+
+    await transition(ready.id, "pending", "confirmed", moderator);
+    await transition(ready.id, "confirmed", "ready", worker);
+
+    await transition(confirmed.id, "pending", "confirmed", moderator);
+
+    const result = await shipDeliveryOrders({
+      orderIds: [ready.id, confirmed.id],
+      courierName: "Pathao",
+      trackingCode: "BULK-1",
+      actor: worker,
+      meta: { ip: null, userAgent: "vitest" },
+    });
+
+    expect(result.shipped).toEqual([
+      { orderId: ready.id, orderNumber: ready.orderNumber },
+    ]);
+    expect(result.failed).toHaveLength(1);
+    expect(result.failed[0]).toMatchObject({
+      orderId: confirmed.id,
+      code: "STALE_STATUS",
+    });
+
+    expect(await inventoryFor(ids.bulkReady)).toEqual({
+      on_hand: 9,
+      reserved: 0,
+      available: 9,
+    });
+
+    const { rows } = await pool!.query<{ status: string }>(
+      `select status from orders where id = $1`,
+      [confirmed.id],
+    );
+    expect(rows[0]!.status).toBe("confirmed");
+
+    const exported = await buildDeliveryExport({
+      actor: worker,
+      meta: { ip: null, userAgent: "vitest" },
+    });
+    expect(exported.csv.startsWith("\uFEFF")).toBe(true);
+    expect(exported.csv).toContain("Order,Customer,Phone");
+    expect(exported.csv).toContain(confirmed.orderNumber);
+    expect(exported.csv).not.toContain(ready.orderNumber);
+    expect(exported.csv).toContain("'+8801812345678");
+
+    const { rows: audit } = await pool!.query<{ count: number }>(
+      `select count(*)::int as count from audit_log where entity_type = 'delivery' and action = 'delivery.exported'`,
+    );
+    expect(audit[0]!.count).toBeGreaterThanOrEqual(1);
   });
 });

@@ -1,0 +1,104 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PrintButton } from "@/components/admin/print-button";
+import { formatDhakaDateTime } from "@/lib/datetime";
+import { formatBdt } from "@/lib/money";
+import { requireCurrentPermission } from "@/modules/auth/server";
+import { listDeliveryOrders } from "@/modules/orders/service";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Delivery manifest",
+  robots: { index: false, follow: false },
+};
+
+export default async function DeliveryManifestPage() {
+  await requireCurrentPermission("delivery.view");
+  const orders = await listDeliveryOrders();
+
+  const groups = new Map<string, typeof orders>();
+  for (const order of orders) {
+    const list = groups.get(order.districtName) ?? [];
+    list.push(order);
+    groups.set(order.districtName, list);
+  }
+
+  const total = orders.reduce((sum, order) => sum + order.totalMinor, 0);
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href="/admin/delivery" className="text-sm text-ink/55 underline">
+          ← Delivery
+        </Link>
+        <PrintButton />
+      </div>
+
+      <h1 className="mt-4 font-display text-3xl">Delivery manifest</h1>
+      <p className="mt-1 text-sm text-ink/55">
+        {orders.length} order{orders.length === 1 ? "" : "s"} ·{" "}
+        {formatBdt(total)} COD · generated {formatDhakaDateTime(new Date())}
+      </p>
+
+      {orders.length === 0 ? (
+        <p className="mt-8 text-sm text-ink/50">No confirmed or ready orders.</p>
+      ) : (
+        <div className="mt-6 space-y-6">
+          {[...groups.entries()]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([district, districtOrders]) => {
+              const cod = districtOrders.reduce((sum, order) => sum + order.totalMinor, 0);
+              return (
+                <section key={district}>
+                  <h2 className="font-display text-xl">
+                    {district} · {districtOrders.length} · {formatBdt(cod)}
+                  </h2>
+                  <table className="mt-2 w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-line">
+                        <th className="py-2 pr-2">Order</th>
+                        <th className="py-2 pr-2">Customer</th>
+                        <th className="py-2 pr-2">Phone</th>
+                        <th className="py-2 pr-2">Address</th>
+                        <th className="py-2 pr-2">Items</th>
+                        <th className="py-2 pr-2 text-right">COD</th>
+                        <th className="py-2 text-right">Deadline</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {districtOrders.map((order) => (
+                        <tr key={order.id} className="border-b border-line/70 align-top">
+                          <td className="py-2 pr-2 font-medium">{order.orderNumber}</td>
+                          <td className="py-2 pr-2">{order.customerName}</td>
+                          <td className="py-2 pr-2">{order.customerPhone}</td>
+                          <td className="py-2 pr-2">
+                            {order.addressLine}
+                            {order.area ? `, ${order.area}` : ""}, {order.upazilaName}
+                            {order.postcode ? ` ${order.postcode}` : ""}
+                            {order.landmark ? ` · ${order.landmark}` : ""}
+                            {order.customerNote ? (
+                              <span className="block text-ink/55">
+                                Note: {order.customerNote}
+                              </span>
+                            ) : null}
+                          </td>
+                          <td className="py-2 pr-2">{order.itemCount}</td>
+                          <td className="py-2 pr-2 text-right">
+                            {formatBdt(order.totalMinor)}
+                          </td>
+                          <td className="py-2 text-right">
+                            {order.shipBy ? formatDhakaDateTime(order.shipBy) : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </section>
+              );
+            })}
+        </div>
+      )}
+    </main>
+  );
+}
