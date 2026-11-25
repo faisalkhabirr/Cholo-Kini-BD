@@ -63,6 +63,18 @@ export const imageReorderSchema = z.object({
   imageIds: z.array(z.string().uuid()).min(1),
 });
 
+export const publicProductQuerySchema = z.object({
+  q: z.string().trim().max(120).optional(),
+  category: z.string().trim().regex(slugPattern).optional(),
+  brand: z.string().trim().max(120).optional(),
+  minPrice: z.coerce.number().int().min(0).optional(),
+  maxPrice: z.coerce.number().int().min(0).optional(),
+  inStock: z.enum(["true", "false"]).optional(),
+  sort: z.enum(["newest", "price_asc", "price_desc", "featured"]).default("newest"),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(48).default(12),
+});
+
 export const productListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).optional(),

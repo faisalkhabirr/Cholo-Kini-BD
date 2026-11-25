@@ -2,6 +2,7 @@ import "dotenv/config";
 import { sql } from "drizzle-orm";
 import { db, pool } from "./index";
 import {
+  banners,
   categories,
   deliveryRates,
   districts,
@@ -199,6 +200,28 @@ async function upsertGeo() {
 }
 
 async function seedDemoCatalogue() {
+  const [existingBanner] = await db.select({ id: banners.id }).from(banners).limit(1);
+  if (!existingBanner) {
+    await db.insert(banners).values([
+      {
+        title: "Imported accessories, delivered.",
+        subtitle: "Cash on Delivery. Phone-confirmed orders. Carefully chosen everyday gear.",
+        imageKey: "",
+        href: "/shop",
+        sortOrder: 0,
+        isActive: true,
+      },
+      {
+        title: "Everyday carry, upgraded.",
+        subtitle: "Chargers, cables, audio, power banks, and desk essentials.",
+        imageKey: "",
+        href: "/shop?sort=featured",
+        sortOrder: 1,
+        isActive: true,
+      },
+    ]);
+  }
+
   const insertedCategories = await db
     .insert(categories)
     .values(

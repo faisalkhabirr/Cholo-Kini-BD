@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP4 catalogue admin complete locally. The storefront and the rest of the admin portal are not built yet.
+**Status:** WP5 storefront home/listing/search complete locally. The product detail experience and full admin portal are not built yet.
 
 ## Stack
 
@@ -103,6 +103,21 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP5 acceptance
+
+- [x] Storefront layout, header, footer, home, shop, category, search, basic PDP
+- [x] Hero carousel with Embla; text-only demo banners, image banners later
+- [x] Product cards, price ranges, In/Out only (no stock numbers)
+- [x] Filters: search, category, brand, price, in-stock; sort; pagination
+- [x] Postgres FTS + `pg_trgm` search and suggestions
+- [x] Public APIs: products, product detail, availability, categories, banners, suggestions
+- [x] Basic metadata, canonical links, noindex search, robots/sitemap
+- [x] 20 demo products browsable; page smoke tests returned 200
+- [x] 60 tests pass in a fresh CI-like database
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
+
+> LCP has not been measured with Lighthouse yet; that belongs to WP16 performance hardening.
 
 ## WP4 acceptance
 
