@@ -1,6 +1,6 @@
 # 01. Overview, decisions, and scope
 
-**Status:** WP0–WP5 complete; WP6 PDP/gallery/SEO complete locally, pending review.
+**Status:** WP0–WP6 complete; WP7 cart/checkout UI complete locally, pending review.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (buy before staging; verify renewal and company ownership).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly.
@@ -181,8 +181,9 @@ WP0 is complete:
 - Catalogue admin: categories, products, variants, images, publishing, SEO, audit (WP4).
 - Storefront home, category/listing, search, filters, hero carousel, public APIs (WP5).
 - PDP gallery/lightbox, variant/availability panel, JSON-LD, dynamic OG image, product sitemap (WP6).
+- Persistent cart, drawer/cart page, checkout form, geo cascade, delivery quote, Turnstile point (WP7).
 - `/api/health`.
 - Vitest + integration test + CI.
 - `AGENTS.md`, `plan.md`, roadmap.
 
-Next: WP7 cart/checkout UI after WP6 review. Full details in `docs/13-roadmap.md`.
+Next: WP8 transactional checkout API and stock reservation after WP7 review. Full details in `docs/13-roadmap.md`.

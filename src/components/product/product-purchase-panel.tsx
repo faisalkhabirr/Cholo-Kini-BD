@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useCartStore } from "@/components/cart/cart-store";
 import { formatBdt } from "@/lib/money";
 import type { PublicProductDetail } from "@/modules/catalog/public";
 
 export function ProductPurchasePanel({ product }: { product: PublicProductDetail }) {
+  const router = useRouter();
+  const addItem = useCartStore((state) => state.addItem);
   const initial = useMemo(
     () => product.variants.find((variant) => variant.inStock) ?? product.variants[0]!,
     [product.variants],
   );
   const [selectedId, setSelectedId] = useState(initial.id);
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<number | null>(null);
   const [availability, setAvailability] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(product.variants.map((variant) => [variant.id, variant.inStock])),
   );
@@ -48,12 +54,40 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
     };
   }, [product.slug]);
 
+  useEffect(() => {
+    return () => {
+      if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);
+    };
+  }, []);
+
   const selected =
     product.variants.find((variant) => variant.id === selectedId) ?? initial;
   const selectedInStock = availability[selected.id] ?? selected.inStock;
   const hasDiscount =
     selected.compareAtPriceMinor !== null &&
     selected.compareAtPriceMinor > selected.priceMinor;
+
+  function addSelectedToCart() {
+    const image =
+      product.images.find((item) => item.variantId === selected.id) ?? product.images[0];
+    addItem({
+      variantId: selected.id,
+      productId: product.id,
+      productSlug: product.slug,
+      name: product.name,
+      variantTitle: selected.title,
+      priceMinor: selected.priceMinor,
+      imageUrl: image?.thumbUrl ?? null,
+    });
+    setAdded(true);
+    if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);
+    addedTimer.current = window.setTimeout(() => setAdded(false), 2500);
+  }
+
+  function buyNow() {
+    addSelectedToCart();
+    router.push("/checkout");
+  }
 
   return (
     <div>
@@ -96,7 +130,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
                   type="button"
                   aria-pressed={variant.id === selected.id}
                   onClick={() => setSelectedId(variant.id)}
-                  className={`rounded-full border px-4 py-2 text-sm transition-colors ${
+                  className={`min-h-11 rounded-full border px-4 py-2 text-sm transition-colors ${
                     variant.id === selected.id
                       ? "border-ink bg-ink text-paper"
                       : inStock
@@ -115,23 +149,25 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <button
           type="button"
-          disabled
-          title="Cart and checkout are added in the next work package."
+          onClick={addSelectedToCart}
+          disabled={!selectedInStock}
           className="h-12 flex-1 rounded-full bg-ink text-sm font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Add to Cart
+          {selectedInStock ? "Add to Cart" : "Out of Stock"}
         </button>
         <button
           type="button"
-          disabled
-          title="Cart and checkout are added in the next work package."
+          onClick={buyNow}
+          disabled={!selectedInStock}
           className="h-12 flex-1 rounded-full border border-line bg-surface text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
         >
           Buy Now
         </button>
       </div>
-      <p className="mt-3 text-xs text-ink/45">
-        Ordering opens in the next work package. Cash on Delivery will be available.
+      <p className="mt-3 text-xs text-ink/45" aria-live="polite">
+        {added
+          ? "Added to your cart."
+          : "Cash on Delivery available. We call to confirm every order."}
       </p>
     </div>
   );

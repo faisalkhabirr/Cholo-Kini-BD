@@ -1,6 +1,6 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0–WP5 complete; WP6 PDP/gallery/SEO complete locally, pending review. WP7 is next.
+**Status:** WP0–WP6 complete; WP7 cart/checkout UI complete locally, pending review. WP8 is next.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.
@@ -44,7 +44,7 @@
 | **WP4** | Catalogue admin — **done locally** | Categories, products, variants, images, publish/archive, SEO, preview | Admin catalogue | Create/publish product with 3 variants/5 images; audit | 5 |
 | **WP5** | Storefront home/PLP/search — **done locally** | Hero, categories, featured/new, filters, sort, pagination, Postgres FTS + trigram | Storefront listing | 20 products browsable; filters/search; LCP <2.5 s | 5 |
 | **WP6** | PDP/gallery/SEO — **done locally** | Gallery/zoom/swipe, variants, availability boolean, Buy Now/Add to Cart, JSON-LD, OG | PDP | No stock numbers; gallery works; Facebook preview | 4 |
-| **WP7** | Cart + checkout UI | Cart store, drawer/page, qty limits, BD address, delivery fee, Turnstile, review | Checkout UI | Persists; validation; 360 px | 4 |
+| **WP7** | Cart + checkout UI — **done locally** | Cart store, drawer/page, qty limits, BD address, delivery quote, Turnstile point, review | Checkout UI | Persists; validation; 360 px | 4 |
 | **WP8** | Checkout API + inventory | Atomic reserve, idempotency, server-side price/fee, order + items + events + ledger + outbox, RFC 7807 | Order creation | 50 concurrent/1 unit → 1 order; duplicate → same; rollback | 6 |
 | **WP9** | Admin orders + state machine + SSE | Orders list/detail, CAS transitions, notes, events/audit, SSE + LISTEN/NOTIFY, packing slip | Confirmation workflow | Legal/illegal transitions; SSE reconnect; conflict | 6 |
 | **WP10** | Inventory + 72h expiry | On-hand/reserved/available, restock/adjust, ledger, pg-boss expiry, confirmed `ship_by`, reconciliation | Inventory admin | Permissions; ledger reconciles; expiry releases | 4 |
@@ -145,7 +145,7 @@ WP0 is implemented and locally verified:
 - CI with Postgres service.
 - `AGENTS.md`, `plan.md`, this roadmap.
 
-The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP6 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, and PDP/gallery/SEO. The fresh CI-like database passes 60 tests. Remaining: review WP6 output, then approve WP7 (cart/checkout UI).
+The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP7 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, PDP/gallery/SEO, and cart/checkout UI. The fresh CI-like database passes 95 tests. Remaining: review WP7 output, then approve WP8 (transactional checkout API and inventory reservation). Checkout is intentionally a preview: no order is created until WP8.
 
 ## 8. Phase 2 documents
 

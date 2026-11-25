@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CartButton } from "@/components/cart/cart-button";
 
 export function SiteHeader() {
   return (
@@ -24,9 +25,10 @@ export function SiteHeader() {
             name="q"
             type="search"
             placeholder="Search accessories…"
-            className="h-10 w-full rounded-full border border-line bg-surface px-4 text-sm outline-none focus:border-accent"
+            className="h-10 w-full rounded-full border border-line bg-surface px-4 text-base outline-none focus:border-accent sm:text-sm"
           />
         </form>
+        <CartButton />
       </div>
     </header>
   );

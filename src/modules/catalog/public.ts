@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   banners,
@@ -407,6 +407,58 @@ export async function getProductAvailability(slug: string) {
       inStock: (variant.available ?? 0) > 0,
     })),
   };
+}
+
+export type PublicCheckoutVariant = {
+  variantId: string;
+  productId: string;
+  productSlug: string;
+  productName: string;
+  variantTitle: string;
+  unitPriceMinor: number;
+  inStock: boolean;
+};
+
+/**
+ * Bulk variant lookup for the checkout quote. Returns only an in-stock boolean;
+ * never on_hand, reserved, or available.
+ */
+export async function getPublicCheckoutVariants(
+  variantIds: string[],
+): Promise<PublicCheckoutVariant[]> {
+  if (variantIds.length === 0) return [];
+
+  const rows = await db
+    .select({
+      variantId: productVariants.id,
+      productId: products.id,
+      productSlug: products.slug,
+      productName: products.name,
+      variantTitle: productVariants.title,
+      unitPriceMinor: productVariants.priceMinor,
+      available: inventory.available,
+    })
+    .from(productVariants)
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .leftJoin(inventory, eq(inventory.variantId, productVariants.id))
+    .where(
+      and(
+        inArray(productVariants.id, variantIds),
+        eq(productVariants.isActive, true),
+        eq(products.status, "ACTIVE"),
+        isNull(products.deletedAt),
+      ),
+    );
+
+  return rows.map((row) => ({
+    variantId: row.variantId,
+    productId: row.productId,
+    productSlug: row.productSlug,
+    productName: row.productName,
+    variantTitle: row.variantTitle,
+    unitPriceMinor: row.unitPriceMinor,
+    inStock: (row.available ?? 0) > 0,
+  }));
 }
 
 export async function listSitemapEntries() {

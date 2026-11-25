@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP6 PDP/gallery/SEO complete locally. Cart/checkout and the full admin portal are not built yet.
+**Status:** WP7 cart/checkout UI complete locally. Order creation and the full admin portal are not built yet.
 
 ## Stack
 
@@ -103,6 +103,21 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP7 acceptance
+
+- [x] Persistent cart (Zustand + `localStorage`, versioned) with 5-per-item cap
+- [x] Cart drawer and `/cart` page: quantity edit, remove, clear, subtotal
+- [x] PDP Add to Cart and Buy Now wired; out-of-stock variants disabled
+- [x] Checkout form: name, BD phone, optional email, division/district/upazila, area, address, landmark, postcode, note
+- [x] Server-validated BD phone normalization and field validation
+- [x] Delivery quote API computes server-side prices, district fee, free-over threshold
+- [x] Turnstile integration point; order submission intentionally stubbed until WP8
+- [x] Loading, empty, error, and disabled states; mobile sticky submit
+- [x] 95 tests pass in a fresh CI-like database
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
+
+> Checkout is a preview: no order is created. WP8 adds the transactional checkout API, stock reservation, and Turnstile server verification. Browser-level 360 px and keyboard checks are still manual; Playwright E2E is WP17.
 
 ## WP6 acceptance
 

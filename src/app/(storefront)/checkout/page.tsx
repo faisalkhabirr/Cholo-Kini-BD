@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { CheckoutForm } from "@/components/checkout/checkout-form";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Checkout",
+  robots: { index: false, follow: false },
+};
+
+export default function CheckoutPage() {
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
+      <p className="text-xs font-medium uppercase tracking-[0.2em] text-accent">
+        Cash on Delivery
+      </p>
+      <h1 className="mt-2 font-display text-4xl">Checkout</h1>
+      <p className="mt-2 max-w-xl text-sm leading-6 text-ink/55">
+        We call every order before dispatch. Delivery charges are calculated from
+        your district.
+      </p>
+      <CheckoutForm />
+    </main>
+  );
+}

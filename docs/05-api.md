@@ -84,8 +84,8 @@ Cookie: `__Host-ck_session` in production; `ck_session` in development; HttpOnly
 | `GET` | `/api/v1/geo/divisions` | Divisions | 1 day |
 | `GET` | `/api/v1/geo/districts?divisionId=` | Districts | 1 day |
 | `GET` | `/api/v1/geo/upazilas?districtId=` | Upazilas | 1 day |
-| `POST` | `/api/v1/delivery/quote` | Fee by district/subtotal | `no-store` |
-| `POST` | `/api/v1/checkout/order` | Create COD order | `no-store` |
+| `POST` | `/api/v1/checkout/quote` | Server-computed line prices, district fee, free-over threshold; no order or stock numbers | `no-store` |
+| `POST` | `/api/v1/checkout/order` | Create COD order (**WP8**) | `no-store` |
 | `GET` | `/api/v1/orders/{orderNumber}?key=` | Confirmation page data | `no-store` |
 | `POST` | `/api/v1/orders/track` | Order number + phone | `no-store` |
 | `GET` | `/api/og/product/{slug}` | 1200×630 PNG | 1 day |
