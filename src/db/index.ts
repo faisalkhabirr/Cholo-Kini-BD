@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { env } from "@/lib/env";
+import * as schema from "./schema/index";
 
 const globalForDb = globalThis as unknown as {
   __cholokiniPool?: Pool;
@@ -23,4 +24,4 @@ if (env.NODE_ENV !== "production") {
   globalForDb.__cholokiniPool = pool;
 }
 
-export const db = drizzle(pool);
+export const db = drizzle(pool, { schema });

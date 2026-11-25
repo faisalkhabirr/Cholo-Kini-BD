@@ -12,9 +12,6 @@ cholo-kini/
 │  ├─ decisions/ADR-*.md
 │  ├─ runbooks/
 │  └─ api/openapi.json
-├─ src/db/                   # Drizzle schema + client
-│  ├─ schema.ts
-│  └─ migrations/
 ├─ src/
 │  ├─ app/
 │  │  ├─ (storefront)/...
@@ -48,7 +45,16 @@ cholo-kini/
 │  │  └─ admin/
 │  ├─ db/
 │  │  ├─ index.ts
-│  │  └─ schema.ts
+│  │  ├─ seed.ts
+│  │  └─ schema/
+│  │     ├─ index.ts
+│  │     ├─ enums.ts
+│  │     ├─ staff.ts
+│  │     ├─ geo.ts
+│  │     ├─ catalog.ts
+│  │     ├─ orders.ts
+│  │     ├─ inventory.ts
+│  │     └─ ops.ts
 │  ├─ lib/
 │  │  ├─ env.ts
 │  │  ├─ money.ts
@@ -85,7 +91,7 @@ cholo-kini/
 └─ vitest.config.mts
 ```
 
-WP0 currently has the root, `src/app`, `src/db`, `src/lib`, tests, scripts, docs. The module folders are added in WP1+.
+WP0/WP1 currently have the root, `src/app`, `src/db` (schema + seed), `src/lib`, tests, scripts, docs, and `drizzle/` migrations. Domain module folders are added in WP2+.
 
 ## 2. Module boundaries
 

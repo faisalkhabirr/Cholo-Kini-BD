@@ -1,6 +1,6 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0 complete; WP1 is next.
+**Status:** WP0 complete; WP1 complete locally, pending review. WP2 is next.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.
@@ -38,7 +38,7 @@
 | WP | Goal | Key tasks | Deliverables | Acceptance criteria | Days |
 |---|---|---|---|---|---:|
 | **WP0** | Foundation + health | Next.js 15, TS strict, Tailwind v4, Drizzle config, Docker Postgres 16, `/api/health`, Zod env, CI, docs guardrails | Bootable app, health check, CI | Health 200 with DB ok; lint/typecheck/test/build pass | 3 |
-| **WP1** | Schema + migrations | Full Drizzle schema, enums, CHECKs, indexes, `orders`, `order_items`, `order_events`, `audit_log`, `inventory`, `stock_ledger`, `email_outbox`, geo/settings; seed; ER diagram | Migrations + seed | `drizzle-kit generate/migrate` works; constraints reject bad stock; seed idempotent | 4 |
+| **WP1** | Schema + migrations — **done locally** | Full Drizzle schema, enums, CHECKs, indexes, `orders`, `order_items`, `order_events`, `audit_log`, `inventory`, `stock_ledger`, `email_outbox`, geo/settings; seed; ER diagram | Migrations + seed | `drizzle-kit generate/migrate` works; constraints reject bad stock; seed idempotent | 4 |
 | **WP2** | Auth/RBAC/2FA | DB sessions, argon2id, TOTP, invitations, owner/manager/moderator/worker, last-owner protection, audit, HttpOnly cookie | Staff login and permission tests | Role matrix; 2FA; revoke sessions; lockout | 5 |
 | **WP3** | Media pipeline | R2, sharp → AVIF/WebP 400/800/1600/2400, EXIF strip, upload validation, CDN URLs | Upload pipeline | Magic-byte/size tests; no SVG; variants correct | 3 |
 | **WP4** | Catalogue admin | Categories, products, variants, images, publish/archive, SEO, preview | Admin catalogue | Create/publish product with 3 variants/5 images; audit | 5 |
@@ -139,13 +139,13 @@ WP0 is implemented and locally verified:
 - Next.js 15.5.29, React 19.3.1, TypeScript 5.9.3.
 - Tailwind 4.3.5.
 - PostgreSQL 16 via Docker Compose.
-- Drizzle config; schema intentionally empty until WP1.
+- Drizzle schema, initial migration, and idempotent seed (WP1).
 - `/api/health` with real DB query.
 - Unit + integration tests.
 - CI with Postgres service.
 - `AGENTS.md`, `plan.md`, this roadmap.
 
-The detailed `01`–`12` and `14`–`15` docs are now created. Remaining before WP1: review this documentation pass, then approve WP1 (schema/migrations).
+The detailed `01`–`12` and `14`–`15` docs are created. WP1 is implemented locally and passing (21 tables, migration, idempotent seed, 18 tests). Remaining: review WP1 output, then approve WP2 (auth/RBAC/2FA).
 
 ## 8. Phase 2 documents
 

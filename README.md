@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP0 foundation. The storefront and admin portal are not built yet.
+**Status:** WP1 schema/migrations complete locally. The storefront and admin portal are not built yet.
 
 ## Stack
 
@@ -48,8 +48,11 @@ pnpm test               # unit + integration tests (integration skipped by defau
 pnpm test:integration   # requires PostgreSQL + RUN_INTEGRATION=1
 pnpm db:ping            # one-off PostgreSQL connectivity check
 pnpm smoke              # requires a running server on :3000
-pnpm db:generate        # drizzle-kit generate (WP1+)
-pnpm db:migrate         # drizzle-kit migrate (WP1+)
+pnpm db:generate        # create a SQL migration from schema changes
+pnpm db:migrate         # apply migrations
+pnpm db:seed            # seed geo, delivery rates, settings (idempotent)
+pnpm db:seed:demo       # seed the 20-product demo catalogue (staging/dev only)
+pnpm db:seed:geo        # regenerate geo.json from bangladesh-geo-data
 ```
 
 ## Health check
@@ -75,9 +78,9 @@ Expected:
 
 ```text
 src/app/          Next.js routes, layouts, API handlers
-src/db/           Drizzle client and schema (schema starts in WP1)
+src/db/           Drizzle client, schema/, seed, and seed data
 src/lib/          Environment and shared server utilities
-src/modules/      Domain services (WP1+; business logic lives in service.ts)
+src/modules/      Domain services (WP2+; business logic lives in service.ts)
 tests/            Unit and integration tests
 scripts/          Operational scripts
 docs/             Plan and runbooks
@@ -99,6 +102,16 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP1 acceptance
+
+- [x] 21 tables, enums, checks, indexes, generated columns
+- [x] Initial migration applies to an empty PostgreSQL 16 database
+- [x] Seed is idempotent: 8 divisions, 64 districts, 495 upazilas, 64 delivery rates, 15 settings
+- [x] Demo catalogue opt-in (`SEED_DEMO=1`): 20 products, 20 variants, 20 inventory rows
+- [x] 18 tests pass in a fresh CI-like database
+- [x] `pnpm db:generate` reports no pending schema changes
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
 
 ## WP0 acceptance
 

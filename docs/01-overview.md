@@ -1,6 +1,6 @@
 # 01. Overview, decisions, and scope
 
-**Status:** WP0 complete; WP1 next.
+**Status:** WP0 complete; WP1 complete locally, pending review.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (buy before staging; verify renewal and company ownership).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly.
@@ -175,9 +175,9 @@ WP0 is complete:
 
 - Next.js 15 + TypeScript + Tailwind v4.
 - PostgreSQL 16 via Docker.
-- Drizzle config; schema starts in WP1.
+- Drizzle schema, initial migration, and idempotent geo/settings seed (WP1).
 - `/api/health`.
 - Vitest + integration test + CI.
 - `AGENTS.md`, `plan.md`, roadmap.
 
-Next: WP1 schema and migrations. Full details in `docs/13-roadmap.md`.
+Next: WP2 auth/RBAC/2FA after WP1 review. Full details in `docs/13-roadmap.md`.

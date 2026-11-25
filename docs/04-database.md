@@ -489,7 +489,7 @@ erDiagram
 
 Idempotent seeds:
 
-1. 8 divisions, 64 districts, upazilas/thanas with BBS codes and Bangla names.
+1. 8 divisions, 64 districts, 495 upazilas with dataset codes and Bangla names from `bangladesh-geo-data` (MIT). These are stable dataset IDs, not official BBS codes; replace them with a licensed BBS mapping if one becomes available.
 2. Delivery rates: Dhaka ৳80, outside ৳130, free over ৳5,000 (configurable).
 3. Settings keys.
 4. Owner account via CLI (`scripts/create-owner.ts`), not a default password.
@@ -497,7 +497,7 @@ Idempotent seeds:
 
 ## 12. Expand-only migrations
 
-1. Change `src/db/schema.ts`.
+1. Change `src/db/schema/index.ts` (or the relevant table group under `src/db/schema/`).
 2. `pnpm db:generate` → SQL migration.
 3. Review the SQL; no destructive statements without approval.
 4. Backup production/staging DB.
