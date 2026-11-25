@@ -1,0 +1,112 @@
+# Cholo Kini
+
+Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
+
+**Status:** WP0 foundation. The storefront and admin portal are not built yet.
+
+## Stack
+
+- Next.js 15 (App Router), React 19, TypeScript strict
+- Tailwind CSS v4
+- PostgreSQL 16 + Drizzle ORM / drizzle-kit
+- pg-boss for jobs (from WP12)
+- SSE + PostgreSQL `LISTEN/NOTIFY` for admin real-time (from WP9)
+- Cloudflare R2 + sharp for images (from WP3)
+- Staff-only DB sessions, argon2id, TOTP 2FA (from WP2)
+
+## Prerequisites
+
+- Node.js 24 (`nvm use`)
+- pnpm (`corepack enable` or the installed pnpm)
+- Docker Desktop with WSL integration enabled (this repo runs PostgreSQL in Docker)
+
+## Local setup
+
+```bash
+cp .env.example .env
+docker compose up -d
+pnpm install
+pnpm dev
+```
+
+Open:
+
+- Storefront: http://localhost:3000
+- Health: http://localhost:3000/api/health
+
+The health endpoint returns `200` with `{ "status": "ok", "db": "ok" }` only when PostgreSQL responds. It never exposes credentials or database details.
+
+## Commands
+
+```bash
+pnpm dev                # local dev server
+pnpm build              # production build
+pnpm start              # production server from the build
+pnpm lint               # ESLint
+pnpm typecheck          # tsc --noEmit
+pnpm test               # unit + integration tests (integration skipped by default)
+pnpm test:integration   # requires PostgreSQL + RUN_INTEGRATION=1
+pnpm db:ping            # one-off PostgreSQL connectivity check
+pnpm smoke              # requires a running server on :3000
+pnpm db:generate        # drizzle-kit generate (WP1+)
+pnpm db:migrate         # drizzle-kit migrate (WP1+)
+```
+
+## Health check
+
+```bash
+curl -i http://localhost:3000/api/health
+```
+
+Expected:
+
+```json
+{
+  "status": "ok",
+  "db": "ok",
+  "version": "0.1.0",
+  "uptimeSeconds": 0,
+  "time": "2026-11-25T00:14:51.126Z",
+  "latencyMs": 19
+}
+```
+
+## Repository layout
+
+```text
+src/app/          Next.js routes, layouts, API handlers
+src/db/           Drizzle client and schema (schema starts in WP1)
+src/lib/          Environment and shared server utilities
+src/modules/      Domain services (WP1+; business logic lives in service.ts)
+tests/            Unit and integration tests
+scripts/          Operational scripts
+docs/             Plan and runbooks
+```
+
+## Documentation
+
+- `plan.md` — master plan summary
+- `docs/README.md` — documentation index and status
+- `docs/13-roadmap.md` — WP0–WP21 roadmap, purchase timing, and gates
+- `AGENTS.md` — binding rules for every coding session
+
+## Security notes
+
+- `.env` is gitignored. Never commit real secrets.
+- Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
+- The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
+- No customer accounts. No stock numbers are exposed to customers.
+
+## WP0 acceptance
+
+- [x] Next.js 15 app boots locally
+- [x] PostgreSQL 16 starts via Docker Compose
+- [x] `/api/health` returns `200` with database `ok`
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
+- [x] CI workflow with PostgreSQL service
+- [x] `.env` ignored; `.env.example` documented
+- [x] MVP scope limited to the foundation
+
+## Repository
+
+https://github.com/faisalkhabirr/Cholo-Kini-BD

@@ -1,0 +1,24 @@
+name: cholokini
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cholokini-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cholokini
+      POSTGRES_PASSWORD: cholokini_dev_password
+      POSTGRES_DB: cholokini
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - cholokini_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cholokini -d cholokini"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    shm_size: 128mb
+
+volumes:
+  cholokini_pgdata:

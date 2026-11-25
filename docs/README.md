@@ -1,0 +1,49 @@
+# Cholo Kini documentation
+
+This folder is the source of truth for architecture, operations, and delivery. `AGENTS.md` at the repository root is the binding contract for coding sessions.
+
+## Status
+
+WP0 creates the minimum guardrails so the first code is not built on assumptions:
+
+- `plan.md` — master plan summary
+- `docs/13-roadmap.md` — WP0–WP21, purchase timing, gates
+- `AGENTS.md` — binding engineering rules
+- `README.md` — local setup and WP0 acceptance
+
+The detailed documents below are written before their corresponding work packages. They are listed here so the structure is fixed and no one invents a different one.
+
+| File | Contents | Needed before |
+|---|---|---|
+| `01-overview.md` | Executive summary, decisions, assumptions, feature split | WP1 |
+| `02-roles-flows.md` | Owner/manager/moderator/worker permissions, customer/admin flows | WP2 |
+| `03-architecture.md` | Mermaid architecture, ADRs, monolith vs services, MongoDB vs PostgreSQL | WP1 |
+| `04-database.md` | Full Drizzle schema, ER diagram, indexes, constraints | WP1 |
+| `05-api.md` | REST `/api/v1`, RFC 7807 errors, auth, rate limits | WP2 |
+| `06-orders-inventory.md` | State machine, reserve/confirm/ship/deduct, 72h expiry, edge cases | WP8 |
+| `07-frontend.md` | Page map, design system, gallery, carousel, mobile, SEO | WP5 |
+| `08-admin.md` | Admin screens, order detail, inventory, delivery, reports | WP9 |
+| `09-security.md` | Threat model, OWASP controls, sessions, uploads, PII | WP2 |
+| `10-scalability-infra.md` | Load estimates, caching, scaling triggers, VPS, CI/CD, backups | WP18 |
+| `11-domain-services.md` | Domain/DNS/SSL/email, R2, Resend, Cloudflare, Meta | WP18 |
+| `12-costs.md` | BDT/USD launch/growth/high traffic, free-tier limits | WP18 |
+| `13-roadmap.md` | **Created.** WP0–WP21, purchase timing, gates | Now |
+| `14-qa-launch-risks.md` | Test plan, UAT, launch checklist, risk register | WP17 |
+| `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1 |
+| `16-production-guide.md` | Live production setup, account/server/domain/Coolify runbook | Phase 2 |
+| `17-purchase-timeline.md` | Purchase checklist with status and exact costs | Phase 2 |
+
+## Working rule
+
+No work package starts without:
+
+1. A short plan: files, tests, assumptions.
+2. Explicit approval.
+3. Typecheck, lint, and tests passing.
+4. Acceptance criteria met or reported as not met.
+
+No commit or push without explicit approval for that change set.
+
+## Binding decisions
+
+The short version is in `plan.md`. The enforceable version is in `AGENTS.md`. If they ever conflict, **AGENTS.md wins** until the plan is corrected with an ADR.
