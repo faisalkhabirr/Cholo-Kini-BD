@@ -107,6 +107,7 @@ WCAG AA contrast for body text. Accent is not body text.
 - Thumbnails rails; arrow keys; Escape; focus trap; alt text from admin.
 - Lightbox lazy-loaded on first open; video Phase 2.
 - Upload pipeline: 8 MB max, JPEG/PNG/WebP, magic bytes, sharp re-encode, EXIF strip, 400/800/1600/2400 AVIF + WebP, R2 immutable keys.
+- `ProductImage` uses `next/image` with `unoptimized` because the variants are already optimized on R2; keep `sizes` and explicit width/height to prevent CLS.
 - No runtime image transformations at request time.
 
 ## 5. Hero carousel

@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP2 auth complete locally. The storefront and full admin portal are not built yet.
+**Status:** WP3 media pipeline complete locally. The storefront and full admin portal are not built yet.
 
 ## Stack
 
@@ -103,6 +103,17 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP3 acceptance
+
+- [x] JPEG/PNG/WebP validation, 8 MB limit, minimum/maximum dimensions
+- [x] SVG/GIF and magic-byte spoof rejection
+- [x] AVIF + WebP variants at 400/800/1600/2400
+- [x] EXIF strip, auto-rotation, blurhash
+- [x] Immutable R2 keys; delete all variants with the image
+- [x] Storage adapter mocked in tests; R2 credentials remain optional until WP4
+- [x] 49 tests pass in a fresh CI-like database
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
 
 ## WP2 acceptance
 

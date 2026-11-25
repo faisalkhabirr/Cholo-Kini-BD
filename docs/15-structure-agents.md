@@ -32,6 +32,10 @@ cholo-kini/
 │  │  ├─ checkout/service.ts
 │  │  ├─ delivery/service.ts
 │  │  ├─ media/service.ts
+│  │  ├─ media/sharp.ts
+│  │  ├─ media/r2.ts
+│  │  ├─ media/types.ts
+│  │  └─ media/errors.ts
 │  │  ├─ notifications/service.ts
 │  │  ├─ reports/service.ts
 │  │  ├─ settings/service.ts
