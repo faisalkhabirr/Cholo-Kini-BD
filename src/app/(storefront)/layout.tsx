@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "yet-another-react-lightbox/styles.css";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
 

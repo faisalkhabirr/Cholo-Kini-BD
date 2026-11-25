@@ -1,14 +1,24 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { env } from "@/lib/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.APP_URL),
   title: {
     default: "Cholo Kini",
     template: "%s | Cholo Kini",
   },
   description:
     "Imported accessories, delivered across Bangladesh with Cash on Delivery.",
+  openGraph: {
+    type: "website",
+    siteName: "Cholo Kini",
+    locale: "en_BD",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

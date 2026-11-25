@@ -47,9 +47,11 @@ export type PublicProductDetail = {
     id: string;
     url: string;
     thumbUrl: string;
+    zoomUrl: string;
     alt: string;
     width: number;
     height: number;
+    variantId: string | null;
   }>;
   variants: Array<{
     id: string;
@@ -349,9 +351,11 @@ export async function getPublicProductBySlug(
       id: image.id,
       url: imageUrl(image.baseUrl, image.r2Key, "800"),
       thumbUrl: imageUrl(image.baseUrl, image.r2Key, "400"),
+      zoomUrl: imageUrl(image.baseUrl, image.r2Key, "2400"),
       alt: image.alt,
       width: image.width,
       height: image.height,
+      variantId: image.variantId,
     })),
     variants: variants.map((variant) => ({
       id: variant.id,
@@ -403,6 +407,24 @@ export async function getProductAvailability(slug: string) {
       inStock: (variant.available ?? 0) > 0,
     })),
   };
+}
+
+export async function listSitemapEntries() {
+  const [productRows, categoryRows] = await Promise.all([
+    db
+      .select({ slug: products.slug, updatedAt: products.updatedAt })
+      .from(products)
+      .where(and(eq(products.status, "ACTIVE"), isNull(products.deletedAt)))
+      .orderBy(desc(products.updatedAt))
+      .limit(5000),
+    db
+      .select({ slug: categories.slug, updatedAt: categories.updatedAt })
+      .from(categories)
+      .where(and(eq(categories.isActive, true), isNull(categories.deletedAt)))
+      .orderBy(asc(categories.sortOrder)),
+  ]);
+
+  return { products: productRows, categories: categoryRows };
 }
 
 export async function searchSuggestions(query: string) {

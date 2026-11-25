@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP5 storefront home/listing/search complete locally. The product detail experience and full admin portal are not built yet.
+**Status:** WP6 PDP/gallery/SEO complete locally. Cart/checkout and the full admin portal are not built yet.
 
 ## Stack
 
@@ -103,6 +103,21 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP6 acceptance
+
+- [x] Gallery with thumbnails, swipe (Embla), desktop hover zoom, lightbox/pinch zoom
+- [x] Variant selector with per-variant price and In/Out boolean
+- [x] Availability refresh on mount/focus/60s, no stock numbers
+- [x] Dynamic OG image route (`/api/og/product/[slug]`) returning PNG
+- [x] Product + Breadcrumb JSON-LD, canonical, Open Graph/Twitter metadata
+- [x] Sitemap includes active categories and products
+- [x] PDP page returns 200; OG image returns `image/png`; JSON-LD present
+- [x] No `on_hand`/`reserved`/numeric `available` leaked in HTML
+- [x] 60 tests pass in a fresh CI-like database
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
+
+> Add to Cart / Buy Now are visible but disabled until WP7 wires the cart. LCP and Facebook debugger need the domain and WP16 performance pass.
 
 ## WP5 acceptance
 
