@@ -28,6 +28,8 @@ jobs:
       DATABASE_URL: postgresql://cholokini:cholokini@localhost:5432/cholokini_test
       APP_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      AUTH_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
+      TOTP_ISSUER: Cholo Kini
       RUN_INTEGRATION: "1"
 
     steps:

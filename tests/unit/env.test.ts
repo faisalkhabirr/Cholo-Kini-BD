@@ -7,9 +7,22 @@ describe("envSchema", () => {
       NODE_ENV: "development",
       DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
       APP_URL: "http://localhost:3000",
+      AUTH_ENCRYPTION_KEY: "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      TOTP_ISSUER: "Cholo Kini",
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it("rejects an encryption key that is not 32 bytes", () => {
+    const result = envSchema.safeParse({
+      NODE_ENV: "development",
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
+      APP_URL: "http://localhost:3000",
+      AUTH_ENCRYPTION_KEY: "too-short",
+    });
+
+    expect(result.success).toBe(false);
   });
 
   it("rejects a non-PostgreSQL database URL", () => {

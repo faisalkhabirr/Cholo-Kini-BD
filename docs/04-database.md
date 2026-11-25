@@ -76,6 +76,7 @@ Indexes: unique `(email)`, `(role, status)`, partial `(status) WHERE deleted_at 
 | `id` | `uuid` | PK |
 | `user_id` | `uuid` | FK → users, ON DELETE CASCADE |
 | `token_hash` | `text` | not null, unique (SHA-256 of random token) |
+| `two_factor_verified` | `boolean` | not null default false; false = pending 2FA |
 | `expires_at` | `timestamptz` | not null |
 | `ip` | `inet` | nullable |
 | `user_agent` | `text` | nullable |

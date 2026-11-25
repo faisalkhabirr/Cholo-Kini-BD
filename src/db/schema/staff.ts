@@ -47,6 +47,7 @@ export const sessions = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     tokenHash: text("token_hash").notNull(),
+    twoFactorVerified: boolean("two_factor_verified").notNull().default(false),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     ip: inet("ip"),
     userAgent: text("user_agent"),

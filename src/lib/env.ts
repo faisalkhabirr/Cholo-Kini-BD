@@ -11,6 +11,14 @@ export const envSchema = z.object({
     ),
   APP_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  AUTH_ENCRYPTION_KEY: z
+    .string()
+    .min(1, "AUTH_ENCRYPTION_KEY is required")
+    .refine(
+      (value) => Buffer.from(value, "base64").length === 32,
+      "AUTH_ENCRYPTION_KEY must be a base64-encoded 32-byte key",
+    ),
+  TOTP_ISSUER: z.string().min(1).default("Cholo Kini"),
 });
 
 export type Env = z.infer<typeof envSchema>;

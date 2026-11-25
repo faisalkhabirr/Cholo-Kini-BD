@@ -129,7 +129,8 @@ If Turnstile is unavailable, fail closed with a retry message; do not silently d
 ## 9. Secrets and infrastructure
 
 - Secrets in Coolify env; never git/client.
-- `.env.example` placeholders; `.env*` ignored.
+- `AUTH_ENCRYPTION_KEY` is a base64 32-byte key; rotating it invalidates existing TOTP/recovery secrets, so plan a reset flow.
+- `.env.example` placeholders; `.env*` ignored. The example key is development-only.
 - Separate dev/staging/prod credentials; rotate on departure/leak.
 - Password manager + offline recovery codes.
 - DB user not superuser; least privilege; no public 5432.

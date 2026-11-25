@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+import { AuthError } from "@/modules/auth/errors";
+
+const BASE = "https://cholokinibd.shop/problems";
+
+export function problem(
+  status: number,
+  code: string,
+  title: string,
+  detail: string,
+  instance?: string,
+) {
+  return NextResponse.json(
+    {
+      type: `${BASE}/${code.toLowerCase()}`,
+      title,
+      status,
+      detail,
+      code,
+      instance,
+    },
+    {
+      status,
+      headers: {
+        "content-type": "application/problem+json",
+      },
+    },
+  );
+}
+
+export function handleApiError(error: unknown, instance: string) {
+  if (error instanceof AuthError) {
+    return problem(error.status, error.code, error.code, error.message, instance);
+  }
+
+  if (error instanceof ZodError) {
+    return problem(
+      400,
+      "VALIDATION_ERROR",
+      "Validation error",
+      error.issues.map((issue) => issue.message).join("; "),
+      instance,
+    );
+  }
+
+  console.error("Unhandled API error", error instanceof Error ? error.message : error);
+  return problem(
+    500,
+    "INTERNAL_ERROR",
+    "Internal server error",
+    "An unexpected error occurred.",
+    instance,
+  );
+}

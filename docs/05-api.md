@@ -65,8 +65,8 @@ Never return SQL, stack traces, secrets, or full PII in errors.
 | `GET` | `/api/v1/auth/session` | Staff | Current user/role |
 | `POST` | `/api/v1/auth/2fa/setup` | Staff | Begin TOTP setup |
 | `POST` | `/api/v1/auth/2fa/enable` | Staff | Confirm TOTP + recovery codes |
-| `POST` | `/api/v1/auth/password/forgot` | Public + rate limit | Generic response |
-| `POST` | `/api/v1/auth/password/reset` | Token | Consume reset token |
+| `POST` | `/api/v1/auth/password/forgot` | Public + rate limit | **Deferred to WP12** (email provider) |
+| `POST` | `/api/v1/auth/password/reset` | Token | **Deferred to WP12** (email provider) |
 | `POST` | `/api/v1/auth/invitations/accept` | Token | Set password + 2FA |
 
 Cookie: `__Host-ck_session` in production; `ck_session` in development; HttpOnly, Secure (prod), SameSite=Lax, Path=/.

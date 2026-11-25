@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP1 schema/migrations complete locally. The storefront and admin portal are not built yet.
+**Status:** WP2 auth complete locally. The storefront and full admin portal are not built yet.
 
 ## Stack
 
@@ -53,6 +53,7 @@ pnpm db:migrate         # apply migrations
 pnpm db:seed            # seed geo, delivery rates, settings (idempotent)
 pnpm db:seed:demo       # seed the 20-product demo catalogue (staging/dev only)
 pnpm db:seed:geo        # regenerate geo.json from bangladesh-geo-data
+pnpm create:owner       # one-time Owner creation; requires OWNER_EMAIL/OWNER_PASSWORD
 ```
 
 ## Health check
@@ -102,6 +103,17 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP2 acceptance
+
+- [x] Owner created via CLI with argon2id + TOTP enabled
+- [x] Login, lockout after 5 failures, 2FA challenge/verify
+- [x] DB sessions, `two_factor_verified` gate, logout/revocation
+- [x] Owner-only staff invitations; accept page with QR/recovery codes
+- [x] Role permission matrix; last active Owner protected
+- [x] Full API flow verified: login → 2FA → `/admin/me` → logout → 401
+- [x] 40 tests pass in a fresh CI-like database
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
 
 ## WP1 acceptance
 
