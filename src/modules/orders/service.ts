@@ -1,8 +1,40 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { orderItems, orders } from "@/db/schema/index";
+import {
+  emailOutbox,
+  orderEvents,
+  orderItems,
+  orderNotes,
+  orders,
+  users,
+} from "@/db/schema/index";
 import { verifyOrderAccessKey } from "@/lib/order-access-key";
 import { maskBdPhone } from "@/lib/phone";
+import { recordAudit } from "@/modules/audit/service";
+import { hasPermission } from "@/modules/auth/permissions";
+import type { PublicUser } from "@/modules/auth/service";
+import {
+  confirmOrderStock,
+  deductOrderForShipment,
+  loadOrderStockLines,
+  releaseOrderStock,
+  returnOrderStock,
+} from "@/modules/inventory/service";
+import { OrderError } from "./errors";
+import { notifyOrderEvent } from "./realtime";
+import type {
+  AdminOrderListQuery,
+  OrderNoteInput,
+  OrderTransitionInput,
+} from "./schemas";
+import {
+  FULFILMENT_STATUSES,
+  ORDER_STATUSES,
+  isLegalTransition,
+  requiredPermissionForTransition,
+  workerCanViewStatus,
+  type OrderStatus,
+} from "./state-machine";
 
 export type OrderConfirmationItem = {
   sku: string;
@@ -46,6 +78,167 @@ type ProductSnapshot = {
 
 function textOrNull(value: unknown): string | null {
   return typeof value === "string" ? value : null;
+}
+
+export type AdminOrderListItem = {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  customerName: string;
+  customerPhone: string;
+  districtName: string;
+  itemCount: number;
+  totalMinor: number;
+  createdAt: Date;
+  reservationExpiresAt: Date;
+  shipBy: Date | null;
+};
+
+export type AdminOrderItem = {
+  id: string;
+  variantId: string | null;
+  sku: string;
+  productName: string;
+  productSlug: string | null;
+  variantTitle: string | null;
+  unitPriceMinor: number;
+  qty: number;
+  lineTotalMinor: number;
+};
+
+export type AdminOrderEvent = {
+  id: number;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  actorName: string | null;
+  note: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: Date;
+};
+
+export type AdminOrderNote = {
+  id: string;
+  body: string;
+  isPinned: boolean;
+  authorName: string | null;
+  createdAt: Date;
+};
+
+export type AdminOrderDetail = {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string | null;
+  divisionName: string;
+  districtName: string;
+  upazilaName: string;
+  area: string | null;
+  addressLine: string;
+  landmark: string | null;
+  postcode: string | null;
+  customerNote: string | null;
+  adminNote: string | null;
+  subtotalMinor: number;
+  discountMinor: number;
+  deliveryFeeMinor: number;
+  totalMinor: number;
+  currency: string;
+  itemCount: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  source: string;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  fbclid: string | null;
+  version: number;
+  createdAt: Date;
+  updatedAt: Date;
+  reservationExpiresAt: Date;
+  shipBy: Date | null;
+  confirmedAt: Date | null;
+  readyAt: Date | null;
+  shippedAt: Date | null;
+  deliveredAt: Date | null;
+  failedAt: Date | null;
+  cancelledAt: Date | null;
+  returnedAt: Date | null;
+  cancelledReason: string | null;
+  courierName: string | null;
+  trackingCode: string | null;
+  items: AdminOrderItem[];
+  events: AdminOrderEvent[];
+  notes: AdminOrderNote[];
+};
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+const SHIP_BY_MS = 72 * 60 * 60 * 1000;
+
+const STATUS_EMAIL_TEMPLATES: Partial<Record<OrderStatus, string>> = {
+  confirmed: "order_confirmed",
+  shipped: "order_shipped",
+  delivered: "order_delivered",
+  cancelled: "order_cancelled",
+  failed: "order_failed",
+  returned: "order_returned",
+};
+
+function workerStatusCondition(): SQL | undefined {
+  return inArray(orders.status, [...FULFILMENT_STATUSES]);
+}
+
+function toAdminItem(row: {
+  id: string;
+  variantId: string | null;
+  sku: string;
+  snapshot: Record<string, unknown>;
+  unitPriceMinor: number;
+  qty: number;
+  lineTotalMinor: number;
+}): AdminOrderItem {
+  const snapshot = row.snapshot as ProductSnapshot;
+  return {
+    id: row.id,
+    variantId: row.variantId,
+    sku: row.sku,
+    productName:
+      typeof snapshot.productName === "string" ? snapshot.productName : row.sku,
+    productSlug: textOrNull(snapshot.productSlug),
+    variantTitle: textOrNull(snapshot.variantTitle),
+    unitPriceMinor: row.unitPriceMinor,
+    qty: row.qty,
+    lineTotalMinor: row.lineTotalMinor,
+  };
+}
+
+async function queueStatusEmail(
+  tx: Transaction,
+  input: {
+    orderId: string;
+    orderNumber: string;
+    toStatus: OrderStatus;
+    customerEmail: string | null;
+    occurredAt: Date;
+  },
+): Promise<void> {
+  if (!input.customerEmail) return;
+  const template = STATUS_EMAIL_TEMPLATES[input.toStatus];
+  if (!template) return;
+
+  await tx.insert(emailOutbox).values({
+    orderId: input.orderId,
+    toEmail: input.customerEmail,
+    template,
+    payload: {
+      orderNumber: input.orderNumber,
+      status: input.toStatus,
+      updatedAt: input.occurredAt.toISOString(),
+    },
+    dedupeKey: `order-${input.toStatus}:${input.orderId}`,
+  });
 }
 
 export async function getOrderConfirmation(
@@ -131,5 +324,533 @@ export async function getOrderConfirmation(
     createdAt: order.createdAt,
     reservationExpiresAt: order.reservationExpiresAt,
     shipBy: order.shipBy,
+  };
+}
+
+export async function listOrdersAdmin(
+  query: AdminOrderListQuery,
+  viewer: PublicUser,
+): Promise<{
+  items: AdminOrderListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pageCount: number;
+}> {
+  const conditions: SQL[] = [];
+
+  if (viewer.role === "WORKER") {
+    const workerScope = workerStatusCondition();
+    if (workerScope) conditions.push(workerScope);
+  }
+
+  if (query.status) {
+    if (viewer.role === "WORKER" && !workerCanViewStatus(query.status)) {
+      return {
+        items: [],
+        total: 0,
+        page: query.page,
+        pageSize: query.pageSize,
+        pageCount: 0,
+      };
+    }
+    conditions.push(eq(orders.status, query.status));
+  }
+
+  if (query.q) {
+    const pattern = `%${query.q}%`;
+    const search = or(
+      ilike(orders.orderNumber, pattern),
+      ilike(orders.customerPhone, pattern),
+      ilike(orders.customerName, pattern),
+    );
+    if (search) conditions.push(search);
+  }
+
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+  const offset = (query.page - 1) * query.pageSize;
+
+  const [rows, totalRows] = await Promise.all([
+    db
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        customerName: orders.customerName,
+        customerPhone: orders.customerPhone,
+        districtName: orders.districtName,
+        itemCount: orders.itemCount,
+        totalMinor: orders.totalMinor,
+        createdAt: orders.createdAt,
+        reservationExpiresAt: orders.reservationExpiresAt,
+        shipBy: orders.shipBy,
+      })
+      .from(orders)
+      .where(where)
+      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .limit(query.pageSize)
+      .offset(offset),
+    db
+      .select({ total: sql<number>`count(*)::int` })
+      .from(orders)
+      .where(where),
+  ]);
+
+  const total = totalRows[0]?.total ?? 0;
+
+  return {
+    items: rows,
+    total,
+    page: query.page,
+    pageSize: query.pageSize,
+    pageCount: Math.ceil(total / query.pageSize),
+  };
+}
+
+export async function getOrderStatusCounts(
+  viewer: PublicUser,
+): Promise<Record<OrderStatus, number>> {
+  const conditions: SQL[] = [];
+  if (viewer.role === "WORKER") {
+    const workerScope = workerStatusCondition();
+    if (workerScope) conditions.push(workerScope);
+  }
+
+  const rows = await db
+    .select({
+      status: orders.status,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(orders)
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .groupBy(orders.status);
+
+  const counts = Object.fromEntries(
+    ORDER_STATUSES.map((status) => [status, 0]),
+  ) as Record<OrderStatus, number>;
+
+  for (const row of rows) {
+    counts[row.status] = row.total;
+  }
+
+  return counts;
+}
+
+export async function getOrderAdmin(
+  id: string,
+  viewer: PublicUser,
+): Promise<AdminOrderDetail | null> {
+  const conditions: SQL[] = [eq(orders.id, id)];
+  if (viewer.role === "WORKER") {
+    const workerScope = workerStatusCondition();
+    if (workerScope) conditions.push(workerScope);
+  }
+
+  const [order] = await db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+      customerName: orders.customerName,
+      customerPhone: orders.customerPhone,
+      customerEmail: orders.customerEmail,
+      divisionName: orders.divisionName,
+      districtName: orders.districtName,
+      upazilaName: orders.upazilaName,
+      area: orders.area,
+      addressLine: orders.addressLine,
+      landmark: orders.landmark,
+      postcode: orders.postcode,
+      customerNote: orders.customerNote,
+      adminNote: orders.adminNote,
+      subtotalMinor: orders.subtotalMinor,
+      discountMinor: orders.discountMinor,
+      deliveryFeeMinor: orders.deliveryFeeMinor,
+      totalMinor: orders.totalMinor,
+      currency: orders.currency,
+      itemCount: orders.itemCount,
+      paymentMethod: orders.paymentMethod,
+      paymentStatus: orders.paymentStatus,
+      source: orders.source,
+      utmSource: orders.utmSource,
+      utmMedium: orders.utmMedium,
+      utmCampaign: orders.utmCampaign,
+      fbclid: orders.fbclid,
+      version: orders.version,
+      createdAt: orders.createdAt,
+      updatedAt: orders.updatedAt,
+      reservationExpiresAt: orders.reservationExpiresAt,
+      shipBy: orders.shipBy,
+      confirmedAt: orders.confirmedAt,
+      readyAt: orders.readyAt,
+      shippedAt: orders.shippedAt,
+      deliveredAt: orders.deliveredAt,
+      failedAt: orders.failedAt,
+      cancelledAt: orders.cancelledAt,
+      returnedAt: orders.returnedAt,
+      cancelledReason: orders.cancelledReason,
+      courierName: orders.courierName,
+      trackingCode: orders.trackingCode,
+    })
+    .from(orders)
+    .where(and(...conditions))
+    .limit(1);
+
+  if (!order) return null;
+
+  const [itemRows, eventRows, noteRows] = await Promise.all([
+    db
+      .select({
+        id: orderItems.id,
+        variantId: orderItems.variantId,
+        sku: orderItems.sku,
+        snapshot: orderItems.productSnapshot,
+        unitPriceMinor: orderItems.unitPriceMinor,
+        qty: orderItems.qty,
+        lineTotalMinor: orderItems.lineTotalMinor,
+      })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, id))
+      .orderBy(asc(orderItems.createdAt), asc(orderItems.sku)),
+    db
+      .select({
+        id: orderEvents.id,
+        fromStatus: orderEvents.fromStatus,
+        toStatus: orderEvents.toStatus,
+        actorName: users.name,
+        note: orderEvents.note,
+        metadata: orderEvents.metadata,
+        createdAt: orderEvents.createdAt,
+      })
+      .from(orderEvents)
+      .leftJoin(users, eq(orderEvents.actorId, users.id))
+      .where(eq(orderEvents.orderId, id))
+      .orderBy(asc(orderEvents.id)),
+    db
+      .select({
+        id: orderNotes.id,
+        body: orderNotes.body,
+        isPinned: orderNotes.isPinned,
+        authorName: users.name,
+        createdAt: orderNotes.createdAt,
+      })
+      .from(orderNotes)
+      .leftJoin(users, eq(orderNotes.authorId, users.id))
+      .where(eq(orderNotes.orderId, id))
+      .orderBy(desc(orderNotes.isPinned), desc(orderNotes.createdAt)),
+  ]);
+
+  return {
+    ...order,
+    items: itemRows.map(toAdminItem),
+    events: eventRows.map((event) => ({
+      ...event,
+      metadata: (event.metadata ?? {}) as Record<string, unknown>,
+    })),
+    notes: noteRows,
+  };
+}
+
+export type TransitionOrderInput = OrderTransitionInput & {
+  orderId: string;
+  actor: PublicUser;
+  meta?: {
+    ip: string | null;
+    userAgent: string | null;
+  };
+};
+
+export type TransitionOrderResult = {
+  changed: boolean;
+  orderId: string;
+  orderNumber: string;
+  status: OrderStatus;
+  eventId: number | null;
+};
+
+export async function transitionOrder(
+  input: TransitionOrderInput,
+): Promise<TransitionOrderResult> {
+  const [current] = await db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+      customerEmail: orders.customerEmail,
+    })
+    .from(orders)
+    .where(eq(orders.id, input.orderId))
+    .limit(1);
+
+  if (!current) {
+    throw new OrderError("ORDER_NOT_FOUND", 404, "Order not found.");
+  }
+
+  if (
+    input.actor.role === "WORKER" &&
+    !workerCanViewStatus(current.status)
+  ) {
+    throw new OrderError("ORDER_NOT_FOUND", 404, "Order not found.");
+  }
+
+  if (current.status === input.toStatus) {
+    return {
+      changed: false,
+      orderId: current.id,
+      orderNumber: current.orderNumber,
+      status: current.status,
+      eventId: null,
+    };
+  }
+
+  if (current.status !== input.expectedStatus) {
+    throw new OrderError(
+      "STALE_STATUS",
+      409,
+      `This order is now ${current.status}. Refresh and try again.`,
+    );
+  }
+
+  if (!isLegalTransition(current.status, input.toStatus)) {
+    throw new OrderError(
+      "INVALID_TRANSITION",
+      409,
+      `An order cannot move from ${current.status} to ${input.toStatus}.`,
+    );
+  }
+
+  const permission = requiredPermissionForTransition(
+    current.status,
+    input.toStatus,
+  );
+  if (!permission || !hasPermission(input.actor.role, permission)) {
+    throw new OrderError(
+      "FORBIDDEN",
+      403,
+      "You do not have permission for this order transition.",
+    );
+  }
+
+  if (
+    (input.toStatus === "cancelled" ||
+      input.toStatus === "failed" ||
+      input.toStatus === "expired") &&
+    !input.reason?.trim()
+  ) {
+    throw new OrderError("REASON_REQUIRED", 400, "A reason is required.");
+  }
+
+  if (input.toStatus === "shipped" && !input.courierName?.trim()) {
+    throw new OrderError("COURIER_REQUIRED", 400, "A courier name is required.");
+  }
+
+  if (input.toStatus === "returned" && !input.returnCondition) {
+    throw new OrderError(
+      "RETURN_CONDITION_REQUIRED",
+      400,
+      "Choose whether the return is sellable or damaged.",
+    );
+  }
+
+  const now = new Date();
+  const updates: Partial<Omit<typeof orders.$inferInsert, "version">> & {
+    version?: number | SQL;
+  } = {
+    status: input.toStatus,
+    updatedAt: now,
+    version: sql`${orders.version} + 1`,
+  };
+
+  if (input.toStatus === "confirmed") {
+    updates.confirmedAt = now;
+    updates.shipBy = new Date(now.getTime() + SHIP_BY_MS);
+  }
+  if (input.toStatus === "ready") updates.readyAt = now;
+  if (input.toStatus === "shipped") {
+    updates.shippedAt = now;
+    updates.courierName = input.courierName!.trim();
+    updates.trackingCode = input.trackingCode?.trim() || null;
+  }
+  if (input.toStatus === "delivered") {
+    updates.deliveredAt = now;
+    updates.paymentStatus = "cod_collected";
+  }
+  if (input.toStatus === "failed") updates.failedAt = now;
+  if (input.toStatus === "cancelled") {
+    updates.cancelledAt = now;
+    updates.cancelledReason = input.reason!.trim();
+  }
+  if (input.toStatus === "returned") updates.returnedAt = now;
+
+  const result = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(orders)
+      .set(updates)
+      .where(
+        and(
+          eq(orders.id, input.orderId),
+          eq(orders.status, input.expectedStatus),
+        ),
+      )
+      .returning({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        customerEmail: orders.customerEmail,
+      });
+
+    if (!updated) {
+      throw new OrderError(
+        "STALE_STATUS",
+        409,
+        "This order changed while you were working. Refresh and try again.",
+      );
+    }
+
+    const lines = await loadOrderStockLines(tx, input.orderId);
+    const stockInput = {
+      tx,
+      orderId: input.orderId,
+      orderNumber: current.orderNumber,
+      lines,
+      actorId: input.actor.id,
+    };
+
+    if (input.toStatus === "confirmed") {
+      await confirmOrderStock(stockInput);
+    } else if (input.toStatus === "cancelled" || input.toStatus === "expired") {
+      await releaseOrderStock(stockInput);
+    } else if (input.toStatus === "shipped") {
+      await deductOrderForShipment(stockInput);
+    } else if (input.toStatus === "returned") {
+      await returnOrderStock({
+        ...stockInput,
+        condition: input.returnCondition!,
+      });
+    }
+
+    await queueStatusEmail(tx, {
+      orderId: input.orderId,
+      orderNumber: current.orderNumber,
+      toStatus: input.toStatus,
+      customerEmail: updated.customerEmail,
+      occurredAt: now,
+    });
+
+    const eventNote =
+      input.note?.trim() ||
+      `Status changed from ${current.status} to ${input.toStatus}.`;
+
+    const [event] = await tx
+      .insert(orderEvents)
+      .values({
+        orderId: input.orderId,
+        fromStatus: current.status,
+        toStatus: input.toStatus,
+        actorId: input.actor.id,
+        note: eventNote,
+        metadata: {
+          reason: input.reason?.trim() || undefined,
+          courierName: input.courierName?.trim() || undefined,
+          trackingCode: input.trackingCode?.trim() || undefined,
+          returnCondition: input.returnCondition ?? undefined,
+        },
+      })
+      .returning({ id: orderEvents.id });
+
+    return {
+      eventId: event!.id,
+      status: updated.status,
+      orderNumber: updated.orderNumber,
+    };
+  });
+
+  await notifyOrderEvent({
+    eventId: result.eventId,
+    type: "order.updated",
+    orderId: input.orderId,
+    orderNumber: result.orderNumber,
+    status: result.status,
+    previousStatus: current.status,
+  });
+
+  await recordAudit({
+    actorId: input.actor.id,
+    actorRole: input.actor.role,
+    action: `order.${input.toStatus}`,
+    entityType: "order",
+    entityId: input.orderId,
+    before: { status: current.status },
+    after: {
+      status: input.toStatus,
+      reason: input.reason?.trim() || undefined,
+      courierName: input.courierName?.trim() || undefined,
+      trackingCode: input.trackingCode?.trim() || undefined,
+      returnCondition: input.returnCondition ?? undefined,
+    },
+    ip: input.meta?.ip ?? null,
+    userAgent: input.meta?.userAgent ?? null,
+  });
+
+  return {
+    changed: true,
+    orderId: input.orderId,
+    orderNumber: result.orderNumber,
+    status: result.status,
+    eventId: result.eventId,
+  };
+}
+
+export async function addOrderNote(input: {
+  orderId: string;
+  note: OrderNoteInput;
+  actor: PublicUser;
+  meta?: { ip: string | null; userAgent: string | null };
+}): Promise<AdminOrderNote> {
+  const conditions: SQL[] = [eq(orders.id, input.orderId)];
+  if (input.actor.role === "WORKER") {
+    const workerScope = workerStatusCondition();
+    if (workerScope) conditions.push(workerScope);
+  }
+
+  const [order] = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(...conditions))
+    .limit(1);
+
+  if (!order) {
+    throw new OrderError("ORDER_NOT_FOUND", 404, "Order not found.");
+  }
+
+  const [note] = await db
+    .insert(orderNotes)
+    .values({
+      orderId: input.orderId,
+      authorId: input.actor.id,
+      body: input.note.body,
+      isPinned: input.note.isPinned,
+    })
+    .returning({
+      id: orderNotes.id,
+      body: orderNotes.body,
+      isPinned: orderNotes.isPinned,
+      createdAt: orderNotes.createdAt,
+    });
+
+  await recordAudit({
+    actorId: input.actor.id,
+    actorRole: input.actor.role,
+    action: "order.note_added",
+    entityType: "order",
+    entityId: input.orderId,
+    after: { noteId: note!.id, isPinned: input.note.isPinned },
+    ip: input.meta?.ip ?? null,
+    userAgent: input.meta?.userAgent ?? null,
+  });
+
+  return {
+    ...note!,
+    authorName: input.actor.name,
   };
 }

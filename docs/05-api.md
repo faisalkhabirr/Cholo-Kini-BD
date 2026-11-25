@@ -164,47 +164,44 @@ Returns status timeline, items, and masked address. No stock counts.
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
 | `GET` | `/api/v1/admin/me` | Any staff | User/role/permissions |
-| `GET` | `/api/v1/admin/dashboard` | Any staff | Counts, revenue, low stock, recent |
-| `GET` | `/api/v1/admin/events` | Any staff | SSE stream (order changes) |
+| `GET` | `/api/v1/admin/events` | Orders view (Worker filtered) | SSE stream (`order.created`, `order.updated`) |
 
-SSE: `text/event-stream`, heartbeat 25 s, `Last-Event-ID` reconnect, `no-store`, bypass Cloudflare cache.
+SSE: `text/event-stream`, heartbeat 25 s, `Last-Event-ID` reconnect (up to 100 events), `no-store`, bypass Cloudflare cache. The dashboard page reads counts server-side; no separate dashboard API yet.
 
 ### 5.2 Orders
 
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
-| `GET` | `/api/v1/admin/orders` | Any staff (Worker scoped) | `status`, `q`, `from`, `to`, `cursor`, `limit` |
-| `GET` | `/api/v1/admin/orders/{id}` | Any staff (Worker scoped) | Detail + events + notes |
-| `PATCH` | `/api/v1/admin/orders/{id}/transition` | Per state matrix | CAS transition |
-| `POST` | `/api/v1/admin/orders/{id}/notes` | Any staff | Add note |
-| `PATCH` | `/api/v1/admin/orders/{id}/customer` | Owner/Manager/Moderator | Fix name/phone/email/address before ship |
-| `POST` | `/api/v1/admin/orders/{id}/resend-email` | Owner/Manager/Moderator | Requeue template |
-| `POST` | `/api/v1/admin/orders/{id}/extend-ship-by` | Owner/Manager | One 24 h extension, reason required |
-| `GET` | `/api/v1/admin/orders/{id}/packing-slip` | Any staff | Printable HTML/PDF |
-| `GET` | `/api/v1/admin/orders/export` | Owner/Manager/Worker | CSV, audited |
+| `GET` | `/api/v1/admin/orders` | Orders view (Worker scoped) | `status`, `q`, `page`, `pageSize` |
+| `GET` | `/api/v1/admin/orders/{id}` | Orders view (Worker scoped) | Detail + items + events + notes |
+| `POST` | `/api/v1/admin/orders/{id}/transitions` | Per state matrix | CAS status transition |
+| `POST` | `/api/v1/admin/orders/{id}/notes` | Orders notes | Add note |
+
+Customer edits, resend-email, ship-by extension, CSV export, and a dedicated packing-slip endpoint are deferred to later work packages. The detail page has a browser print action.
 
 **Transition request:**
 
 ```json
 {
-  "to": "confirmed",
-  "expectedStatus": "contacted",
-  "expectedVersion": 3,
+  "toStatus": "confirmed",
+  "expectedStatus": "pending",
   "note": "Customer confirmed by phone",
   "reason": null,
-  "condition": null,
   "courierName": null,
-  "trackingCode": null
+  "trackingCode": null,
+  "returnCondition": null
 }
 ```
 
 Rules:
-- `expectedStatus` and `expectedVersion` are required; mismatch → 409.
-- `reason` required for `cancelled`, `failed`, `returned`.
-- `condition` (`sellable`/`damaged`) required for `returned`.
+- `expectedStatus` is required; mismatch with the current status → 409 `STALE_STATUS`.
+- `reason` required for `cancelled`, `failed`, and staff `expired`.
+- `returnCondition` (`sellable`/`damaged`) required for `returned`.
 - `courierName` required for `shipped` (use “In-house” for self-delivery).
-- If `to === current`, return 200 unchanged (idempotent retry).
-- Illegal → 409 with `allowedNext`.
+- If `toStatus === current`, return 200 unchanged (idempotent double-click).
+- Illegal transition → 409 `INVALID_TRANSITION`.
+- Missing permission or Worker scope → 403 or 404 respectively.
+- Every accepted transition writes `order_events`, `audit_log`, and the required stock ledger rows in the same transaction.
 
 ### 5.3 Delivery, products, images, categories, banners
 

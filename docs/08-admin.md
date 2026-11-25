@@ -1,5 +1,7 @@
 # 08. Admin portal plan
 
+**Implemented in WP9:** shell/navigation, dashboard counts, order queue and detail, role-aware transitions, notes, audit timeline, packing-slip print, SSE status/live refresh. Deferred: delivery grouping/export, inventory screens, reports, staff/settings, customer edits, resend-email, ship-by extension.
+
 ## 1. Shell and navigation
 
 - Route group `/admin`, separate layout.

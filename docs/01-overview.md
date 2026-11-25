@@ -1,6 +1,6 @@
 # 01. Overview, decisions, and scope
 
-**Status:** WP0–WP7 complete; WP8 transactional checkout complete locally, pending review.
+**Status:** WP0–WP8 complete; WP9 admin order workflow complete locally, pending review.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (buy before staging; verify renewal and company ownership).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly.
@@ -183,8 +183,9 @@ WP0 is complete:
 - PDP gallery/lightbox, variant/availability panel, JSON-LD, dynamic OG image, product sitemap (WP6).
 - Persistent cart, drawer/cart page, checkout form, geo cascade, delivery quote, Turnstile point (WP7).
 - Transactional COD checkout, atomic reservation, idempotency, stock ledger, outbox, confirmation page/API (WP8).
+- Admin order queue/detail, role-aware state machine, audit timeline, notes, SSE + `LISTEN/NOTIFY` (WP9).
 - `/api/health`.
 - Vitest + integration test + CI.
 - `AGENTS.md`, `plan.md`, roadmap.
 
-Next: WP9 admin order workflow and SSE after WP8 review. Full details in `docs/13-roadmap.md`.
+Next: WP10 inventory operations, 72h expiry worker, and reconciliation after WP9 review. Full details in `docs/13-roadmap.md`.

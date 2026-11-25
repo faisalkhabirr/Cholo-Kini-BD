@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AdminHeader } from "@/components/admin/admin-header";
 import { requireCurrentUser } from "@/modules/auth/server";
 
 export default async function ProtectedAdminLayout({
@@ -6,6 +7,11 @@ export default async function ProtectedAdminLayout({
 }: {
   children: ReactNode;
 }) {
-  await requireCurrentUser();
-  return <>{children}</>;
+  const user = await requireCurrentUser();
+  return (
+    <div className="min-h-screen">
+      <AdminHeader user={user} />
+      {children}
+    </div>
+  );
 }

@@ -3,7 +3,9 @@ import { ZodError } from "zod";
 import { AuthError } from "@/modules/auth/errors";
 import { CatalogError } from "@/modules/catalog/errors";
 import { CheckoutError } from "@/modules/checkout/errors";
+import { InventoryError } from "@/modules/inventory/errors";
 import { MediaError } from "@/modules/media/errors";
+import { OrderError } from "@/modules/orders/errors";
 
 const BASE = "https://cholokinibd.shop/problems";
 
@@ -37,7 +39,9 @@ export function handleApiError(error: unknown, instance: string) {
     error instanceof AuthError ||
     error instanceof CatalogError ||
     error instanceof CheckoutError ||
-    error instanceof MediaError
+    error instanceof InventoryError ||
+    error instanceof MediaError ||
+    error instanceof OrderError
   ) {
     return problem(error.status, error.code, error.code, error.message, instance);
   }

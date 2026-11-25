@@ -1,0 +1,226 @@
+import Link from "next/link";
+import { OrderStatusBadge, ORDER_STATUS_LABELS } from "@/components/admin/order-status-badge";
+import { normalizeSearchParams } from "@/lib/search-params";
+import { formatDhakaDateTime } from "@/lib/datetime";
+import { formatBdt } from "@/lib/money";
+import { requireCurrentPermission } from "@/modules/auth/server";
+import {
+  getOrderStatusCounts,
+  listOrdersAdmin,
+} from "@/modules/orders/service";
+import {
+  FULFILMENT_STATUSES,
+  ORDER_STATUSES,
+  type OrderStatus,
+} from "@/modules/orders/state-machine";
+import { parseOrderStatus } from "@/modules/orders/schemas";
+
+export const dynamic = "force-dynamic";
+
+const TAB_ORDER: OrderStatus[] = [
+  "pending",
+  "contacted",
+  "confirmed",
+  "ready",
+  "shipped",
+  "delivered",
+  "failed",
+  "returned",
+  "cancelled",
+  "expired",
+];
+
+function pageHref(input: {
+  page: number;
+  q?: string;
+  status?: OrderStatus;
+}) {
+  const params = new URLSearchParams();
+  if (input.q) params.set("q", input.q);
+  if (input.status) params.set("status", input.status);
+  if (input.page > 1) params.set("page", String(input.page));
+  const query = params.toString();
+  return query ? `/admin/orders?${query}` : "/admin/orders";
+}
+
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireCurrentPermission("orders.view");
+  const params = normalizeSearchParams(await searchParams);
+  const q = params.q?.trim() || undefined;
+  const status = parseOrderStatus(params.status);
+  const requestedPage = Number(params.page ?? "1");
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.floor(requestedPage) : 1;
+
+  const [result, counts] = await Promise.all([
+    listOrdersAdmin({ q, status, page, pageSize: 25 }, user),
+    getOrderStatusCounts(user),
+  ]);
+
+  const visibleTabs =
+    user.role === "WORKER"
+      ? TAB_ORDER.filter((item) =>
+          (FULFILMENT_STATUSES as readonly string[]).includes(item),
+        )
+      : TAB_ORDER;
+
+  const allCount = ORDER_STATUSES.reduce((sum, item) => sum + counts[item], 0);
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
+            Fulfilment
+          </p>
+          <h1 className="mt-2 font-display text-4xl">Orders</h1>
+          <p className="mt-2 text-sm text-ink/55">
+            {user.role === "WORKER"
+              ? "Confirmed through returned orders only."
+              : "Every order, newest first. Live updates arrive automatically."}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 overflow-x-auto">
+        <nav aria-label="Order status" className="flex min-w-max gap-1 border-b border-line">
+          <Link
+            href={pageHref({ page: 1, q })}
+            className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm ${
+              status
+                ? "border-transparent text-ink/55 hover:text-ink"
+                : "border-ink font-medium text-ink"
+            }`}
+          >
+            All <span className="ml-1.5 text-xs text-ink/40">{allCount}</span>
+          </Link>
+          {visibleTabs.map((item) => (
+            <Link
+              key={item}
+              href={pageHref({ page: 1, q, status: item })}
+              className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm ${
+                status === item
+                  ? "border-ink font-medium text-ink"
+                  : "border-transparent text-ink/55 hover:text-ink"
+              }`}
+            >
+              {ORDER_STATUS_LABELS[item]}
+              <span className="ml-1.5 text-xs text-ink/40">{counts[item]}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <form method="get" className="mt-4 flex flex-wrap items-end gap-3">
+        {status ? <input type="hidden" name="status" value={status} /> : null}
+        <div className="min-w-56 flex-1">
+          <label htmlFor="q" className="text-xs font-medium text-ink/60">
+            Search
+          </label>
+          <input
+            id="q"
+            name="q"
+            defaultValue={q ?? ""}
+            placeholder="Order number, phone, or name"
+            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base sm:text-sm"
+          />
+        </div>
+        <button
+          type="submit"
+          className="h-11 rounded-lg border border-line px-5 text-sm font-medium"
+        >
+          Search
+        </button>
+        {q || status ? (
+          <Link
+            href="/admin/orders"
+            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/55"
+          >
+            Clear
+          </Link>
+        ) : null}
+      </form>
+
+      <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-surface">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+            <tr>
+              <th className="px-4 py-3">Order</th>
+              <th className="px-4 py-3">Customer</th>
+              <th className="px-4 py-3">District</th>
+              <th className="px-4 py-3">Items</th>
+              <th className="px-4 py-3">Total</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Placed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.items.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-4 py-12 text-center text-ink/50">
+                  No orders match this view yet.
+                </td>
+              </tr>
+            ) : (
+              result.items.map((order) => (
+                <tr key={order.id} className="border-b border-line last:border-0 hover:bg-sand/20">
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/admin/orders/${order.id}`}
+                      className="font-medium underline-offset-2 hover:underline"
+                    >
+                      {order.orderNumber}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p>{order.customerName}</p>
+                    <p className="text-xs text-ink/50">{order.customerPhone}</p>
+                  </td>
+                  <td className="px-4 py-3 text-ink/70">{order.districtName}</td>
+                  <td className="px-4 py-3">{order.itemCount}</td>
+                  <td className="px-4 py-3">{formatBdt(order.totalMinor)}</td>
+                  <td className="px-4 py-3">
+                    <OrderStatusBadge status={order.status} />
+                  </td>
+                  <td className="px-4 py-3 text-xs text-ink/55">
+                    {formatDhakaDateTime(order.createdAt)}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/55">
+        <p>
+          {result.total} order{result.total === 1 ? "" : "s"}
+          {result.pageCount > 1 ? ` · page ${result.page} of ${result.pageCount}` : ""}
+        </p>
+        {result.pageCount > 1 ? (
+          <div className="flex items-center gap-2">
+            {result.page > 1 ? (
+              <Link
+                href={pageHref({ page: result.page - 1, q, status })}
+                className="inline-flex min-h-11 items-center rounded-lg border border-line px-4"
+              >
+                Previous
+              </Link>
+            ) : null}
+            {result.page < result.pageCount ? (
+              <Link
+                href={pageHref({ page: result.page + 1, q, status })}
+                className="inline-flex min-h-11 items-center rounded-lg border border-line px-4"
+              >
+                Next
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </main>
+  );
+}

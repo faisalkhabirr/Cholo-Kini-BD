@@ -12,6 +12,7 @@ import { deriveOrderAccessKey, hashOrderAccessKey } from "@/lib/order-access-key
 import { normalizeBdPhone } from "@/lib/phone";
 import { getPublicCheckoutVariants } from "@/modules/catalog/public";
 import { getAddressNames, getDeliveryRate } from "@/modules/delivery/service";
+import { notifyOrderEvent } from "@/modules/orders/realtime";
 import { CheckoutError } from "./errors";
 import {
   MAX_QTY_PER_ITEM,
@@ -390,13 +391,16 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         });
       }
 
-      await tx.insert(orderEvents).values({
-        orderId: created.id,
-        fromStatus: null,
-        toStatus: "pending",
-        note: "Order placed by customer",
-        metadata: { source, itemCount },
-      });
+      const [createdEvent] = await tx
+        .insert(orderEvents)
+        .values({
+          orderId: created.id,
+          fromStatus: null,
+          toStatus: "pending",
+          note: "Order placed by customer",
+          metadata: { source, itemCount },
+        })
+        .returning({ id: orderEvents.id });
 
       if (customerEmail) {
         await tx.insert(emailOutbox).values({
@@ -421,10 +425,21 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         });
       }
 
-      return created;
+      return { ...created, eventId: createdEvent!.id };
     });
 
-    return toOrderResult(order, accessKey, true);
+    const { eventId, ...createdOrder } = order;
+
+    await notifyOrderEvent({
+      eventId,
+      type: "order.created",
+      orderId: createdOrder.id,
+      orderNumber: createdOrder.orderNumber,
+      status: createdOrder.status,
+      previousStatus: null,
+    });
+
+    return toOrderResult(createdOrder, accessKey, true);
   } catch (error) {
     const pgError = unwrapPgError(error);
     if (

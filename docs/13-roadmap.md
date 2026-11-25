@@ -1,6 +1,6 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0–WP7 complete; WP8 transactional checkout complete locally, pending review. WP9 is next.
+**Status:** WP0–WP8 complete; WP9 admin order workflow complete locally, pending review. WP10 is next.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.
@@ -46,7 +46,7 @@
 | **WP6** | PDP/gallery/SEO — **done locally** | Gallery/zoom/swipe, variants, availability boolean, Buy Now/Add to Cart, JSON-LD, OG | PDP | No stock numbers; gallery works; Facebook preview | 4 |
 | **WP7** | Cart + checkout UI — **done locally** | Cart store, drawer/page, qty limits, BD address, delivery quote, Turnstile point, review | Checkout UI | Persists; validation; 360 px | 4 |
 | **WP8** | Checkout API + inventory — **done locally** | Atomic reserve, idempotency, server-side price/fee, order + items + events + ledger + outbox, RFC 7807 | Order creation | 50 concurrent/1 unit → 1 order; duplicate → same; rollback | 6 |
-| **WP9** | Admin orders + state machine + SSE | Orders list/detail, CAS transitions, notes, events/audit, SSE + LISTEN/NOTIFY, packing slip | Confirmation workflow | Legal/illegal transitions; SSE reconnect; conflict | 6 |
+| **WP9** | Admin orders + state machine + SSE — **done locally** | Orders list/detail, CAS transitions, notes, events/audit, SSE + LISTEN/NOTIFY, packing slip | Confirmation workflow | Legal/illegal transitions; SSE reconnect; conflict | 6 |
 | **WP10** | Inventory + 72h expiry | On-hand/reserved/available, restock/adjust, ledger, pg-boss expiry, confirmed `ship_by`, reconciliation | Inventory admin | Permissions; ledger reconciles; expiry releases | 4 |
 | **WP11** | Delivery + CSV + courier stub | Delivery list, CSV, packing slip, mark shipped, adapter interface | Delivery operations | CSV opens in Excel; COD amounts; PII safe | 3 |
 | **WP12** | Email + pg-boss | Templates, queue, retries, Resend, bounce webhook, email log | Transactional email | Confirmed/shipped emails; retries; no duplicates | 4 |
@@ -145,7 +145,7 @@ WP0 is implemented and locally verified:
 - CI with Postgres service.
 - `AGENTS.md`, `plan.md`, this roadmap.
 
-The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP8 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, PDP/gallery/SEO, cart/checkout UI, and transactional COD order creation with atomic inventory reservation. The fresh CI-like database passes 117 tests. Remaining: review WP8 output, then approve WP9 (admin order workflow, state machine, SSE). Email delivery and the 72h expiry worker remain WP12 and WP10.
+The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP9 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, PDP/gallery/SEO, cart/checkout UI, transactional COD order creation with atomic inventory reservation, and the admin order workflow with state-machine transitions and SSE. The fresh CI-like database passes 130 tests. Remaining: review WP9 output, then approve WP10 (inventory operations, 72h expiry worker, reconciliation). Email delivery remains WP12.
 
 ## 8. Phase 2 documents
 

@@ -34,6 +34,7 @@ The detailed documents below are created. Each work package updates the relevant
 | `17-purchase-timeline.md` | Purchase checklist with status and exact costs | Phase 2 |
 | `decisions/ADR-0001-wp7-cart-and-checkout-ui.md` | Cart store and checkout form dependencies | WP7 |
 | `decisions/ADR-0002-wp8-transactional-checkout.md` | Atomic reservation, idempotency, access keys, rate limits | WP8 |
+| `decisions/ADR-0003-wp9-order-state-and-realtime.md` | CAS transitions, inventory effects, audit, SSE | WP9 |
 
 ## Working rule
 

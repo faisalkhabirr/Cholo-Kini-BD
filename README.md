@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP8 transactional checkout and inventory reservation complete locally. The admin order workflow and full portal are not built yet.
+**Status:** WP9 admin order workflow, stock transitions, and SSE complete locally. Inventory/expiry, reports, and the rest of the admin portal are not built yet.
 
 ## Stack
 
@@ -104,6 +104,26 @@ docs/             Plan and runbooks
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
 
+## WP9 acceptance
+
+- [x] Admin shell, dashboard counts, order queue with status tabs/search/pagination
+- [x] Order detail: customer, address, items, totals, timeline, notes, source/UTM
+- [x] Worker scope enforced in SQL: only Confirmed → Returned orders and PII
+- [x] Role-aware action list from the state machine; server is authoritative
+- [x] CAS transitions with `STALE_STATUS` and `INVALID_TRANSITION` handling
+- [x] Confirm sets `confirmed_at` + `ship_by` and writes a zero-delta `confirm_lock`
+- [x] Cancel/expire releases reserved stock; ship deducts on-hand and reserved
+- [x] Return sellable restocks; damaged records a no-stock `damage` ledger row
+- [x] Every transition writes `order_events` + `audit_log`
+- [x] Internal notes with pinning and audit
+- [x] SSE with `LISTEN/NOTIFY`, heartbeat, `Last-Event-ID` replay, Worker filtering, reconnect
+- [x] Browser print packing slip from the detail page
+- [x] **130 tests** pass (76 unit + 54 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+- [x] Seeded-session smoke: admin page 200, create event, transition event, audit row
+
+> Emails remain queued for WP12. The 72h expiry worker and ship-by extension/alerting are WP10. Delivery grouping/export, customer edits, resend-email, and reports are later packages. The SSE listener is single-node and replays the latest 100 events after reconnect.
+
 ## WP8 acceptance
 
 - [x] `POST /api/v1/checkout/order` with `Idempotency-Key`, RFC 7807 errors, 1 MB body cap
@@ -121,7 +141,7 @@ docs/             Plan and runbooks
 - [x] **117 tests** pass (72 unit + 45 integration)
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
 
-> Email outbox rows are queued but **no email is sent until WP12**. The 72h expiry worker is WP10; admin confirmation is WP9. The rate limiter is in-process until the documented shared-store scaling trigger.
+> Email outbox rows are queued but **no email is sent until WP12**. The 72h expiry worker is WP10. The rate limiter is in-process until the documented shared-store scaling trigger.
 
 ## WP7 acceptance
 
