@@ -79,6 +79,8 @@ export const orders = pgTable(
       withTimezone: true,
     }).notNull(),
     shipBy: timestamp("ship_by", { withTimezone: true }),
+    shipAlertSentAt: timestamp("ship_alert_sent_at", { withTimezone: true }),
+    shipByExtendedAt: timestamp("ship_by_extended_at", { withTimezone: true }),
 
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     readyAt: timestamp("ready_at", { withTimezone: true }),

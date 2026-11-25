@@ -23,9 +23,9 @@ describe.skipIf(!runIntegration)("order realtime", () => {
     "delivers an order event through LISTEN/NOTIFY",
     { timeout: 10_000 },
     async () => {
-      const expected: Omit<OrderEventPayload, "at"> = {
+      const expected = {
         eventId: 424242,
-        type: "order.updated",
+        type: "order.updated" as const,
         orderId: randomUUID(),
         orderNumber: "CK-REALTIME-TEST",
         status: "confirmed",

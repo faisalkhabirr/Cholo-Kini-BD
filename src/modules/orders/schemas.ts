@@ -29,6 +29,10 @@ export const orderNoteSchema = z.object({
   isPinned: z.boolean().default(false),
 });
 
+export const shipByExtensionSchema = z.object({
+  reason: z.string().trim().min(3, "Explain the extension.").max(500),
+});
+
 export type OrderNoteInput = z.infer<typeof orderNoteSchema>;
 
 export function parseOrderStatus(value: string | undefined): OrderStatus | undefined {

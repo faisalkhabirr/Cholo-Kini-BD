@@ -21,6 +21,16 @@ export function AdminHeader({ user }: { user: PublicUser }) {
       allowed: hasPermission(user.role, "products.view"),
     },
     {
+      href: "/admin/delivery",
+      label: "Delivery",
+      allowed: hasPermission(user.role, "delivery.view"),
+    },
+    {
+      href: "/admin/inventory",
+      label: "Inventory",
+      allowed: hasPermission(user.role, "inventory.view"),
+    },
+    {
       href: "/admin/categories",
       label: "Categories",
       allowed: hasPermission(user.role, "categories.manage"),

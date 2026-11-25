@@ -1,4 +1,16 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
   emailOutbox,
@@ -21,7 +33,7 @@ import {
   returnOrderStock,
 } from "@/modules/inventory/service";
 import { OrderError } from "./errors";
-import { notifyOrderEvent } from "./realtime";
+import { notifyOrderAlert, notifyOrderEvent } from "./realtime";
 import type {
   AdminOrderListQuery,
   OrderNoteInput,
@@ -158,6 +170,8 @@ export type AdminOrderDetail = {
   updatedAt: Date;
   reservationExpiresAt: Date;
   shipBy: Date | null;
+  shipAlertSentAt: Date | null;
+  shipByExtendedAt: Date | null;
   confirmedAt: Date | null;
   readyAt: Date | null;
   shippedAt: Date | null;
@@ -407,6 +421,50 @@ export async function listOrdersAdmin(
   };
 }
 
+export type DeliveryOrder = {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  customerName: string;
+  customerPhone: string;
+  districtName: string;
+  upazilaName: string;
+  area: string | null;
+  addressLine: string;
+  landmark: string | null;
+  postcode: string | null;
+  itemCount: number;
+  totalMinor: number;
+  customerNote: string | null;
+  shipBy: Date | null;
+  createdAt: Date;
+};
+
+export async function listDeliveryOrders(): Promise<DeliveryOrder[]> {
+  return db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+      customerName: orders.customerName,
+      customerPhone: orders.customerPhone,
+      districtName: orders.districtName,
+      upazilaName: orders.upazilaName,
+      area: orders.area,
+      addressLine: orders.addressLine,
+      landmark: orders.landmark,
+      postcode: orders.postcode,
+      itemCount: orders.itemCount,
+      totalMinor: orders.totalMinor,
+      customerNote: orders.customerNote,
+      shipBy: orders.shipBy,
+      createdAt: orders.createdAt,
+    })
+    .from(orders)
+    .where(inArray(orders.status, ["confirmed", "ready"]))
+    .orderBy(asc(orders.districtName), asc(orders.createdAt));
+}
+
 export async function getOrderStatusCounts(
   viewer: PublicUser,
 ): Promise<Record<OrderStatus, number>> {
@@ -481,6 +539,8 @@ export async function getOrderAdmin(
       updatedAt: orders.updatedAt,
       reservationExpiresAt: orders.reservationExpiresAt,
       shipBy: orders.shipBy,
+      shipAlertSentAt: orders.shipAlertSentAt,
+      shipByExtendedAt: orders.shipByExtendedAt,
       confirmedAt: orders.confirmedAt,
       readyAt: orders.readyAt,
       shippedAt: orders.shippedAt,
@@ -853,4 +913,334 @@ export async function addOrderNote(input: {
     ...note!,
     authorName: input.actor.name,
   };
+}
+
+export async function expireOrderSystem(input: {
+  orderId: string;
+  expectedStatus: OrderStatus;
+  reason: "RESERVATION_EXPIRED" | "SHIP_DEADLINE_EXCEEDED";
+}): Promise<boolean> {
+  const [current] = await db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+    })
+    .from(orders)
+    .where(eq(orders.id, input.orderId))
+    .limit(1);
+
+  if (!current || current.status !== input.expectedStatus) {
+    return false;
+  }
+
+  if (
+    !["pending", "contacted", "confirmed", "ready"].includes(current.status)
+  ) {
+    return false;
+  }
+
+  const now = new Date();
+  const result = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(orders)
+      .set({
+        status: "expired",
+        updatedAt: now,
+        version: sql`${orders.version} + 1`,
+      })
+      .where(
+        and(
+          eq(orders.id, input.orderId),
+          eq(orders.status, input.expectedStatus),
+        ),
+      )
+      .returning({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+      });
+
+    if (!updated) return null;
+
+    const lines = await loadOrderStockLines(tx, input.orderId);
+    await releaseOrderStock({
+      tx,
+      orderId: input.orderId,
+      orderNumber: updated.orderNumber,
+      lines,
+      actorId: null,
+    });
+
+    const [event] = await tx
+      .insert(orderEvents)
+      .values({
+        orderId: input.orderId,
+        fromStatus: input.expectedStatus,
+        toStatus: "expired",
+        actorId: null,
+        note: `Order expired: ${input.reason}`,
+        metadata: { reason: input.reason, system: true },
+      })
+      .returning({ id: orderEvents.id });
+
+    return { eventId: event!.id, orderNumber: updated.orderNumber };
+  });
+
+  if (!result) return false;
+
+  await notifyOrderEvent({
+    eventId: result.eventId,
+    type: "order.updated",
+    orderId: input.orderId,
+    orderNumber: result.orderNumber,
+    status: "expired",
+    previousStatus: input.expectedStatus,
+  });
+
+  await recordAudit({
+    actorId: null,
+    actorRole: null,
+    action: "order.expired",
+    entityType: "order",
+    entityId: input.orderId,
+    before: { status: input.expectedStatus },
+    after: { status: "expired", reason: input.reason, system: true },
+  });
+
+  return true;
+}
+
+export async function expireDueOrders(now = new Date()): Promise<{
+  reservationExpired: number;
+  shipDeadlineExpired: number;
+}> {
+  const staleReservations = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+    })
+    .from(orders)
+    .where(
+      and(
+        inArray(orders.status, ["pending", "contacted"]),
+        lte(orders.reservationExpiresAt, now),
+      ),
+    )
+    .limit(100);
+
+  let reservationExpired = 0;
+  for (const order of staleReservations) {
+    const expired = await expireOrderSystem({
+      orderId: order.id,
+      expectedStatus: order.status,
+      reason: "RESERVATION_EXPIRED",
+    });
+    if (expired) reservationExpired += 1;
+  }
+
+  const staleShipments = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+    })
+    .from(orders)
+    .where(
+      and(
+        inArray(orders.status, ["confirmed", "ready"]),
+        lte(orders.shipBy, now),
+      ),
+    )
+    .limit(100);
+
+  let shipDeadlineExpired = 0;
+  for (const order of staleShipments) {
+    const expired = await expireOrderSystem({
+      orderId: order.id,
+      expectedStatus: order.status,
+      reason: "SHIP_DEADLINE_EXCEEDED",
+    });
+    if (expired) shipDeadlineExpired += 1;
+  }
+
+  return { reservationExpired, shipDeadlineExpired };
+}
+
+export async function alertShipDeadlines(now = new Date()): Promise<number> {
+  const threshold = new Date(now.getTime() + 12 * 60 * 60 * 1000);
+
+  const due = await db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+      shipBy: orders.shipBy,
+    })
+    .from(orders)
+    .where(
+      and(
+        inArray(orders.status, ["confirmed", "ready"]),
+        lte(orders.shipBy, threshold),
+        sql`${orders.shipBy} > ${now}`,
+        isNull(orders.shipAlertSentAt),
+      ),
+    )
+    .limit(100);
+
+  let alerts = 0;
+  for (const order of due) {
+    if (!order.shipBy) continue;
+
+    const [updated] = await db
+      .update(orders)
+      .set({ shipAlertSentAt: now })
+      .where(
+        and(
+          eq(orders.id, order.id),
+          inArray(orders.status, ["confirmed", "ready"]),
+          isNull(orders.shipAlertSentAt),
+        ),
+      )
+      .returning({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        shipBy: orders.shipBy,
+      });
+
+    if (!updated) continue;
+
+    await notifyOrderAlert({
+      orderId: updated.id,
+      orderNumber: updated.orderNumber,
+      status: updated.status,
+      message: `Dispatch deadline in less than 12 hours: ${updated.shipBy?.toISOString() ?? ""}`,
+    });
+    alerts += 1;
+  }
+
+  return alerts;
+}
+
+export async function extendShipBy(input: {
+  orderId: string;
+  reason: string;
+  actor: PublicUser;
+  meta?: { ip: string | null; userAgent: string | null };
+}): Promise<{ shipBy: Date; status: OrderStatus }> {
+  if (!hasPermission(input.actor.role, "orders.extend_ship_by")) {
+    throw new OrderError(
+      "FORBIDDEN",
+      403,
+      "You do not have permission to extend a dispatch deadline.",
+    );
+  }
+
+  const reason = input.reason.trim();
+  if (!reason) {
+    throw new OrderError("REASON_REQUIRED", 400, "A reason is required.");
+  }
+
+  const [current] = await db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+      shipBy: orders.shipBy,
+      shipByExtendedAt: orders.shipByExtendedAt,
+    })
+    .from(orders)
+    .where(eq(orders.id, input.orderId))
+    .limit(1);
+
+  if (!current) {
+    throw new OrderError("ORDER_NOT_FOUND", 404, "Order not found.");
+  }
+
+  if (!["confirmed", "ready"].includes(current.status)) {
+    throw new OrderError(
+      "INVALID_STATE",
+      409,
+      "Only confirmed or ready orders can be extended.",
+    );
+  }
+
+  if (current.shipByExtendedAt) {
+    throw new OrderError(
+      "ALREADY_EXTENDED",
+      409,
+      "The dispatch deadline has already been extended once.",
+    );
+  }
+
+  const now = new Date();
+  const result = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(orders)
+      .set({
+        shipBy: sql`${orders.shipBy} + interval '24 hours'`,
+        shipAlertSentAt: null,
+        shipByExtendedAt: now,
+        updatedAt: now,
+        version: sql`${orders.version} + 1`,
+      })
+      .where(
+        and(
+          eq(orders.id, input.orderId),
+          inArray(orders.status, ["confirmed", "ready"]),
+          isNull(orders.shipByExtendedAt),
+        ),
+      )
+      .returning({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        shipBy: orders.shipBy,
+      });
+
+    if (!updated || !updated.shipBy) {
+      throw new OrderError(
+        "ALREADY_EXTENDED",
+        409,
+        "The dispatch deadline has already been extended once.",
+      );
+    }
+
+    await tx.insert(orderNotes).values({
+      orderId: input.orderId,
+      authorId: input.actor.id,
+      body: `Dispatch deadline extended by 24 hours: ${reason}`,
+    });
+
+    return updated;
+  });
+
+  if (!result.shipBy) {
+    throw new OrderError(
+      "DEADLINE_MISSING",
+      409,
+      "The order has no dispatch deadline to extend.",
+    );
+  }
+
+  await notifyOrderAlert({
+    orderId: result.id,
+    orderNumber: result.orderNumber,
+    status: result.status,
+    message: `Dispatch deadline extended by 24 hours to ${result.shipBy.toISOString()}`,
+  });
+
+  await recordAudit({
+    actorId: input.actor.id,
+    actorRole: input.actor.role,
+    action: "order.ship_by_extended",
+    entityType: "order",
+    entityId: input.orderId,
+    before: { shipBy: current.shipBy?.toISOString() ?? null },
+    after: { shipBy: result.shipBy.toISOString(), reason },
+    ip: input.meta?.ip ?? null,
+    userAgent: input.meta?.userAgent ?? null,
+  });
+
+  return { shipBy: result.shipBy, status: result.status };
 }

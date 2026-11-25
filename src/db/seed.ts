@@ -11,6 +11,7 @@ import {
   productVariants,
   products,
   settings,
+  stockLedger,
   upazilas,
 } from "./schema/index";
 import geoData from "./seed-data/geo.json";
@@ -299,13 +300,28 @@ async function seedDemoCatalogue() {
       })
       .returning({ id: productVariants.id });
 
+    const initialOnHand = 25 + index;
+
     await db
       .insert(inventory)
       .values({
         variantId: variant.id,
-        onHand: 25 + index,
+        onHand: initialOnHand,
         reserved: 0,
         lowStockThreshold: 5,
+      })
+      .onConflictDoNothing();
+
+    await db
+      .insert(stockLedger)
+      .values({
+        variantId: variant.id,
+        type: "initial",
+        qty: initialOnHand,
+        onHandDelta: initialOnHand,
+        reservedDelta: 0,
+        reason: "Demo opening stock",
+        idempotencyKey: `initial:${variant.id}`,
       })
       .onConflictDoNothing();
   }

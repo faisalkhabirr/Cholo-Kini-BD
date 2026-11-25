@@ -31,7 +31,9 @@ export function AdminEventStream() {
           orderNumber?: string;
         };
         if (
-          (payload.type === "order.created" || payload.type === "order.updated") &&
+          (payload.type === "order.created" ||
+            payload.type === "order.updated" ||
+            payload.type === "order.alert") &&
           payload.orderId &&
           payload.orderNumber
         ) {

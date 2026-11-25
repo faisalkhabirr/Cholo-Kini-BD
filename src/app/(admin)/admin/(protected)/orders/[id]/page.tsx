@@ -8,8 +8,10 @@ import {
   ORDER_STATUS_LABELS,
 } from "@/components/admin/order-status-badge";
 import { PrintButton } from "@/components/admin/print-button";
+import { ShipByExtension } from "@/components/admin/ship-by-extension";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
+import { hasPermission } from "@/modules/auth/permissions";
 import { requireCurrentPermission } from "@/modules/auth/server";
 import { getOrderAdmin } from "@/modules/orders/service";
 import { allowedStaffTransitions } from "@/modules/orders/state-machine";
@@ -42,6 +44,11 @@ export default async function AdminOrderDetailPage({
   const transitions = allowedStaffTransitions(user.role, order.status);
   const showShipBy =
     order.shipBy && (order.status === "confirmed" || order.status === "ready");
+  const canExtend =
+    Boolean(order.shipBy) &&
+    (order.status === "confirmed" || order.status === "ready") &&
+    !order.shipByExtendedAt &&
+    hasPermission(user.role, "orders.extend_ship_by");
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -238,6 +245,22 @@ export default async function AdminOrderDetailPage({
             transitions={transitions}
             itemCount={order.itemCount}
           />
+
+          {showShipBy ? (
+            <section className="rounded-xl border border-accent/30 bg-accent/5 p-5 print:hidden">
+              <h2 className="font-display text-xl">Dispatch deadline</h2>
+              <p className="mt-2 text-sm text-ink/70">
+                {formatDhakaDateTime(order.shipBy!)}
+              </p>
+              {order.shipByExtendedAt ? (
+                <p className="mt-2 text-xs text-ink/50">
+                  Extended once on {formatDhakaDateTime(order.shipByExtendedAt)}.
+                </p>
+              ) : canExtend ? (
+                <ShipByExtension orderId={order.id} shipBy={order.shipBy!} />
+              ) : null}
+            </section>
+          ) : null}
 
           <section aria-labelledby="notes-heading" className="rounded-xl border border-line bg-surface p-5">
             <h2 id="notes-heading" className="font-display text-2xl">

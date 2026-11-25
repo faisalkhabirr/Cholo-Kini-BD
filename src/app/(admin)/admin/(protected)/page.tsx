@@ -150,6 +150,28 @@ export default async function AdminHomePage() {
               </p>
             </Link>
           ) : null}
+          {hasPermission(user.role, "delivery.view") ? (
+            <Link
+              href="/admin/delivery"
+              className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
+            >
+              <p className="font-medium">Delivery</p>
+              <p className="mt-1 text-sm text-ink/55">
+                Confirmed/ready by district, CSV, bulk ship.
+              </p>
+            </Link>
+          ) : null}
+          {hasPermission(user.role, "inventory.view") ? (
+            <Link
+              href="/admin/inventory"
+              className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
+            >
+              <p className="font-medium">Inventory</p>
+              <p className="mt-1 text-sm text-ink/55">
+                On-hand, reserved, low stock, and ledger.
+              </p>
+            </Link>
+          ) : null}
           {hasPermission(user.role, "categories.manage") ? (
             <Link
               href="/admin/categories"

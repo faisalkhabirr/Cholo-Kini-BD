@@ -60,10 +60,9 @@ export async function GET(request: NextRequest) {
 
   const send = (payload: OrderEventPayload) => {
     if (closed || !controllerRef) return;
+    const idLine = payload.eventId === null ? "" : `id: ${payload.eventId}\n`;
     controllerRef.enqueue(
-      encoder.encode(
-        `id: ${payload.eventId}\ndata: ${JSON.stringify(payload)}\n\n`,
-      ),
+      encoder.encode(`${idLine}data: ${JSON.stringify(payload)}\n\n`),
     );
   };
 
@@ -151,8 +150,11 @@ export async function GET(request: NextRequest) {
 
       replaying = false;
       buffered
-        .sort((a, b) => a.eventId - b.eventId)
-        .filter((payload) => !replayedIds.has(payload.eventId))
+        .filter(
+          (payload) =>
+            payload.eventId === null || !replayedIds.has(payload.eventId),
+        )
+        .sort((a, b) => (a.eventId ?? -1) - (b.eventId ?? -1))
         .forEach((payload) => send(payload));
       buffered.length = 0;
 

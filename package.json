@@ -23,6 +23,8 @@
     "db:seed:geo": "tsx scripts/generate-geo.ts",
     "db:ping": "tsx scripts/db-ping.ts",
     "create:owner": "tsx scripts/create-owner.ts",
+    "inventory:reconcile": "tsx scripts/reconcile-inventory.ts",
+    "worker": "tsx src/server/worker.ts",
     "smoke": "bash scripts/smoke.sh"
   },
   "dependencies": {
@@ -36,6 +38,7 @@
     "next": "15.5.29",
     "otplib": "^13.6.0",
     "pg": "^8.23.1",
+    "pg-boss": "^12.39.0",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",

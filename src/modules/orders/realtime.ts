@@ -3,12 +3,13 @@ import type { Notification, PoolClient } from "pg";
 import { db, pool } from "@/db";
 
 export type OrderEventPayload = {
-  eventId: number;
-  type: "order.created" | "order.updated";
+  eventId: number | null;
+  type: "order.created" | "order.updated" | "order.alert";
   orderId: string;
   orderNumber: string;
   status: string;
   previousStatus?: string | null;
+  message?: string;
   at: string;
 };
 
@@ -135,14 +136,7 @@ export async function stopOrderEventListener(): Promise<void> {
   stopping = false;
 }
 
-export async function notifyOrderEvent(
-  event: Omit<OrderEventPayload, "at"> & { at?: Date },
-): Promise<void> {
-  const payload: OrderEventPayload = {
-    ...event,
-    at: (event.at ?? new Date()).toISOString(),
-  };
-
+async function publishOrderEvent(payload: OrderEventPayload): Promise<void> {
   try {
     await db.execute(
       sql`select pg_notify('order_events', ${JSON.stringify(payload)})`,
@@ -153,4 +147,35 @@ export async function notifyOrderEvent(
       error instanceof Error ? error.message : error,
     );
   }
+}
+
+export async function notifyOrderEvent(
+  event: Omit<OrderEventPayload, "at" | "eventId" | "type"> & {
+    eventId: number;
+    type: "order.created" | "order.updated";
+    at?: Date;
+  },
+): Promise<void> {
+  await publishOrderEvent({
+    ...event,
+    at: (event.at ?? new Date()).toISOString(),
+  });
+}
+
+export async function notifyOrderAlert(event: {
+  orderId: string;
+  orderNumber: string;
+  status: string;
+  message: string;
+  at?: Date;
+}): Promise<void> {
+  await publishOrderEvent({
+    eventId: null,
+    type: "order.alert",
+    orderId: event.orderId,
+    orderNumber: event.orderNumber,
+    status: event.status,
+    message: event.message,
+    at: (event.at ?? new Date()).toISOString(),
+  });
 }
