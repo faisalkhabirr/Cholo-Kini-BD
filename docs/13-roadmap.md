@@ -1,6 +1,6 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0–WP2 complete; WP3 media pipeline complete locally, pending review. WP4 is next.
+**Status:** WP0–WP3 complete; WP4 catalogue admin complete locally, pending review. WP5 is next.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.
@@ -41,7 +41,7 @@
 | **WP1** | Schema + migrations — **done locally** | Full Drizzle schema, enums, CHECKs, indexes, `orders`, `order_items`, `order_events`, `audit_log`, `inventory`, `stock_ledger`, `email_outbox`, geo/settings; seed; ER diagram | Migrations + seed | `drizzle-kit generate/migrate` works; constraints reject bad stock; seed idempotent | 4 |
 | **WP2** | Auth/RBAC/2FA — **done locally** | DB sessions, argon2id, TOTP, invitations, owner/manager/moderator/worker, last-owner protection, audit, HttpOnly cookie | Staff login and permission tests | Role matrix; 2FA; revoke sessions; lockout | 5 |
 | **WP3** | Media pipeline — **done locally** | R2, sharp → AVIF/WebP 400/800/1600/2400, EXIF strip, upload validation, CDN URLs | Upload pipeline | Magic-byte/size tests; no SVG; variants correct | 3 |
-| **WP4** | Catalogue admin | Categories, products, variants, images, publish/archive, SEO, preview | Admin catalogue | Create/publish product with 3 variants/5 images; audit | 5 |
+| **WP4** | Catalogue admin — **done locally** | Categories, products, variants, images, publish/archive, SEO, preview | Admin catalogue | Create/publish product with 3 variants/5 images; audit | 5 |
 | **WP5** | Storefront home/PLP/search | Hero, categories, featured/new, filters, sort, pagination, Postgres FTS + trigram | Storefront listing | 20 products browsable; filters/search; LCP <2.5 s | 5 |
 | **WP6** | PDP/gallery/SEO | Gallery/zoom/swipe, variants, availability boolean, Buy Now/Add to Cart, JSON-LD, OG | PDP | No stock numbers; gallery works; Facebook preview | 4 |
 | **WP7** | Cart + checkout UI | Cart store, drawer/page, qty limits, BD address, delivery fee, Turnstile, review | Checkout UI | Persists; validation; 360 px | 4 |
@@ -145,7 +145,7 @@ WP0 is implemented and locally verified:
 - CI with Postgres service.
 - `AGENTS.md`, `plan.md`, this roadmap.
 
-The detailed `01`–`12` and `14`–`15` docs are created. WP1 is implemented locally and passing (21 tables, migration, idempotent seed). WP2 is implemented locally and passing (DB sessions, argon2id, TOTP, invitations, RBAC, audit). WP3 is implemented locally and passing (validated uploads, AVIF/WebP variants, EXIF strip, blurhash, R2 adapter; 49 tests in a fresh CI-like DB). Remaining: review WP3 output, then approve WP4 (catalogue admin).
+The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP4 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, and catalogue admin. The fresh CI-like database passes 54 tests. Remaining: review WP4 output, then approve WP5 (storefront home/listing/search).
 
 ## 8. Phase 2 documents
 

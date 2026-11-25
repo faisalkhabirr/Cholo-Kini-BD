@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP3 media pipeline complete locally. The storefront and full admin portal are not built yet.
+**Status:** WP4 catalogue admin complete locally. The storefront and the rest of the admin portal are not built yet.
 
 ## Stack
 
@@ -103,6 +103,18 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP4 acceptance
+
+- [x] Categories: list, create, update, delete (Owner-only, empty categories only)
+- [x] Products: list/filter, create draft, update, publish/archive, Owner-only delete
+- [x] Variants: create, update price/compare/active, delete with last-variant protection
+- [x] Images: upload, reorder, alt text, primary, delete; R2 cleanup via media adapter
+- [x] Admin pages: `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, `/admin/categories`
+- [x] Audit entries for category/product/variant/image changes
+- [x] Validation: unique slug/SKU/options, publish requires active variant + image, compare-at >= price
+- [x] 54 tests pass in a fresh CI-like database
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
 
 ## WP3 acceptance
 

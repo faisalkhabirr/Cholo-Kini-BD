@@ -1,6 +1,6 @@
 # 01. Overview, decisions, and scope
 
-**Status:** WP0–WP2 complete; WP3 media pipeline complete locally, pending review.
+**Status:** WP0–WP3 complete; WP4 catalogue admin complete locally, pending review.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (buy before staging; verify renewal and company ownership).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly.
@@ -178,8 +178,9 @@ WP0 is complete:
 - Drizzle schema, initial migration, idempotent geo/settings seed (WP1).
 - Staff auth with DB sessions, argon2id, TOTP 2FA, invitations, RBAC, and audit (WP2).
 - Media pipeline: validated uploads, sharp AVIF/WebP variants, EXIF strip, blurhash, R2 adapter (WP3).
+- Catalogue admin: categories, products, variants, images, publishing, SEO, audit (WP4).
 - `/api/health`.
 - Vitest + integration test + CI.
 - `AGENTS.md`, `plan.md`, roadmap.
 
-Next: WP4 catalogue admin after WP3 review. Full details in `docs/13-roadmap.md`.
+Next: WP5 storefront home/listing/search after WP4 review. Full details in `docs/13-roadmap.md`.

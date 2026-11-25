@@ -4,6 +4,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { env } from "@/lib/env";
+import { MediaError } from "./errors";
 import type { MediaStorage } from "./types";
 
 type R2Config = {
@@ -17,8 +18,10 @@ function getConfig(): R2Config {
   const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET } = env;
 
   if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET) {
-    throw new Error(
-      "R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET.",
+    throw new MediaError(
+      "R2_NOT_CONFIGURED",
+      "Image storage is not configured. Set the R2 environment variables.",
+      503,
     );
   }
 

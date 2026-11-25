@@ -27,6 +27,8 @@ cholo-kini/
 │  ├─ modules/
 │  │  ├─ auth/service.ts
 │  │  ├─ catalog/service.ts
+│  │  ├─ catalog/schemas.ts
+│  │  ├─ catalog/errors.ts
 │  │  ├─ inventory/service.ts
 │  │  ├─ orders/service.ts
 │  │  ├─ checkout/service.ts

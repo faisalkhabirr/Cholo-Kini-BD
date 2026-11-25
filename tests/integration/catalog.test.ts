@@ -1,0 +1,324 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { Pool } from "pg";
+import type { PublicUser } from "@/modules/auth/service";
+import {
+  archiveProduct,
+  createCategory,
+  createProduct,
+  createVariant,
+  deleteCategory,
+  deleteProduct,
+  deleteProductImage,
+  getProductAdmin,
+  publishProduct,
+  reorderProductImages,
+  updateProduct,
+  updateProductImage,
+  updateVariant,
+  uploadProductImages,
+  type ProductMediaService,
+} from "@/modules/catalog/service";
+
+const runIntegration = process.env.RUN_INTEGRATION === "1";
+const pool = runIntegration
+  ? new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 1,
+    })
+  : null;
+
+let actor: PublicUser;
+let categoryId: string | null = null;
+let productId: string | null = null;
+const deletedImages: string[] = [];
+
+const fakeMedia: ProductMediaService = {
+  async uploadProductImage({ productId: pid }) {
+    const imageId = randomUUID();
+    return {
+      imageId,
+      r2Key: `products/${pid}/${imageId}/original.webp`,
+      baseUrl: "https://cdn.test",
+      width: 1200,
+      height: 1500,
+      blurHash: "test-blurhash",
+      variants: {},
+    };
+  },
+  async deleteProductImage({ productId: pid, imageId }) {
+    deletedImages.push(`${pid}/${imageId}`);
+  },
+};
+
+async function createTestCategory() {
+  const suffix = randomUUID().slice(0, 8);
+  const category = await createCategory(
+    { name: `Test Category ${suffix}`, sortOrder: 0, isActive: true },
+    actor,
+  );
+  categoryId = category.id;
+  return category;
+}
+
+async function createTestProduct() {
+  const category = await createTestCategory();
+  const suffix = randomUUID().slice(0, 8);
+  const product = await createProduct(
+    {
+      name: `Test Product ${suffix}`,
+      categoryId: category.id,
+      brand: "Test Brand",
+      shortDescription: "A test product",
+      description: "A test product description",
+      isFeatured: false,
+      variants: [
+        {
+          sku: `TEST-BLK-${suffix}`,
+          title: "Black",
+          options: { color: "Black" },
+          priceMinor: 10000,
+          compareAtPriceMinor: 12000,
+          weightGrams: 100,
+          isActive: true,
+          sortOrder: 0,
+        },
+        {
+          sku: `TEST-WHT-${suffix}`,
+          title: "White",
+          options: { color: "White" },
+          priceMinor: 11000,
+          weightGrams: 100,
+          isActive: true,
+          sortOrder: 1,
+        },
+        {
+          sku: `TEST-BLU-${suffix}`,
+          title: "Blue",
+          options: { color: "Blue" },
+          priceMinor: 12000,
+          weightGrams: 100,
+          isActive: true,
+          sortOrder: 2,
+        },
+      ],
+    },
+    actor,
+  );
+  productId = product.id;
+  return product;
+}
+
+async function cleanupTestRows() {
+  if (productId) {
+    await pool!.query(`delete from products where id = $1`, [productId]);
+    productId = null;
+  }
+  if (categoryId) {
+    await pool!.query(`delete from categories where id = $1`, [categoryId]);
+    categoryId = null;
+  }
+  await pool!.query(`delete from audit_log where actor_id = $1`, [actor.id]);
+}
+
+describe.skipIf(!runIntegration)("catalogue admin", () => {
+  beforeAll(async () => {
+    const userId = randomUUID();
+    const suffix = randomUUID().slice(0, 8);
+    await pool!.query(
+      `insert into users
+         (id, name, email, email_verified, password_hash, role, status)
+       values ($1, 'Catalogue Test Owner', $2, true, 'test', 'OWNER', 'ACTIVE')`,
+      [userId, `catalog-${suffix}@test.local`],
+    );
+    actor = {
+      id: userId,
+      name: "Catalogue Test Owner",
+      email: `catalog-${suffix}@test.local`,
+      role: "OWNER",
+      status: "ACTIVE",
+      twoFactorEnabled: false,
+      lastLoginAt: null,
+    };
+  });
+
+  afterEach(async () => {
+    await cleanupTestRows();
+  });
+
+  afterAll(async () => {
+    await pool!.query(`delete from users where id = $1`, [actor.id]);
+    await pool?.end();
+  });
+
+  it("creates a draft product with variants and inventory", async () => {
+    const product = await createTestProduct();
+
+    expect(product.status).toBe("DRAFT");
+    expect(product.variants).toHaveLength(3);
+    expect(product.variants.every((variant) => variant.onHand === 0)).toBe(true);
+    expect(product.variants.every((variant) => variant.available === 0)).toBe(true);
+
+    await expect(publishProduct(product.id, actor)).rejects.toMatchObject({
+      code: "NO_IMAGES",
+    });
+
+    const updated = await updateProduct(
+      product.id,
+      { name: `${product.name} Updated`, isFeatured: true },
+      actor,
+    );
+    expect(updated.name).toContain("Updated");
+    expect(updated.isFeatured).toBe(true);
+
+    await expect(deleteCategory(categoryId!, actor)).rejects.toMatchObject({
+      code: "CATEGORY_NOT_EMPTY",
+    });
+  });
+
+  it("uploads, reorders, primaries, and deletes images", async () => {
+    const product = await createTestProduct();
+
+    const withImages = await uploadProductImages({
+      productId: product.id,
+      buffers: [
+        Buffer.from("one"),
+        Buffer.from("two"),
+        Buffer.from("three"),
+        Buffer.from("four"),
+        Buffer.from("five"),
+      ],
+      actor,
+      media: fakeMedia,
+    });
+
+    expect(withImages.images).toHaveLength(5);
+    expect(withImages.images.filter((image) => image.isPrimary)).toHaveLength(1);
+    expect(withImages.images[0]?.displayUrl).toContain("/800.webp");
+
+    const first = withImages.images[0]!;
+    const second = withImages.images[1]!;
+
+    const reordered = await reorderProductImages({
+      productId: product.id,
+      imageIds: [
+        second.id,
+        first.id,
+        ...withImages.images
+          .map((image) => image.id)
+          .filter((id) => id !== first.id && id !== second.id),
+      ],
+      actor,
+    });
+    expect(reordered.images[0]?.id).toBe(second.id);
+
+    const primary = await updateProductImage({
+      productId: product.id,
+      imageId: second.id,
+      values: { isPrimary: true, alt: "Second image" },
+      actor,
+    });
+    expect(primary.images.filter((image) => image.isPrimary)).toHaveLength(1);
+    expect(primary.images.find((image) => image.id === second.id)?.isPrimary).toBe(true);
+
+    const deleted = await deleteProductImage({
+      productId: product.id,
+      imageId: second.id,
+      actor,
+      media: fakeMedia,
+    });
+    expect(deleted.images).toHaveLength(4);
+    expect(deletedImages.some((key) => key.endsWith(second.id))).toBe(true);
+    expect(deleted.images[0]?.isPrimary).toBe(true);
+  });
+
+  it("publishes, archives, and updates variants", async () => {
+    const product = await createTestProduct();
+    await uploadProductImages({
+      productId: product.id,
+      buffers: [Buffer.from("image")],
+      actor,
+      media: fakeMedia,
+    });
+
+    const published = await publishProduct(product.id, actor);
+    expect(published.status).toBe("ACTIVE");
+
+    const variant = published.variants[0]!;
+    const updatedVariant = await updateVariant(
+      product.id,
+      variant.id,
+      { priceMinor: 15000, compareAtPriceMinor: 16000, isActive: true },
+      actor,
+    );
+    expect(updatedVariant.priceMinor).toBe(15000);
+
+    const archived = await archiveProduct(product.id, actor);
+    expect(archived.status).toBe("ARCHIVED");
+
+    await expect(
+      createVariant(
+        product.id,
+        {
+          sku: variant.sku,
+          title: "Duplicate",
+          options: {},
+          priceMinor: 10000,
+          weightGrams: 0,
+          isActive: true,
+          sortOrder: 2,
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: "SKU_EXISTS" });
+  });
+
+  it("rejects duplicate product slugs", async () => {
+    const first = await createTestProduct();
+    const suffix = randomUUID().slice(0, 8);
+
+    await expect(
+      createProduct(
+        {
+          name: `Duplicate Product ${suffix}`,
+          slug: first.slug,
+          categoryId: categoryId!,
+          isFeatured: false,
+          variants: [
+            {
+              sku: `DUP-${suffix}`,
+              title: "Default",
+              options: {},
+              priceMinor: 10000,
+              weightGrams: 0,
+              isActive: true,
+              sortOrder: 0,
+            },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: "SLUG_EXISTS" });
+  });
+
+  it("deletes a product and cleans up its images through the media adapter", async () => {
+    const product = await createTestProduct();
+    const withImage = await uploadProductImages({
+      productId: product.id,
+      buffers: [Buffer.from("image")],
+      actor,
+      media: fakeMedia,
+    });
+    const imageId = withImage.images[0]!.id;
+
+    await deleteProduct(product.id, actor, fakeMedia);
+    productId = null;
+
+    expect(deletedImages.some((key) => key.endsWith(imageId))).toBe(true);
+    await expect(getProductAdmin(product.id)).rejects.toMatchObject({
+      code: "PRODUCT_NOT_FOUND",
+    });
+
+    await cleanupTestRows();
+  });
+});
