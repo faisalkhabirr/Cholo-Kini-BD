@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP11 delivery operations, CSV export, and bulk shipping complete locally. Email, reports, and the rest of the admin portal are not built yet.
+**Status:** WP12 transactional email delivery, retries, suppression, and email log complete locally. Reports, SEO/analytics, and hardening are not built yet.
 
 ## Stack
 
@@ -106,6 +106,24 @@ docs/             Plan and runbooks
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
 
+## WP12 acceptance
+
+- [x] Order and status templates: received, confirmed, shipped, delivered, cancelled, failed, returned
+- [x] HTML + plain text, escaped dynamic values, no stock numbers
+- [x] Resend adapter + Brevo fallback behind `EmailProvider`
+- [x] pg-boss `emails.send` queue every minute, outside request transactions
+- [x] Lease claim with `FOR UPDATE SKIP LOCKED`; retry/backoff up to five attempts
+- [x] Missing provider/from leaves rows pending and sends nothing (fail closed)
+- [x] `email_suppressions`; bounced/complained recipients are not retried
+- [x] Signed Resend/Svix webhook with timestamp tolerance
+- [x] Admin email log + requeue, Owner/Manager only, audited without PII
+- [x] **161 tests** pass (91 unit + 70 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+- [x] Worker registers `emails.send` alongside expiry, alerts, reconciliation
+- [x] Integration smoke: send once, retry, suppression, requeue, bounce
+
+> Real sends need `EMAIL_FROM` + `RESEND_API_KEY` and/or `BREVO_API_KEY` plus `RESEND_WEBHOOK_SECRET`. Live provider delivery was not exercised without credentials; tests use a mock provider. Brevo bounce webhooks are not implemented yet.
+
 ## WP11 acceptance
 
 - [x] Delivery queue grouped by district; confirmed and ready counts + COD totals
@@ -121,7 +139,7 @@ docs/             Plan and runbooks
 - [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
 - [x] Smoke: delivery page 200, bulk ship partial result, CSV generated, stock deducted
 
-> CSV export includes full customer PII by design and is restricted/audited. Courier integration is manual until a provider adapter is added. Emails remain queued for WP12.
+> CSV export includes full customer PII by design and is restricted/audited. Courier integration is manual until a provider adapter is added. Emails are delivered by the WP12 worker once provider keys are configured.
 
 ## WP10 acceptance
 
@@ -142,7 +160,7 @@ docs/             Plan and runbooks
 - [x] `pnpm worker` starts and registers all three schedules
 - [x] Production smoke: inventory pages 200, +1/−1 adjustments, duplicate 200, reconcile clean
 
-> The worker must run as a separate process (`pnpm worker`). Emails remain queued for WP12. Reports and customer edits are later packages. Reconciliation alerts are currently job/CLI logs and fail non-zero; Sentry routing is WP19.
+> The worker must run as a separate process (`pnpm worker`). WP12 now delivers queued email when provider keys are configured. Reports and customer edits are later packages. Reconciliation alerts are currently job/CLI logs and fail non-zero; Sentry routing is WP19.
 
 ## WP9 acceptance
 

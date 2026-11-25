@@ -36,6 +36,7 @@ The detailed documents below are created. Each work package updates the relevant
 | `decisions/ADR-0002-wp8-transactional-checkout.md` | Atomic reservation, idempotency, access keys, rate limits | WP8 |
 | `decisions/ADR-0003-wp9-order-state-and-realtime.md` | CAS transitions, inventory effects, audit, SSE | WP9 |
 | `decisions/ADR-0004-wp10-worker-and-reconciliation.md` | pg-boss schedules, expiry, extension, reconciliation | WP10 |
+| `decisions/ADR-0005-wp12-email-delivery.md` | Resend/Brevo adapters, retries, suppression, webhook | WP12 |
 
 ## Working rule
 

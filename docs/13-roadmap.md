@@ -1,6 +1,6 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0–WP10 complete; WP11 delivery operations and CSV complete locally, pending review. WP12 is next.
+**Status:** WP0–WP11 complete; WP12 transactional email complete locally, pending review. WP13 is next.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.
@@ -49,7 +49,7 @@
 | **WP9** | Admin orders + state machine + SSE — **done locally** | Orders list/detail, CAS transitions, notes, events/audit, SSE + LISTEN/NOTIFY, packing slip | Confirmation workflow | Legal/illegal transitions; SSE reconnect; conflict | 6 |
 | **WP10** | Inventory + 72h expiry — **done locally** | On-hand/reserved/available, restock/adjust, ledger, pg-boss expiry, confirmed `ship_by`, extension, reconciliation | Inventory admin | Permissions; ledger reconciles; expiry releases | 4 |
 | **WP11** | Delivery + CSV + courier stub — **done locally** | Delivery list, CSV, manifest, bulk ship, adapter interface | Delivery operations | CSV opens in Excel; COD amounts; PII safe | 3 |
-| **WP12** | Email + pg-boss | Templates, queue, retries, Resend, bounce webhook, email log | Transactional email | Confirmed/shipped emails; retries; no duplicates | 4 |
+| **WP12** | Email + pg-boss — **done locally** | Templates, queue, retries, Resend, bounce webhook, email log | Transactional email | Confirmed/shipped emails; retries; no duplicates | 4 |
 | **WP13** | Reports | Orders/day, confirmed vs delivered revenue, top products, low stock, cancellations | Reports page | Reconciles with SQL; Asia/Dhaka; roles | 3 |
 | **WP14** | SEO/analytics/Meta | Sitemap/robots, GA4, Pixel + CAPI, consent, UTM, Purchase on Confirmed | Analytics wiring | Events in debugger; dedupe; no PII | 3 |
 | **WP15** | Security hardening | CSP/headers, rate limits, Turnstile, upload hardening, RBAC/IDOR, secrets, origin lock | Security checklist | No critical/high; checklist passes | 3 |
@@ -145,7 +145,7 @@ WP0 is implemented and locally verified:
 - CI with Postgres service.
 - `AGENTS.md`, `plan.md`, this roadmap.
 
-The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP11 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, PDP/gallery/SEO, cart/checkout UI, transactional COD order creation with atomic inventory reservation, the admin order workflow with state-machine transitions and SSE, inventory operations with pg-boss expiry/alerts/reconciliation, and delivery operations with CSV and bulk shipping. The fresh CI-like database passes 149 tests. Remaining: review WP11 output, then approve WP12 (transactional email and pg-boss delivery).
+The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP12 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, PDP/gallery/SEO, cart/checkout UI, transactional COD order creation with atomic inventory reservation, the admin order workflow with state-machine transitions and SSE, inventory operations with pg-boss expiry/alerts/reconciliation, delivery operations with CSV and bulk shipping, and transactional email delivery with retries/suppression/webhooks. The fresh CI-like database passes 161 tests. Remaining: review WP12 output, then approve WP13 (reports).
 
 ## 8. Phase 2 documents
 

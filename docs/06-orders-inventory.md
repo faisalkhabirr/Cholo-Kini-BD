@@ -2,7 +2,7 @@
 
 This is the highest-risk part of the system. Read it before changing any order or stock code.
 
-**Implemented in WP8–WP10:** placement reservation, idempotent creation, staff state transitions, CAS conflicts, confirm lock, release on cancel/expire, deduct on ship, return restock/damage, append-only ledger, audit/events, SSE, inventory adjustments, the 72h pg-boss expiry, T-12h alerts, one-time ship-by extension, and reconciliation. Deferred: email delivery (WP12).
+**Implemented in WP8–WP12:** placement reservation, idempotent creation, staff state transitions, CAS conflicts, confirm lock, release on cancel/expire, deduct on ship, return restock/damage, append-only ledger, audit/events, SSE, inventory adjustments, the 72h pg-boss expiry, T-12h alerts, one-time ship-by extension, reconciliation, and transactional email delivery with retries/suppression.
 
 ## 1. States
 

@@ -181,6 +181,17 @@ export default async function AdminHomePage() {
               <p className="mt-1 text-sm text-ink/55">Organise the catalogue.</p>
             </Link>
           ) : null}
+          {hasPermission(user.role, "emails.manage") ? (
+            <Link
+              href="/admin/emails"
+              className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
+            >
+              <p className="font-medium">Emails</p>
+              <p className="mt-1 text-sm text-ink/55">
+                Outbox status, retries, and resend.
+              </p>
+            </Link>
+          ) : null}
         </div>
       </section>
     </main>

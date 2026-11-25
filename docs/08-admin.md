@@ -1,6 +1,6 @@
 # 08. Admin portal plan
 
-**Implemented in WP9–WP11:** shell/navigation, dashboard counts, order queue and detail, role-aware transitions, notes, audit timeline, packing-slip print, SSE status/live refresh, inventory list/detail/ledger, delta adjustments, ship-by extension, delivery queue by district, manifest, CSV export, bulk shipping. Deferred: reports, staff/settings, customer edits, resend-email.
+**Implemented in WP9–WP12:** shell/navigation, dashboard counts, order queue and detail, role-aware transitions, notes, audit timeline, packing-slip print, SSE status/live refresh, inventory list/detail/ledger, delta adjustments, ship-by extension, delivery queue by district, manifest, CSV export, bulk shipping, email outbox log/requeue. Deferred: reports, staff/settings, customer edits.
 
 ## 1. Shell and navigation
 

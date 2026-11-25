@@ -21,6 +21,14 @@ export const settings = pgTable("settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const emailSuppressions = pgTable("email_suppressions", {
+  email: citext("email").primaryKey(),
+  reason: text("reason").notNull(),
+  provider: text("provider"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const emailOutbox = pgTable(
   "email_outbox",
   {

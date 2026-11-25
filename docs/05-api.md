@@ -293,19 +293,19 @@ Negative delta that would make `on_hand < reserved` → 409 `INSUFFICIENT_STOCK`
 | `GET` | `/api/v1/admin/settings` | Owner | Settings (secrets masked) |
 | `PATCH` | `/api/v1/admin/settings` | Owner | Whitelisted keys |
 | `GET` | `/api/v1/admin/audit-log` | Owner | Filter by actor/entity/action/date |
-| `GET` | `/api/v1/admin/email-outbox` | Owner/Manager | Pending/failed |
-| `POST` | `/api/v1/admin/email-outbox/{id}/retry` | Owner/Manager | Retry |
+| `GET` | `/api/v1/admin/emails` | Owner/Manager | Email outbox, status/search |
+| `POST` | `/api/v1/admin/emails/{id}/resend` | Owner/Manager | Requeue a non-suppressed email |
 
 ## 6. Webhooks and health
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| `POST` | `/api/webhooks/resend` | Resend/Svix signature | Bounce/complaint/delivered |
+| `POST` | `/api/webhooks/email` | Resend/Svix signature | Bounce/complaint/failed |
 | `POST` | `/api/webhooks/payments/{provider}` | Signature (P2) | Payment status |
 | `POST` | `/api/webhooks/courier/{provider}` | Shared secret/signature (P2) | Delivery status |
 | `GET` | `/api/health` | Public | DB/version health |
 
-No internal cron HTTP endpoints at launch; pg-boss worker runs in-process. Backups run via systemd.
+No internal cron HTTP endpoints at launch; the pg-boss worker runs as a separate process (`pnpm worker`). Backups run via systemd.
 
 ## 7. Rate limits
 

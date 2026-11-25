@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PgBoss } from "pg-boss";
 import { env } from "@/lib/env";
+import { runEmailOutboxJob } from "./jobs/email";
 import { runOrderExpiryJob, runShipDeadlineAlertJob } from "./jobs/expiry";
 import { runInventoryReconciliationJob } from "./jobs/reconcile";
 
@@ -8,6 +9,7 @@ const QUEUES = {
   expire: "orders.expire-due",
   alerts: "orders.ship-deadline-alerts",
   reconcile: "inventory.reconcile",
+  email: "emails.send",
 } as const;
 
 async function main() {
@@ -38,6 +40,10 @@ async function main() {
     tz: "UTC",
     missed: "once",
   });
+  await boss.schedule(QUEUES.email, "* * * * *", null, {
+    tz: "UTC",
+    missed: "once",
+  });
 
   await boss.work(QUEUES.expire, async (jobs) => {
     await runOrderExpiryJob();
@@ -51,9 +57,13 @@ async function main() {
     await runInventoryReconciliationJob();
     return jobs.length;
   });
+  await boss.work(QUEUES.email, async (jobs) => {
+    await runEmailOutboxJob();
+    return jobs.length;
+  });
 
   console.log(
-    "Worker started: order expiry every 5 min, dispatch alerts every 15 min, inventory reconciliation daily at 02:00 Asia/Dhaka.",
+    "Worker started: order expiry every 5 min, dispatch alerts every 15 min, email outbox every minute, inventory reconciliation daily at 02:00 Asia/Dhaka.",
   );
 
   let stopping = false;

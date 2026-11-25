@@ -18,6 +18,7 @@ being introduced.
   - `orders.expire-due` — every 5 minutes.
   - `orders.ship-deadline-alerts` — every 15 minutes.
   - `inventory.reconcile` — daily at 20:00 UTC (02:00 Asia/Dhaka).
+  - `emails.send` — every minute (added in WP12).
 - Job handlers call service functions; they do not contain business rules.
 - Expiry and deadline processing is idempotent: each order is CAS-updated from its
   expected status, stock is released in the same transaction, and repeated runs
