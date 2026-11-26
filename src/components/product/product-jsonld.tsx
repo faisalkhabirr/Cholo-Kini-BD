@@ -5,7 +5,13 @@ function safeJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
-export function ProductJsonLd({ product }: { product: PublicProductDetail }) {
+export function ProductJsonLd({
+  product,
+  nonce,
+}: {
+  product: PublicProductDetail;
+  nonce?: string;
+}) {
   const base = env.APP_URL.replace(/\/+$/, "");
   const url = `${base}/product/${product.slug}`;
 
@@ -38,6 +44,7 @@ export function ProductJsonLd({ product }: { product: PublicProductDetail }) {
   return (
     <script
       type="application/ld+json"
+      nonce={nonce}
       dangerouslySetInnerHTML={{ __html: safeJson(data) }}
     />
   );
@@ -48,11 +55,13 @@ export function BreadcrumbJsonLd({
   categorySlug,
   productName,
   productSlug,
+  nonce,
 }: {
   categoryName: string;
   categorySlug: string;
   productName: string;
   productSlug: string;
+  nonce?: string;
 }) {
   const base = env.APP_URL.replace(/\/+$/, "");
   const data = {
@@ -79,6 +88,7 @@ export function BreadcrumbJsonLd({
   return (
     <script
       type="application/ld+json"
+      nonce={nonce}
       dangerouslySetInnerHTML={{ __html: safeJson(data) }}
     />
   );

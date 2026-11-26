@@ -4,7 +4,7 @@ function safeJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
-export function StoreJsonLd() {
+export function StoreJsonLd({ nonce }: { nonce?: string }) {
   const base = env.APP_URL.replace(/\/+$/, "");
   const data = [
     {
@@ -31,6 +31,7 @@ export function StoreJsonLd() {
   return (
     <script
       type="application/ld+json"
+      nonce={nonce}
       dangerouslySetInnerHTML={{ __html: safeJson(data) }}
     />
   );

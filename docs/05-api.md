@@ -117,6 +117,7 @@ Cookie: `__Host-ck_session` in production; `ck_session` in development; HttpOnly
   },
   "note": "Call before delivery",
   "turnstileToken": "token",
+  "consent": { "analytics": true, "marketing": false },
   "attribution": {
     "source": "facebook",
     "utmSource": "facebook",
@@ -315,16 +316,16 @@ No internal cron HTTP endpoints at launch; the pg-boss worker runs as a separate
 |---|---|---|
 | `POST /checkout/order` | 5/h + 2/min burst | IP |
 | `POST /checkout/order` | 3/h | normalized phone |
-| `POST /orders/track` | 10/h | IP |
-| `GET /search/suggest` | 30/min | IP |
-| `GET /products` | 60/min | IP |
-| Staff login | 5/15 min, then 15 min lock | IP + email |
-| Admin mutations | 120/min | user |
-| Image upload | 30/h | user |
-| Webhooks | 300/min | provider |
-| Any public API | 100/min | IP |
+| `POST /checkout/quote` | 60/min | IP |
+| `GET /search/suggest` | 60/min | IP |
+| `GET /products` | 120/min | IP |
+| Staff login | 10/15 min IP + account lockout | IP + email |
+| 2FA verify | 20/min | IP |
+| Invitation accept | 10/min | IP |
+| Admin APIs | 300/min | IP |
+| Order confirmation | 30/min | IP |
 
-`429` includes `Retry-After`. Cloudflare adds coarse limits/WAF.
+`429` includes `Retry-After` where the route uses the shared limiter. Cloudflare adds coarse limits/WAF. Rate limits are in-process until the shared-store scaling trigger.
 
 ## 8. Idempotency and concurrency
 

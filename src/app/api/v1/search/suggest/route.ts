@@ -1,10 +1,19 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-problem";
+import { enforceRateLimit } from "@/lib/rate-limit-http";
 import { searchSuggestions } from "@/modules/catalog/public";
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "search-suggest",
+      limit: 60,
+      windowMs: 60_000,
+      instance: "/api/v1/search/suggest",
+    });
+    if (limited) return limited;
+
     const q = request.nextUrl.searchParams.get("q") ?? "";
     const result = await searchSuggestions(q);
     return NextResponse.json(

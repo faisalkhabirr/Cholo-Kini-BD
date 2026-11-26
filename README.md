@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP13 operational reports complete locally. SEO/analytics, security hardening, performance, and launch work are not built yet.
+**Status:** WP15 security hardening complete locally. Performance/accessibility, E2E/load, and launch work are not built yet.
 
 ## Stack
 
@@ -105,6 +105,41 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP15 acceptance
+
+- [x] CSP with per-request nonce; scripts nonce-matched in production HTML
+- [x] HSTS, nosniff, frame denial, Referrer-Policy, Permissions-Policy, COOP
+- [x] `X-Powered-By` disabled; sensitive routes get `X-Robots-Tag: noindex`
+- [x] CSRF requires same-origin `Origin` or `Sec-Fetch-Site` on every cookie-auth mutation
+- [x] Login, 2FA verify, invitation accept, quote, search, products, and admin rate limits
+- [x] Upload magic-byte/SVG/size/EXIF tests retained and passing
+- [x] Local PostgreSQL bound to `127.0.0.1:5432`
+- [x] No hardcoded secrets found; `.env` ignored
+- [x] Dependency audit clean after forcing patched PostCSS via pnpm override
+- [x] **181 tests** pass (108 unit + 73 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+- [x] Header/nonce smoke: CSP nonce matches HTML; CSRF 403; login 429 on 11th attempt
+
+> Nonce CSP requires dynamic rendering, so storefront pages lost ISR in this WP; WP16 must restore performance with a safe caching/CSP strategy. Browser console CSP violations, ZAP, Cloudflare origin lock, SSH/backups, and production dependency/monitoring checks remain launch tasks.
+
+## WP14 acceptance
+
+- [x] Consent banner with Accept all / Necessary only / Customise; footer privacy choices
+- [x] GA4 and Meta Pixel scripts load only after the relevant consent
+- [x] Client events: view_item, add_to_cart, begin_checkout, Pixel PageView
+- [x] Consent persisted on checkout orders (`analytics_consent`, `marketing_consent`)
+- [x] Server Purchase on confirmed via GA4 Measurement Protocol + Meta CAPI
+- [x] Deterministic `purchase:{orderId}` event ID for Meta dedupe
+- [x] Hashed email/phone/external ID; no raw PII, access key, or address
+- [x] Client Purchase on revisited confirmed order uses the same event ID
+- [x] First-touch UTM/fbclid cookie (90 days) feeds checkout attribution
+- [x] Organization + WebSite/SearchAction JSON-LD; existing metadata/sitemap/robots retained
+- [x] **174 tests** pass (101 unit + 73 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+- [x] Smoke: consent scripts absent without IDs; order confirmation still works
+
+> Real GA4/Meta delivery was not exercised without measurement IDs and CAPI tokens. No Lead event is sent at placement yet. Server analytics calls are fire-and-forget without queue retries.
 
 ## WP13 acceptance
 

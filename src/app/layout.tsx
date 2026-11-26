@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { env } from "@/lib/env";
 import "./globals.css";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(env.APP_URL),
   title: {

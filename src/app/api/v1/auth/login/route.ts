@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError, problem } from "@/lib/api-problem";
+import { enforceRateLimit } from "@/lib/rate-limit-http";
 import { assertSameOrigin, getRequestMeta } from "@/modules/auth/guard";
 import {
   PENDING_2FA_TTL_SECONDS,
@@ -13,6 +14,14 @@ import { login } from "@/modules/auth/service";
 
 export async function POST(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "auth-login",
+      limit: 10,
+      windowMs: 15 * 60_000,
+      instance: "/api/v1/auth/login",
+    });
+    if (limited) return limited;
+
     assertSameOrigin(request);
     const body = loginSchema.parse(await request.json());
     const result = await login({

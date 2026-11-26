@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BreadcrumbJsonLd, ProductJsonLd } from "@/components/product/product-jsonld";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchasePanel } from "@/components/product/product-purchase-panel";
+import { getCspNonce } from "@/lib/csp-nonce";
 import { getPublicProductBySlug } from "@/modules/catalog/public";
 
 export const revalidate = 60;
@@ -53,7 +54,10 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = await getPublicProductBySlug(slug);
+  const [product, nonce] = await Promise.all([
+    getPublicProductBySlug(slug),
+    getCspNonce(),
+  ]);
 
   if (!product) {
     notFound();
@@ -61,12 +65,13 @@ export default async function ProductPage({
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <ProductJsonLd product={product} />
+      <ProductJsonLd product={product} nonce={nonce} />
       <BreadcrumbJsonLd
         categoryName={product.categoryName}
         categorySlug={product.categorySlug}
         productName={product.name}
         productSlug={product.slug}
+        nonce={nonce}
       />
 
       <nav className="text-sm text-ink/50" aria-label="Breadcrumb">

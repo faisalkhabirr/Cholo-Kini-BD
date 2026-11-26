@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
 import { SESSION_COOKIE } from "./constants";
 import { AuthError } from "./errors";
 import { hasPermission, type Permission } from "./permissions";
@@ -28,6 +29,19 @@ export async function requireRequestPermission(
   request: NextRequest,
   permission: Permission,
 ): Promise<{ user: PublicUser; token: string }> {
+  const ip = getRequestMeta(request).ip ?? "unknown";
+  const limit = rateLimit(`admin:${ip}`, {
+    limit: 300,
+    windowMs: 60_000,
+  });
+  if (!limit.ok) {
+    throw new AuthError(
+      "RATE_LIMITED",
+      429,
+      "Too many admin requests. Please wait and try again.",
+    );
+  }
+
   const session = await requireRequestUser(request);
 
   if (!hasPermission(session.user.role, permission)) {
@@ -40,9 +54,27 @@ export async function requireRequestPermission(
 export function assertSameOrigin(request: NextRequest): void {
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
+  const secFetchSite = request.headers.get("sec-fetch-site");
 
-  if (!origin || !host) {
-    return;
+  if (
+    secFetchSite &&
+    secFetchSite !== "same-origin" &&
+    secFetchSite !== "none"
+  ) {
+    throw new AuthError("FORBIDDEN", 403, "Cross-origin request rejected.");
+  }
+
+  if (!origin) {
+    if (secFetchSite) return;
+    throw new AuthError(
+      "CSRF_REQUIRED",
+      403,
+      "Origin or Sec-Fetch-Site header is required for this action.",
+    );
+  }
+
+  if (!host) {
+    throw new AuthError("FORBIDDEN", 403, "Invalid request origin.");
   }
 
   let originHost: string;

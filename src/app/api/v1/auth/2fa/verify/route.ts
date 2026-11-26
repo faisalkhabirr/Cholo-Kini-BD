@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError, problem } from "@/lib/api-problem";
+import { enforceRateLimit } from "@/lib/rate-limit-http";
 import {
   assertSameOrigin,
   getRequestMeta,
@@ -16,6 +17,14 @@ import { verifyTwoFactor } from "@/modules/auth/service";
 
 export async function POST(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "auth-2fa-verify",
+      limit: 20,
+      windowMs: 60_000,
+      instance: "/api/v1/auth/2fa/verify",
+    });
+    if (limited) return limited;
+
     assertSameOrigin(request);
     const token = getTokenFromRequest(request);
     if (!token) {

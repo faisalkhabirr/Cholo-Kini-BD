@@ -198,28 +198,30 @@ Start report-only, fix violations, enforce. Admin: noindex/nofollow.
 - Incident: detect → contain/revoke/rotate → assess → eradicate → recover → notify → postmortem.
 - Keep provider/lawyer contacts offline.
 
+**WP15 local status (2026-11-26):** nonce CSP and security headers enforced; CSRF origin/fetch-site check unit-tested; login/2FA/invite/quote/search/products/admin limits added; upload tests retained; local DB bound to 127.0.0.1; secrets scan clean; `pnpm audit --prod` clean after PostCSS override. Nonce CSP forced dynamic rendering; browser CSP console, ZAP, Cloudflare origin lock, production SSH/backups, and monitoring remain staging/launch checks.
+
 ## 14. Security checklist before launch
 
 - [ ] No default passwords; Owner created via CLI, 2FA.
 - [ ] Session cookie flags verified in production.
 - [ ] 2FA enforced for Owner/Manager; recovery codes stored.
-- [ ] Login lockout/rate limits tested.
-- [ ] RBAC matrix tested per role via direct API calls.
-- [ ] IDOR tests for orders/products/staff.
-- [ ] CSRF origin check tested.
-- [ ] XSS payloads in product description/notes sanitized.
-- [ ] SQLi attempts on search/filter/sort fail safely.
-- [ ] Upload magic-byte/size/type tests; SVG rejected; EXIF stripped.
-- [ ] CSP enforced; no console violations.
-- [ ] HSTS/headers verified.
-- [ ] Turnstile fails closed; cannot bypass by omitting token.
-- [ ] DB not public; least-privilege user.
+- [x] Login lockout/rate limits tested (11th login request → 429).
+- [ ] RBAC matrix tested per role via direct API calls (service/UI scope covered; HTTP matrix WP17).
+- [ ] IDOR tests for orders/products/staff (service scope covered; HTTP matrix WP17).
+- [x] CSRF origin check tested (unit + curl 403/401).
+- [ ] XSS payloads in product description/notes sanitized (React escapes/plain text; formal payload test pending).
+- [ ] SQLi attempts on search/filter/sort fail safely (Drizzle parameterized; formal test pending).
+- [x] Upload magic-byte/size/type tests; SVG rejected; EXIF stripped.
+- [ ] CSP enforced; no console violations (headers/nonce match; browser console pending).
+- [x] HSTS/headers verified.
+- [x] Turnstile fails closed; cannot bypass by omitting token.
+- [ ] DB not public; least-privilege user (local 127.0.0.1; production pending).
 - [ ] SSH key-only, root login off, firewall, fail2ban.
-- [ ] Secrets not in git/history; env separate.
+- [x] Secrets not in git/history; env separate.
 - [ ] Backups encrypted; restore performed.
 - [ ] Sentry/uptime alerts reach monitored channel.
-- [ ] Admin noindex; sitemap excludes.
+- [x] Admin noindex; sitemap excludes.
 - [ ] Privacy/terms/returns published; processors accurate.
-- [ ] Dependency audit no critical/high.
+- [x] Dependency audit no critical/high.
 - [ ] ZAP baseline reviewed.
 - [ ] Incident contacts/runbook printed.

@@ -1,11 +1,20 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-problem";
+import { enforceRateLimit } from "@/lib/rate-limit-http";
 import { listPublicProducts } from "@/modules/catalog/public";
 import { publicProductQuerySchema } from "@/modules/catalog/schemas";
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "products-list",
+      limit: 120,
+      windowMs: 60_000,
+      instance: "/api/v1/products",
+    });
+    if (limited) return limited;
+
     const query = publicProductQuerySchema.parse(
       Object.fromEntries(request.nextUrl.searchParams.entries()),
     );
