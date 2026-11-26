@@ -198,7 +198,7 @@ Start report-only, fix violations, enforce. Admin: noindex/nofollow.
 - Incident: detect → contain/revoke/rotate → assess → eradicate → recover → notify → postmortem.
 - Keep provider/lawyer contacts offline.
 
-**WP15 local status (2026-11-26):** nonce CSP and security headers enforced; CSRF origin/fetch-site check unit-tested; login/2FA/invite/quote/search/products/admin limits added; upload tests retained; local DB bound to 127.0.0.1; secrets scan clean; `pnpm audit --prod` clean after PostCSS override. Nonce CSP forced dynamic rendering; browser CSP console, ZAP, Cloudflare origin lock, production SSH/backups, and monitoring remain staging/launch checks.
+**WP15 local status (2026-11-26):** nonce CSP and security headers enforced; CSRF origin/fetch-site check unit-tested; login/2FA/invite/quote/search/products/admin limits added; upload tests retained; local DB bound to 127.0.0.1; secrets scan clean; `pnpm audit --prod` clean after PostCSS override. Nonce CSP forced dynamic rendering; WP16 added data caching and retained the strict CSP. Browser CSP console, ZAP, Cloudflare origin lock, production SSH/backups, and monitoring remain staging/launch checks.
 
 ## 14. Security checklist before launch
 

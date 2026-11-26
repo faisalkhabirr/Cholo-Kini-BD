@@ -1,6 +1,6 @@
 # 01. Overview, decisions, and scope
 
-**Status:** WP0–WP14 complete; WP15 security hardening complete locally, pending review.
+**Status:** WP0–WP15 complete; WP16 performance/accessibility complete locally, pending review.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (buy before staging; verify renewal and company ownership).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly.
@@ -190,8 +190,9 @@ WP0 is complete:
 - Order/revenue reports, Dhaka date ranges, daily chart, top products, cancellations, low stock, role-limited view, CSV (WP13).
 - Consent-gated GA4/Meta, server purchase events, first-touch attribution, Organization/WebSite JSON-LD (WP14).
 - Nonce CSP and security headers, enforced CSRF origin checks, broader rate limits, patched dependency audit (WP15).
+- Reduced PDP JS, cached catalogue data, image priority, skip links, focus traps, reduced motion, carousel pause (WP16).
 - `/api/health`.
 - Vitest + integration test + CI.
 - `AGENTS.md`, `plan.md`, roadmap.
 
-Next: WP16 performance and accessibility after WP15 review. Full details in `docs/13-roadmap.md`.
+Next: WP17 tests, E2E, and load after WP16 review. Full details in `docs/13-roadmap.md`.

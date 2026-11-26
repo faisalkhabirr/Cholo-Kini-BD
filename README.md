@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP15 security hardening complete locally. Performance/accessibility, E2E/load, and launch work are not built yet.
+**Status:** WP16 performance and accessibility pass complete locally. E2E/load, staging, and launch work are not built yet.
 
 ## Stack
 
@@ -105,6 +105,22 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP16 acceptance
+
+- [x] PDP first-load JS reduced from ~167 kB to **150 kB** by lazy-loading the lightbox
+- [x] Home 121 kB, checkout 159 kB, shared 103 kB; all under 170 kB
+- [x] Banners/categories/brands/product data cached (60s/300s) behind dynamic CSP pages
+- [x] First four listing images use priority; PDP first image remains priority
+- [x] No web font downloads; system font stacks retained
+- [x] Storefront/admin skip links; visible focus ring
+- [x] Focus trap in cart drawer and admin transition dialog
+- [x] Reduced-motion CSS; hero autoplay disabled and pause/play control added
+- [x] Local warm TTFB: home 20–60 ms, PDP 10–24 ms, shop 16–20 ms
+- [x] **184 tests** pass (111 unit + 73 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+
+> LCP/CLS/INP, Lighthouse, axe, screen-reader, and real 360/390 px checks were **not measured** without a browser. Dynamic rendering remains after WP15's nonce CSP; data caching reduces DB load but not page render cost. Load testing is WP17.
 
 ## WP15 acceptance
 

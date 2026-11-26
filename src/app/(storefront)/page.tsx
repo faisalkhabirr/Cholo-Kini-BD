@@ -4,10 +4,10 @@ import { ProductGrid } from "@/components/storefront/product-grid";
 import { StoreJsonLd } from "@/components/storefront/store-jsonld";
 import { getCspNonce } from "@/lib/csp-nonce";
 import {
-  listActiveBanners,
-  listPublicCategories,
-  listPublicProducts,
-} from "@/modules/catalog/public";
+  getCachedBanners,
+  getCachedCategories,
+} from "@/modules/catalog/cached";
+import { listPublicProducts } from "@/modules/catalog/public";
 import { publicProductQuerySchema } from "@/modules/catalog/schemas";
 
 export const revalidate = 60;
@@ -16,8 +16,8 @@ export default async function HomePage() {
   const nonce = await getCspNonce();
   const base = publicProductQuerySchema.parse({ sort: "newest", pageSize: 12 });
   const [banners, categories, featured, newest] = await Promise.all([
-    listActiveBanners(),
-    listPublicCategories(),
+    getCachedBanners(),
+    getCachedCategories(),
     listPublicProducts({ ...base, sort: "featured", pageSize: 8 }),
     listPublicProducts({ ...base, sort: "newest", pageSize: 8 }),
   ]);

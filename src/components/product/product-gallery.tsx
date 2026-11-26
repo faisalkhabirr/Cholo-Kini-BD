@@ -1,14 +1,17 @@
 "use client";
 
 import useEmblaCarousel from "embla-carousel-react";
-import Lightbox from "yet-another-react-lightbox";
-import Thumbnails from "yet-another-react-lightbox/plugins/thumbnails";
-import Zoom from "yet-another-react-lightbox/plugins/zoom";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { ProductImage } from "./product-image";
 import type { PublicProductDetail } from "@/modules/catalog/public";
 
 type Image = PublicProductDetail["images"][number];
+
+const ProductLightbox = dynamic(
+  () => import("./product-lightbox").then((module) => module.ProductLightbox),
+  { ssr: false },
+);
 
 export function ProductGallery({
   images,
@@ -108,24 +111,23 @@ export function ProductGallery({
         </div>
       ) : null}
 
-      <Lightbox
-        open={lightboxOpen}
-        close={() => setLightboxOpen(false)}
-        index={selected}
-        slides={images.map((image) => ({
-          src: image.zoomUrl,
-          alt: image.alt || productName,
-        }))}
-        plugins={[Zoom, Thumbnails]}
-        zoom={{ maxZoomPixelRatio: 3 }}
-        thumbnails={{ width: 96, height: 120, border: 0, borderRadius: 8 }}
-        on={{
-          view: ({ index }) => {
+      {lightboxOpen ? (
+        <ProductLightbox
+          open={lightboxOpen}
+          index={selected}
+          images={images.map((image) => ({
+            id: image.id,
+            zoomUrl: image.zoomUrl,
+            alt: image.alt,
+          }))}
+          productName={productName}
+          onClose={() => setLightboxOpen(false)}
+          onView={(index) => {
             setSelected(index);
             emblaApi?.scrollTo(index);
-          },
-        }}
-      />
+          }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { trapTabKey } from "@/lib/focus-trap";
 import type {
   OrderStatus,
   StaffTransition,
@@ -49,6 +50,7 @@ export function OrderActions({
   const [success, setSuccess] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!selected) return;
@@ -56,7 +58,11 @@ export function OrderActions({
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelected(null);
+      if (event.key === "Escape") {
+        setSelected(null);
+        return;
+      }
+      trapTabKey(dialogRef.current, event);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -168,9 +174,11 @@ export function OrderActions({
       {selected ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 p-4 backdrop-blur-sm sm:items-center">
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="transition-title"
+            tabIndex={-1}
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-paper p-5 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductListing } from "@/components/storefront/product-listing";
 import { normalizeSearchParams } from "@/lib/search-params";
-import { listPublicCategories } from "@/modules/catalog/public";
+import { getCachedCategories } from "@/modules/catalog/cached";
 
 export const revalidate = 60;
 
@@ -12,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const categories = await listPublicCategories();
+  const categories = await getCachedCategories();
   const category = categories.find((item) => item.slug === slug);
 
   if (!category) {
@@ -34,7 +34,7 @@ export default async function CategoryPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
-  const categories = await listPublicCategories();
+  const categories = await getCachedCategories();
   const category = categories.find((item) => item.slug === slug);
 
   if (!category) {

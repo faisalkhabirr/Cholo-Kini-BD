@@ -3,7 +3,13 @@ import { ProductImage } from "@/components/product/product-image";
 import { formatPriceRange } from "@/lib/money";
 import type { PublicProductSummary } from "@/modules/catalog/public";
 
-export function ProductCard({ product }: { product: PublicProductSummary }) {
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: PublicProductSummary;
+  priority?: boolean;
+}) {
   return (
     <Link href={`/product/${product.slug}`} className="group block">
       <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-sand">
@@ -14,6 +20,7 @@ export function ProductCard({ product }: { product: PublicProductSummary }) {
             width={400}
             height={500}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            priority={priority}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
           />
         ) : (

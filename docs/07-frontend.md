@@ -192,6 +192,8 @@ WCAG AA contrast for body text. Accent is not body text.
 
 Mechanisms: RSC, server-rendered HTML, image variants, lazy JS, font subsetting, ISR/tag cache, Cloudflare static/image cache, no heavy UI libraries, Lighthouse CI.
 
+**WP16 local observations:** PDP 150 kB first-load after lazy lightbox split; home 121 kB; checkout 159 kB; shared 103 kB. Warm TTFB locally 10–60 ms. Home/product/category/brand data cached 60–300 s behind dynamic nonce-CSP pages. LCP/CLS/INP/axe/screen-reader and 360 px visual checks remain WP17.
+
 ## 11. Accessibility
 
 - WCAG 2.1 AA: contrast, labels, focus, keyboard, alt text.

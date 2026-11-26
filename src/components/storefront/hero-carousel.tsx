@@ -25,6 +25,8 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
     Autoplay({ delay: 5000, stopOnInteraction: false, stopOnMouseEnter: true }),
   ]);
   const [selected, setSelected] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [playing, setPlaying] = useState(true);
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
@@ -40,6 +42,32 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
     };
   }, [emblaApi, onSelect]);
 
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => {
+      setReducedMotion(media.matches);
+      if (media.matches) {
+        emblaApi?.plugins().autoplay?.stop();
+        setPlaying(false);
+      }
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [emblaApi]);
+
+  function toggleAutoplay() {
+    const autoplay = emblaApi?.plugins().autoplay;
+    if (!autoplay) return;
+    if (playing) {
+      autoplay.stop();
+      setPlaying(false);
+    } else {
+      autoplay.play();
+      setPlaying(true);
+    }
+  }
+
   if (banners.length === 0) {
     return <StaticHero />;
   }
@@ -49,6 +77,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
       className="relative overflow-hidden"
       aria-roledescription="carousel"
       aria-label="Featured collections"
+      aria-live={playing ? "off" : "polite"}
     >
       <div ref={emblaRef} className="overflow-hidden">
         <div className="flex">
@@ -93,12 +122,26 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
             aria-label={`Go to slide ${index + 1}`}
             aria-current={selected === index}
             onClick={() => emblaApi?.scrollTo(index)}
-            className={`h-2.5 rounded-full transition-all ${
-              selected === index ? "w-7 bg-ink" : "w-2.5 bg-ink/25"
-            }`}
-          />
+            className={`flex h-11 min-w-11 items-center justify-center`}
+          >
+            <span
+              className={`h-2.5 rounded-full transition-all ${
+                selected === index ? "w-7 bg-ink" : "w-2.5 bg-ink/25"
+              }`}
+            />
+          </button>
         ))}
       </div>
+
+      {!reducedMotion ? (
+        <button
+          type="button"
+          onClick={toggleAutoplay}
+          className="absolute bottom-3 right-3 flex h-11 min-w-11 items-center justify-center rounded-full border border-line bg-paper/90 px-3 text-xs"
+        >
+          {playing ? "Pause" : "Play"}
+        </button>
+      ) : null}
     </section>
   );
 }

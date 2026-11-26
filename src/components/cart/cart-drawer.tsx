@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ProductImage } from "@/components/product/product-image";
+import { trapTabKey } from "@/lib/focus-trap";
 import { formatBdt } from "@/lib/money";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import { cartSubtotal, useCartStore } from "./cart-store";
@@ -14,6 +15,7 @@ export function CartDrawer() {
   const setQty = useCartStore((state) => state.setQty);
   const removeItem = useCartStore((state) => state.removeItem);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -24,7 +26,11 @@ export function CartDrawer() {
     closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeCart();
+      if (event.key === "Escape") {
+        closeCart();
+        return;
+      }
+      trapTabKey(panelRef.current, event);
     };
     document.addEventListener("keydown", onKeyDown);
 
@@ -49,9 +55,11 @@ export function CartDrawer() {
         className="absolute inset-0 bg-ink/30 backdrop-blur-sm"
       />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
+        tabIndex={-1}
         className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-paper shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">

@@ -3,10 +3,10 @@ import { Pagination } from "./pagination";
 import { ProductGrid } from "./product-grid";
 import { SortSelect } from "./sort-select";
 import {
-  listBrands,
-  listPublicCategories,
-  listPublicProducts,
-} from "@/modules/catalog/public";
+  getCachedBrands,
+  getCachedCategories,
+} from "@/modules/catalog/cached";
+import { listPublicProducts } from "@/modules/catalog/public";
 import { publicProductQuerySchema } from "@/modules/catalog/schemas";
 
 export async function ProductListing({
@@ -37,8 +37,8 @@ export async function ProductListing({
       ...query,
       category: fixedCategory ?? query.category,
     }),
-    listPublicCategories(),
-    listBrands(),
+    getCachedCategories(),
+    getCachedBrands(),
   ]);
 
   const filterValues = {
@@ -80,7 +80,7 @@ export async function ProductListing({
           </div>
 
           <div className="mt-6">
-            <ProductGrid products={result.items} />
+            <ProductGrid products={result.items} priorityCount={4} />
           </div>
 
           <Pagination

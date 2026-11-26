@@ -1,6 +1,6 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0–WP14 complete; WP15 security hardening complete locally, pending review. WP16 is next.
+**Status:** WP0–WP15 complete; WP16 performance/accessibility complete locally, pending review. WP17 is next.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.
@@ -53,7 +53,7 @@
 | **WP13** | Reports — **done locally** | Orders/day, confirmed vs delivered revenue, top products, low stock, cancellations | Reports page | Reconciles with SQL; Asia/Dhaka; roles | 3 |
 | **WP14** | SEO/analytics/Meta — **done locally** | Sitemap/robots, GA4, Pixel + CAPI, consent, UTM, Purchase on Confirmed | Analytics wiring | Events in debugger; dedupe; no PII | 3 |
 | **WP15** | Security hardening — **done locally** | CSP/headers, rate limits, Turnstile, upload hardening, RBAC/IDOR, secrets, origin lock | Security checklist | No critical/high; checklist passes | 3 |
-| **WP16** | Performance/a11y | LCP/CLS/JS ≤170 KB, images, fonts, axe, keyboard, reduced motion | Perf report | Targets met; axe no critical | 3 |
+| **WP16** | Performance/a11y — **done locally** | LCP/CLS/JS ≤170 KB, images, fonts, axe, keyboard, reduced motion | Perf report | Targets met; axe no critical | 3 |
 | **WP17** | Tests + load | Unit, integration, Playwright, k6, backup script test | Test suite | Critical coverage; 2k spike; no oversell | 5 |
 | **WP18** | Staging deploy | VPS, Ubuntu 24.04, SSH/UFW/swap, Coolify, Postgres internal, Cloudflare DNS/SSL, CI/CD | Staging | Deploy/rollback; staging noindex | 5 |
 | **WP19** | Backups + monitoring | Separate R2 bucket, `pg_dump` + age + rclone, systemd timer, restore drill, Sentry, UptimeRobot | Backup runbook | Restore <2 h; RPO 24 h; alerts | 3 |
@@ -145,7 +145,7 @@ WP0 is implemented and locally verified:
 - CI with Postgres service.
 - `AGENTS.md`, `plan.md`, this roadmap.
 
-The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP15 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, PDP/gallery/SEO, cart/checkout UI, transactional COD order creation with atomic inventory reservation, the admin order workflow with state-machine transitions and SSE, inventory operations with pg-boss expiry/alerts/reconciliation, delivery operations with CSV and bulk shipping, transactional email delivery with retries/suppression/webhooks, role-aware operational reports, consent-gated analytics with server purchase events, and local security hardening. The fresh CI-like database passes 181 tests. Remaining: review WP15 output, then approve WP16 (performance and accessibility).
+The detailed `01`–`12` and `14`–`15` docs are created. WP1–WP16 are implemented locally and passing: schema/migrations/seed, staff auth/2FA/RBAC, media pipeline, catalogue admin, storefront listing/search, PDP/gallery/SEO, cart/checkout UI, transactional COD order creation with atomic inventory reservation, the admin order workflow with state-machine transitions and SSE, inventory operations with pg-boss expiry/alerts/reconciliation, delivery operations with CSV and bulk shipping, transactional email delivery with retries/suppression/webhooks, role-aware operational reports, consent-gated analytics with server purchase events, local security hardening, and a performance/accessibility pass. The fresh CI-like database passes 184 tests. LCP/CLS/INP/axe/browser checks remain WP17. Remaining: review WP16 output, then approve WP17 (tests, E2E, load).
 
 ## 8. Phase 2 documents
 

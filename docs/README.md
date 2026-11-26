@@ -40,6 +40,7 @@ The detailed documents below are created. Each work package updates the relevant
 | `decisions/ADR-0006-wp13-reports.md` | Dhaka periods, revenue definitions, role limits | WP13 |
 | `decisions/ADR-0007-wp14-analytics.md` | Consent, GA4/Meta, hashed purchase events, attribution | WP14 |
 | `decisions/ADR-0008-wp15-security-hardening.md` | Nonce CSP, dynamic tradeoff, CSRF, rate limits, PostCSS override | WP15 |
+| `decisions/ADR-0009-wp16-performance-accessibility.md` | Data caching, lazy lightbox, focus/reduced-motion fixes | WP16 |
 
 ## Working rule
 

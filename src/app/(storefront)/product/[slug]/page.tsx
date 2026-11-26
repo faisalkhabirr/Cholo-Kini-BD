@@ -5,7 +5,7 @@ import { BreadcrumbJsonLd, ProductJsonLd } from "@/components/product/product-js
 import { ProductGallery } from "@/components/product/product-gallery";
 import { ProductPurchasePanel } from "@/components/product/product-purchase-panel";
 import { getCspNonce } from "@/lib/csp-nonce";
-import { getPublicProductBySlug } from "@/modules/catalog/public";
+import { getCachedProductBySlug } from "@/modules/catalog/cached";
 
 export const revalidate = 60;
 
@@ -15,7 +15,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getPublicProductBySlug(slug);
+  const product = await getCachedProductBySlug(slug);
 
   if (!product) {
     return { title: "Product not found", robots: { index: false } };
@@ -55,7 +55,7 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const [product, nonce] = await Promise.all([
-    getPublicProductBySlug(slug),
+    getCachedProductBySlug(slug),
     getCspNonce(),
   ]);
 
