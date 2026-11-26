@@ -25,6 +25,7 @@ describe("role permissions", () => {
     expect(hasPermission("MODERATOR", "orders.cancel_pending")).toBe(true);
     expect(hasPermission("MODERATOR", "orders.cancel_confirmed")).toBe(false);
     expect(hasPermission("MODERATOR", "inventory.adjust")).toBe(false);
+    expect(hasPermission("MODERATOR", "reports.view")).toBe(true);
   });
 
   it("keeps Manager out of staff and settings", () => {

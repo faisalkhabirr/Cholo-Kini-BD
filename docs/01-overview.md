@@ -1,6 +1,6 @@
 # 01. Overview, decisions, and scope
 
-**Status:** WP0–WP11 complete; WP12 transactional email complete locally, pending review.
+**Status:** WP0–WP12 complete; WP13 reports complete locally, pending review.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (buy before staging; verify renewal and company ownership).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly.
@@ -187,8 +187,9 @@ WP0 is complete:
 - Inventory admin, delta adjustments, ledger history, pg-boss expiry/alerts, one-time deadline extension, reconciliation (WP10).
 - Delivery queue by district, printable manifest, safe CSV export, bulk ready→shipped, courier adapter stub (WP11).
 - Transactional email templates, Resend/Brevo adapters, pg-boss outbox worker, retries, suppression, signed bounce webhook, admin email log (WP12).
+- Order/revenue reports, Dhaka date ranges, daily chart, top products, cancellations, low stock, role-limited view, CSV (WP13).
 - `/api/health`.
 - Vitest + integration test + CI.
 - `AGENTS.md`, `plan.md`, roadmap.
 
-Next: WP13 reports after WP12 review. Full details in `docs/13-roadmap.md`.
+Next: WP14 SEO, analytics, and Meta after WP13 review. Full details in `docs/13-roadmap.md`.

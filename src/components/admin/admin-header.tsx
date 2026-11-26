@@ -36,6 +36,11 @@ export function AdminHeader({ user }: { user: PublicUser }) {
       allowed: hasPermission(user.role, "categories.manage"),
     },
     {
+      href: "/admin/reports",
+      label: "Reports",
+      allowed: hasPermission(user.role, "reports.view"),
+    },
+    {
       href: "/admin/emails",
       label: "Emails",
       allowed: hasPermission(user.role, "emails.manage"),

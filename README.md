@@ -2,7 +2,7 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP12 transactional email delivery, retries, suppression, and email log complete locally. Reports, SEO/analytics, and hardening are not built yet.
+**Status:** WP13 operational reports complete locally. SEO/analytics, security hardening, performance, and launch work are not built yet.
 
 ## Stack
 
@@ -105,6 +105,23 @@ docs/             Plan and runbooks
 - Never expose PostgreSQL port `5432` publicly. The local Compose file binds it to `127.0.0.1` only.
 - The local database password in `.env.example` is development-only. Production secrets live in Coolify, never in git.
 - No customer accounts. No stock numbers are exposed to customers.
+
+## WP13 acceptance
+
+- [x] Reports page with Asia/Dhaka date range, default today, max 90 days
+- [x] Cards: created, confirmed, delivered, cancellation rate
+- [x] Confirmed pipeline, delivered cash, delivered AOV (full roles)
+- [x] Daily created/confirmed/delivered bars + exact daily table
+- [x] Top products by qty/revenue; cancellation reasons; low stock
+- [x] Owner/Manager full; Moderator order counts only
+- [x] CSV export matching the caller’s permitted data; no customer PII
+- [x] Reports reconcile with SQL definitions in ADR-0006
+- [x] Dhaka boundary test: 00:30 Dhaka belongs to the new day
+- [x] **168 tests** pass (95 unit + 73 integration)
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build` pass
+- [x] Smoke: reports page 200, API 200, CSV 200 with BOM/CRLF
+
+> Revenue definitions are intentionally visible on the page. Reports are read-only and not audit-logged. No scheduled email/archive export yet.
 
 ## WP12 acceptance
 

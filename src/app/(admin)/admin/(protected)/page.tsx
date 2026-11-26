@@ -181,6 +181,17 @@ export default async function AdminHomePage() {
               <p className="mt-1 text-sm text-ink/55">Organise the catalogue.</p>
             </Link>
           ) : null}
+          {hasPermission(user.role, "reports.view") ? (
+            <Link
+              href="/admin/reports"
+              className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
+            >
+              <p className="font-medium">Reports</p>
+              <p className="mt-1 text-sm text-ink/55">
+                Orders, revenue, top products, low stock.
+              </p>
+            </Link>
+          ) : null}
           {hasPermission(user.role, "emails.manage") ? (
             <Link
               href="/admin/emails"

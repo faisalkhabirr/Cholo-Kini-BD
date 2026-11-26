@@ -293,6 +293,8 @@ Negative delta that would make `on_hand < reserved` → 409 `INSUFFICIENT_STOCK`
 | `GET` | `/api/v1/admin/settings` | Owner | Settings (secrets masked) |
 | `PATCH` | `/api/v1/admin/settings` | Owner | Whitelisted keys |
 | `GET` | `/api/v1/admin/audit-log` | Owner | Filter by actor/entity/action/date |
+| `GET` | `/api/v1/admin/reports?from&to` | Reports view (Moderator counts only) | Cards, daily series, revenue, top products, low stock |
+| `GET` | `/api/v1/admin/reports/export?from&to` | Reports view | CSV for permitted data; no PII |
 | `GET` | `/api/v1/admin/emails` | Owner/Manager | Email outbox, status/search |
 | `POST` | `/api/v1/admin/emails/{id}/resend` | Owner/Manager | Requeue a non-suppressed email |
 

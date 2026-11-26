@@ -81,6 +81,7 @@ const MODERATOR: ReadonlySet<Permission> = new Set([
   "delivery.view",
   "products.view",
   "inventory.view",
+  "reports.view",
 ]);
 
 const WORKER: ReadonlySet<Permission> = new Set([
