@@ -155,6 +155,8 @@ WCAG AA contrast for body text. Accent is not body text.
 - Unique category/product copy, alt text, internal links.
 - Facebook/WhatsApp preview test after domain is live.
 
+**WP14 implementation:** consent banner, consent-gated GA4/Meta scripts, client view/cart/checkout events, server Purchase on confirmation, hashed CAPI/GA identifiers, client Purchase dedupe backup, first-touch UTM/fbclid cookie, and Organization/WebSite JSON-LD. Lead on placement is not implemented yet.
+
 ## 9. Analytics events
 
 | Event | When | Destination |

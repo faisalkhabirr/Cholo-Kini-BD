@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PurchasePixel } from "@/components/analytics/purchase-pixel";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
 import { getOrderConfirmation } from "@/modules/orders/service";
@@ -54,6 +55,13 @@ export default async function OrderConfirmationPage({
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+      <PurchasePixel
+        orderId={order.orderId}
+        orderNumber={order.orderNumber}
+        status={order.status}
+        totalMinor={order.totalMinor}
+        items={order.items}
+      />
       <p className="text-xs font-medium uppercase tracking-[0.2em] text-accent">
         Order received
       </p>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConsentSettingsButton } from "@/components/analytics/consent-banner";
 
 export function SiteFooter() {
   return (
@@ -15,6 +16,7 @@ export function SiteFooter() {
           <div className="mt-3 flex flex-col gap-2 text-ink/55">
             <Link href="/shop" className="hover:text-ink">All products</Link>
             <Link href="/search" className="hover:text-ink">Search</Link>
+            <ConsentSettingsButton />
           </div>
         </div>
         <div className="text-sm">

@@ -309,6 +309,8 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
           totalMinor,
           itemCount,
           source,
+          analyticsConsent: input.consent?.analytics ?? false,
+          marketingConsent: input.consent?.marketing ?? false,
           utmSource: input.attribution?.utmSource,
           utmMedium: input.attribution?.utmMedium,
           utmCampaign: input.attribution?.utmCampaign,

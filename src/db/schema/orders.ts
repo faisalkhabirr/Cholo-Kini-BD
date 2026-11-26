@@ -64,6 +64,8 @@ export const orders = pgTable(
     itemCount: integer("item_count").notNull(),
 
     source: orderSourceEnum("source").notNull().default("other"),
+    analyticsConsent: boolean("analytics_consent").notNull().default(false),
+    marketingConsent: boolean("marketing_consent").notNull().default(false),
     utmSource: text("utm_source"),
     utmMedium: text("utm_medium"),
     utmCampaign: text("utm_campaign"),

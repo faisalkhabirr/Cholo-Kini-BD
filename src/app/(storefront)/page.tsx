@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HeroCarousel } from "@/components/storefront/hero-carousel";
 import { ProductGrid } from "@/components/storefront/product-grid";
+import { StoreJsonLd } from "@/components/storefront/store-jsonld";
 import {
   listActiveBanners,
   listPublicCategories,
@@ -21,6 +22,7 @@ export default async function HomePage() {
 
   return (
     <main>
+      <StoreJsonLd />
       <HeroCarousel banners={banners} />
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">

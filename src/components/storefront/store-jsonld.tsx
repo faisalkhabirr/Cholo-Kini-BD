@@ -1,0 +1,37 @@
+import { env } from "@/lib/env";
+
+function safeJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+export function StoreJsonLd() {
+  const base = env.APP_URL.replace(/\/+$/, "");
+  const data = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Cholo Kini BD",
+      url: base,
+      description:
+        "Imported everyday accessories delivered across Bangladesh with Cash on Delivery.",
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Cholo Kini BD",
+      url: base,
+      potentialAction: {
+        "@type": "SearchAction",
+        target: `${base}/search?q={search_term_string}`,
+        "query-input": "required name=search_term_string",
+      },
+    },
+  ];
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: safeJson(data) }}
+    />
+  );
+}

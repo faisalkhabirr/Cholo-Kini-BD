@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCartStore } from "@/components/cart/cart-store";
+import { trackClientEvent } from "@/lib/analytics-client";
 import { formatBdt } from "@/lib/money";
 import type { PublicProductDetail } from "@/modules/catalog/public";
 
@@ -60,6 +61,24 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
     };
   }, []);
 
+  useEffect(() => {
+    trackClientEvent("view_item", "ViewContent", {
+      currency: "BDT",
+      value: initial.priceMinor / 100,
+      content_ids: [initial.sku],
+      content_type: "product",
+      items: [
+        {
+          item_id: initial.sku,
+          item_name: product.name,
+          item_variant: initial.title,
+          price: initial.priceMinor / 100,
+          quantity: 1,
+        },
+      ],
+    });
+  }, [initial, product.name]);
+
   const selected =
     product.variants.find((variant) => variant.id === selectedId) ?? initial;
   const selectedInStock = availability[selected.id] ?? selected.inStock;
@@ -78,6 +97,21 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
       variantTitle: selected.title,
       priceMinor: selected.priceMinor,
       imageUrl: image?.thumbUrl ?? null,
+    });
+    trackClientEvent("add_to_cart", "AddToCart", {
+      currency: "BDT",
+      value: selected.priceMinor / 100,
+      content_ids: [selected.sku],
+      content_type: "product",
+      items: [
+        {
+          item_id: selected.sku,
+          item_name: product.name,
+          item_variant: selected.title,
+          price: selected.priceMinor / 100,
+          quantity: 1,
+        },
+      ],
     });
     setAdded(true);
     if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);

@@ -22,6 +22,7 @@ import {
 } from "@/db/schema/index";
 import { verifyOrderAccessKey } from "@/lib/order-access-key";
 import { maskBdPhone } from "@/lib/phone";
+import { sendPurchaseAnalytics } from "@/modules/analytics/purchase";
 import { recordAudit } from "@/modules/audit/service";
 import { hasPermission } from "@/modules/auth/permissions";
 import type { PublicUser } from "@/modules/auth/service";
@@ -59,6 +60,7 @@ export type OrderConfirmationItem = {
 };
 
 export type OrderConfirmation = {
+  orderId: string;
   orderNumber: string;
   status: typeof orders.$inferSelect.status;
   customerName: string;
@@ -305,6 +307,7 @@ export async function getOrderConfirmation(
     .orderBy(asc(orderItems.createdAt));
 
   return {
+    orderId: order.id,
     orderNumber: order.orderNumber,
     status: order.status,
     customerName: order.customerName,
@@ -851,6 +854,15 @@ export async function transitionOrder(
     ip: input.meta?.ip ?? null,
     userAgent: input.meta?.userAgent ?? null,
   });
+
+  if (input.toStatus === "confirmed") {
+    void sendPurchaseAnalytics(input.orderId).catch((error) => {
+      console.error(
+        "Purchase analytics failed",
+        error instanceof Error ? error.message : error,
+      );
+    });
+  }
 
   return {
     changed: true,

@@ -5,8 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { useCartStore } from "@/components/cart/cart-store";
+import { cartSubtotal, useCartStore } from "@/components/cart/cart-store";
 import { ProductImage } from "@/components/product/product-image";
+import { trackClientEvent } from "@/lib/analytics-client";
+import { currentAttribution } from "@/lib/attribution";
+import { getConsent } from "@/lib/consent";
 import { formatBdt } from "@/lib/money";
 import {
   checkoutFormSchema,
@@ -50,6 +53,7 @@ export function CheckoutForm() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
+  const checkoutTracked = useRef(false);
 
   const {
     register,
@@ -197,6 +201,19 @@ export function CheckoutForm() {
     return () => controller.abort();
   }, [hasHydrated, items, districtId, quoteReload]);
 
+  useEffect(() => {
+    if (!hasHydrated || items.length === 0 || checkoutTracked.current) return;
+    checkoutTracked.current = true;
+
+    trackClientEvent("begin_checkout", "InitiateCheckout", {
+      currency: "BDT",
+      value: cartSubtotal(items) / 100,
+      num_items: items.reduce((sum, item) => sum + item.qty, 0),
+      content_ids: items.map((item) => item.variantId),
+      content_type: "product",
+    });
+  }, [hasHydrated, items]);
+
   async function onSubmit(values: CheckoutFormValues) {
     if (!turnstileToken || quoteState !== "ready") return;
 
@@ -204,11 +221,16 @@ export function CheckoutForm() {
     const idempotencyKey = idempotencyKeyRef.current ?? crypto.randomUUID();
     idempotencyKeyRef.current = idempotencyKey;
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const utmSource = urlParams.get("utm_source") ?? undefined;
-    const utmMedium = urlParams.get("utm_medium") ?? undefined;
-    const utmCampaign = urlParams.get("utm_campaign") ?? undefined;
-    const fbclid = urlParams.get("fbclid") ?? undefined;
+    const attribution = currentAttribution();
+    const consent = getConsent();
+    const hasAttribution = Boolean(
+      attribution?.utmSource ||
+        attribution?.utmMedium ||
+        attribution?.utmCampaign ||
+        attribution?.utmContent ||
+        attribution?.utmTerm ||
+        attribution?.fbclid,
+    );
 
     try {
       const response = await fetch("/api/v1/checkout/order", {
@@ -239,9 +261,20 @@ export function CheckoutForm() {
           note: values.note || undefined,
           turnstileToken,
           attribution:
-            utmSource || utmMedium || utmCampaign || fbclid
-              ? { utmSource, utmMedium, utmCampaign, fbclid }
+            hasAttribution && attribution
+              ? {
+                  utmSource: attribution.utmSource,
+                  utmMedium: attribution.utmMedium,
+                  utmCampaign: attribution.utmCampaign,
+                  utmContent: attribution.utmContent,
+                  utmTerm: attribution.utmTerm,
+                  fbclid: attribution.fbclid,
+                }
               : undefined,
+          consent: {
+            analytics: consent?.analytics ?? false,
+            marketing: consent?.marketing ?? false,
+          },
         }),
       });
 

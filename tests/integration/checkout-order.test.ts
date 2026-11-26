@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { verifyOrderAccessKey } from "@/lib/order-access-key";
+import { sendPurchaseAnalytics } from "@/modules/analytics/purchase";
 import type { CheckoutOrderInput } from "@/modules/checkout/schemas";
 import { createOrder } from "@/modules/checkout/service";
 import { getOrderConfirmation } from "@/modules/orders/service";
@@ -62,6 +63,7 @@ function orderInput(overrides: {
     note: "Call before delivery",
     turnstileToken: "test-token",
     attribution: overrides.attribution,
+    consent: { analytics: true, marketing: false },
   };
 }
 
@@ -219,12 +221,16 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
       item_count: number;
       access_key_hash: string;
       reservation_expires_at: Date;
+      analytics_consent: boolean;
+      marketing_consent: boolean;
     }>(`select * from orders where idempotency_key = $1`, [key]);
     const order = orderRows[0]!;
     expect(order.customer_phone).toBe("+8801812345678");
     expect(order.customer_email).toBe("buyer@orders.test.local");
     expect(order.source).toBe("facebook");
     expect(order.item_count).toBe(2);
+    expect(order.analytics_consent).toBe(true);
+    expect(order.marketing_consent).toBe(false);
     expect(verifyOrderAccessKey(result.accessKey, order.access_key_hash)).toBe(true);
     expect(order.reservation_expires_at.getTime()).toBeGreaterThan(Date.now());
 
@@ -287,6 +293,47 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
     expect(
       await getOrderConfirmation(result.orderNumber, `${result.accessKey}wrong`),
     ).toBeNull();
+
+    const calls: Array<{ url: string; body: string }> = [];
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(input), body: String(init?.body ?? "") });
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    const analyticsConfig = {
+      appUrl: "https://cholokinibd.shop",
+      metaPixelId: "pixel-test",
+      metaAccessToken: "meta-token",
+      ga4MeasurementId: "G-TEST",
+      ga4ApiSecret: "ga-secret",
+    };
+
+    await sendPurchaseAnalytics(order.id, {
+      config: analyticsConfig,
+      fetcher,
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toContain("google-analytics.com");
+    expect(calls[0]!.url).not.toContain("graph.facebook.com");
+
+    await pool!.query(
+      `update orders set marketing_consent = true where id = $1`,
+      [order.id],
+    );
+    await sendPurchaseAnalytics(order.id, {
+      config: analyticsConfig,
+      fetcher,
+    });
+    expect(calls).toHaveLength(3);
+    expect(calls.some((call) => call.url.includes("graph.facebook.com"))).toBe(
+      true,
+    );
+    expect(calls.filter((call) => call.url.includes("google-analytics.com"))).toHaveLength(2);
+    expect(calls.map((call) => call.body).join("")).not.toContain(
+      "buyer@orders.test.local",
+    );
+    expect(calls.map((call) => call.body).join("")).not.toContain(
+      "+8801812345678",
+    );
   });
 
   it("returns the same order for an idempotent retry without reserving twice", async () => {

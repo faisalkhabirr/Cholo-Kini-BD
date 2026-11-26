@@ -95,6 +95,12 @@ export const checkoutOrderSchema = z.object({
   note: z.string().trim().max(500).optional(),
   turnstileToken: z.string().trim().min(1).max(4096),
   attribution: checkoutAttributionSchema.optional(),
+  consent: z
+    .object({
+      analytics: z.boolean(),
+      marketing: z.boolean(),
+    })
+    .optional(),
 });
 
 export type CheckoutOrderInput = z.infer<typeof checkoutOrderSchema>;

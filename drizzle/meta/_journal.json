@@ -36,6 +36,13 @@
       "when": 1795648365831,
       "tag": "0004_email_suppressions",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795652040532,
+      "tag": "0005_order_analytics_consent",
+      "breakpoints": true
     }
   ]
 }
