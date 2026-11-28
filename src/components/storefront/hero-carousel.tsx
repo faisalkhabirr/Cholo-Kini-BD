@@ -89,7 +89,7 @@ export function HeroCarousel({ banners }: { banners: Banner[] }) {
               aria-label={`${index + 1} of ${banners.length}`}
             >
               <div className="mx-auto flex min-h-[420px] max-w-6xl flex-col justify-center px-6 py-16 sm:min-h-[500px]">
-                <p className="text-xs font-medium uppercase tracking-[0.25em] text-ink/50">
+                <p className="text-xs font-medium uppercase tracking-[0.25em] text-ink/60">
                   Cholo Kini BD
                 </p>
                 <h1 className="mt-5 max-w-2xl font-display text-4xl leading-[1.05] sm:text-6xl">
@@ -150,7 +150,7 @@ function StaticHero() {
   return (
     <section className="bg-gradient-to-br from-[#EAE3D6] via-[#F6F2EA] to-[#D9E0D8]">
       <div className="mx-auto flex min-h-[420px] max-w-6xl flex-col justify-center px-6 py-16 sm:min-h-[500px]">
-        <p className="text-xs font-medium uppercase tracking-[0.25em] text-ink/50">
+        <p className="text-xs font-medium uppercase tracking-[0.25em] text-ink/60">
           Cholo Kini BD
         </p>
         <h1 className="mt-5 max-w-2xl font-display text-4xl leading-[1.05] sm:text-6xl">

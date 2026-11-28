@@ -6,8 +6,8 @@ import { getCspNonce } from "@/lib/csp-nonce";
 import {
   getCachedBanners,
   getCachedCategories,
+  getCachedProductList,
 } from "@/modules/catalog/cached";
-import { listPublicProducts } from "@/modules/catalog/public";
 import { publicProductQuerySchema } from "@/modules/catalog/schemas";
 
 export const revalidate = 60;
@@ -18,8 +18,8 @@ export default async function HomePage() {
   const [banners, categories, featured, newest] = await Promise.all([
     getCachedBanners(),
     getCachedCategories(),
-    listPublicProducts({ ...base, sort: "featured", pageSize: 8 }),
-    listPublicProducts({ ...base, sort: "newest", pageSize: 8 }),
+    getCachedProductList({ ...base, sort: "featured", pageSize: 8 }),
+    getCachedProductList({ ...base, sort: "newest", pageSize: 8 }),
   ]);
 
   return (
@@ -49,7 +49,7 @@ export default async function HomePage() {
                 index % 3 === 0 ? "bg-sand/60" : "bg-surface"
               }`}
             >
-              <span className="font-display text-2xl text-ink/25">
+              <span className="font-display text-2xl text-ink/60">
                 {String(index + 1).padStart(2, "0")}
               </span>
               <span className="text-sm font-medium">{category.name}</span>
@@ -68,7 +68,7 @@ export default async function HomePage() {
               <h2 className="mt-2 font-display text-3xl">Featured pieces</h2>
             </div>
             <Link href="/shop?sort=featured" className="text-sm underline">
-              See more
+              See featured pieces
             </Link>
           </div>
           <div className="mt-6">

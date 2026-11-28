@@ -42,7 +42,7 @@ export function ProductGallery({
   if (images.length === 0) {
     return (
       <div className="flex aspect-[4/5] items-center justify-center rounded-2xl bg-sand">
-        <span className="font-display text-6xl text-ink/20">
+        <span className="font-display text-6xl text-ink/60">
           {productName.slice(0, 2).toUpperCase()}
         </span>
       </div>

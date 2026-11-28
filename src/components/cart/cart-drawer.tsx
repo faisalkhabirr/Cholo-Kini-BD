@@ -79,7 +79,7 @@ export function CartDrawer() {
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
             <p className="font-display text-2xl">Your cart is empty</p>
-            <p className="text-sm leading-6 text-ink/55">
+            <p className="text-sm leading-6 text-ink/60">
               Browse the catalogue and add something you will actually use.
             </p>
             <Link
@@ -106,7 +106,7 @@ export function CartDrawer() {
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center">
-                      <span className="font-display text-2xl text-ink/20">
+                      <span className="font-display text-2xl text-ink/60">
                         {item.name.slice(0, 2).toUpperCase()}
                       </span>
                     </div>
@@ -123,7 +123,7 @@ export function CartDrawer() {
                       >
                         {item.name}
                       </Link>
-                      <p className="mt-0.5 text-xs text-ink/50">{item.variantTitle}</p>
+                      <p className="mt-0.5 text-xs text-ink/60">{item.variantTitle}</p>
                     </div>
                     <p className="shrink-0 text-sm font-medium">
                       {formatBdt(item.priceMinor * item.qty)}
@@ -157,7 +157,7 @@ export function CartDrawer() {
                     <button
                       type="button"
                       onClick={() => removeItem(item.variantId)}
-                      className="flex min-h-11 items-center px-2 text-xs text-ink/50 underline hover:text-danger"
+                      className="flex min-h-11 items-center px-2 text-xs text-ink/60 underline hover:text-danger"
                     >
                       Remove
                     </button>
@@ -174,7 +174,7 @@ export function CartDrawer() {
               <span>Subtotal</span>
               <span className="text-base font-medium">{formatBdt(subtotal)}</span>
             </div>
-            <p className="mt-1 text-xs text-ink/45">
+            <p className="mt-1 text-xs text-ink/60">
               Delivery is calculated at checkout. Every order is confirmed by phone.
             </p>
             <Link

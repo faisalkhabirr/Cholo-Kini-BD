@@ -68,6 +68,14 @@
 
 Run on staging with ≥1,000 products/10,000 orders. Record results in `docs/perf/`.
 
+**WP17 local status (2026-11-26):** `browse.js` (500 VUs, 10 min) passed at
+p95 20 ms and 0 failures. `spike.js` (2,000 VUs: 2 min ramp, 10 min hold, 1 min
+down) produced 0 5xx; the checkout quote and post-spike recovery checks
+returned 200. These runs used the optional 8-worker local cluster on a 16-core
+host, so they are not a VPS capacity result. R2 smoke, staging load, and the
+backup restore drill remain open. Full output:
+`docs/perf/wp17-local.md`.
+
 ## 4. UAT script (staff)
 
 1. Login + 2FA on phone and laptop.

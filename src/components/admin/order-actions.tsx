@@ -134,12 +134,12 @@ export function OrderActions({
       <h2 id="order-actions-heading" className="font-display text-2xl">
         Actions
       </h2>
-      <p className="mt-1 text-xs text-ink/50">
+      <p className="mt-1 text-xs text-ink/60">
         Only transitions allowed for your role and this status are shown.
       </p>
 
       {transitions.length === 0 ? (
-        <p className="mt-4 text-sm text-ink/55">
+        <p className="mt-4 text-sm text-ink/60">
           No actions are available for this order in its current state.
         </p>
       ) : (
@@ -192,7 +192,7 @@ export function OrderActions({
                 ref={closeRef}
                 type="button"
                 onClick={() => setSelected(null)}
-                className="flex h-11 min-w-11 items-center justify-center rounded-full text-sm text-ink/55 hover:bg-sand"
+                className="flex h-11 min-w-11 items-center justify-center rounded-full text-sm text-ink/60 hover:bg-sand"
               >
                 Close
               </button>
@@ -203,7 +203,8 @@ export function OrderActions({
             </p>
 
             <form onSubmit={submit} className="mt-4 space-y-4">
-              {selected.requires === "reason" ? (
+              {selected.requires === "reason" ||
+              selected.requires === "return_condition" ? (
                 <div>
                   <label htmlFor="transition-reason" className="text-sm font-medium">
                     Reason <span className="text-danger">*</span>
@@ -235,7 +236,7 @@ export function OrderActions({
                   </div>
                   <div>
                     <label htmlFor="transition-tracking" className="text-sm font-medium">
-                      Tracking code <span className="font-normal text-ink/45">(optional)</span>
+                      Tracking code <span className="font-normal text-ink/60">(optional)</span>
                     </label>
                     <input
                       id="transition-tracking"
@@ -276,7 +277,7 @@ export function OrderActions({
 
               <div>
                 <label htmlFor="transition-note" className="text-sm font-medium">
-                  Note <span className="font-normal text-ink/45">(optional)</span>
+                  Note <span className="font-normal text-ink/60">(optional)</span>
                 </label>
                 <textarea
                   id="transition-note"

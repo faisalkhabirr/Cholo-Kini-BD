@@ -31,13 +31,13 @@ export default async function InventoryDetailPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      <Link href="/admin/inventory" className="text-sm text-ink/55 underline">
+      <Link href="/admin/inventory" className="text-sm text-ink/60 underline">
         ← Inventory
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-4xl">{inventory.productName}</h1>
-          <p className="mt-1 text-sm text-ink/55">
+          <p className="mt-1 text-sm text-ink/60">
             {inventory.variantTitle} · {inventory.sku} · {formatBdt(inventory.priceMinor)}
           </p>
         </div>
@@ -55,7 +55,7 @@ export default async function InventoryDetailPage({
           { label: "Threshold", value: inventory.lowStockThreshold },
         ].map((card) => (
           <div key={card.label} className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs uppercase tracking-wide text-ink/45">{card.label}</p>
+            <p className="text-xs uppercase tracking-wide text-ink/60">{card.label}</p>
             <p className="mt-2 font-display text-3xl">{card.value}</p>
           </div>
         ))}
@@ -80,12 +80,12 @@ export default async function InventoryDetailPage({
         <h2 id="ledger-heading" className="font-display text-2xl">
           Stock ledger
         </h2>
-        <p className="mt-1 text-sm text-ink/55">
+        <p className="mt-1 text-sm text-ink/60">
           Append-only history. Latest 100 rows.
         </p>
         <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+            <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
               <tr>
                 <th className="px-4 py-3">When</th>
                 <th className="px-4 py-3">Type</th>
@@ -100,14 +100,14 @@ export default async function InventoryDetailPage({
             <tbody>
               {ledger.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-ink/50">
+                  <td colSpan={8} className="px-4 py-10 text-center text-ink/60">
                     No ledger rows yet.
                   </td>
                 </tr>
               ) : (
                 ledger.map((row) => (
                   <tr key={row.id} className="border-b border-line last:border-0">
-                    <td className="px-4 py-3 text-xs text-ink/55">
+                    <td className="px-4 py-3 text-xs text-ink/60">
                       {formatDhakaDateTime(row.createdAt)}
                     </td>
                     <td className="px-4 py-3">{row.type}</td>
@@ -135,7 +135,7 @@ export default async function InventoryDetailPage({
                         "—"
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink/55">
+                    <td className="px-4 py-3 text-xs text-ink/60">
                       {row.actorName ?? "Customer / system"}
                     </td>
                   </tr>

@@ -15,7 +15,7 @@ export default function CheckoutPage() {
         Cash on Delivery
       </p>
       <h1 className="mt-2 font-display text-4xl">Checkout</h1>
-      <p className="mt-2 max-w-xl text-sm leading-6 text-ink/55">
+      <p className="mt-2 max-w-xl text-sm leading-6 text-ink/60">
         We call every order before dispatch. Delivery charges are calculated from
         your district.
       </p>

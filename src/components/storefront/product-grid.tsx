@@ -10,7 +10,7 @@ export function ProductGrid({
 }) {
   if (products.length === 0) {
     return (
-      <div className="rounded-xl border border-line bg-surface px-6 py-12 text-center text-sm text-ink/55">
+      <div className="rounded-xl border border-line bg-surface px-6 py-12 text-center text-sm text-ink/60">
         No products match these filters.
       </div>
     );

@@ -141,7 +141,7 @@ export function ConsentBanner() {
       </div>
 
       {consent ? (
-        <p className="mt-2 text-xs text-ink/45">
+        <p className="mt-2 text-xs text-ink/60">
           You can change this later from “Privacy choices” in the footer.
         </p>
       ) : null}
@@ -158,7 +158,7 @@ export function ConsentSettingsButton() {
           window.dispatchEvent(new CustomEvent(CONSENT_OPEN_EVENT));
         }
       }}
-      className="min-h-11 text-left text-sm text-ink/55 hover:text-ink"
+      className="min-h-11 text-left text-sm text-ink/60 hover:text-ink"
     >
       Privacy choices
     </button>

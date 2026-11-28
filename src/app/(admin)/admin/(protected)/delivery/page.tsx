@@ -29,7 +29,7 @@ export default async function AdminDeliveryPage() {
             Fulfilment
           </p>
           <h1 className="mt-2 font-display text-4xl">Delivery</h1>
-          <p className="mt-2 text-sm text-ink/55">
+          <p className="mt-2 text-sm text-ink/60">
             {readyCount} ready · {confirmedCount} confirmed · grouped by district
           </p>
         </div>

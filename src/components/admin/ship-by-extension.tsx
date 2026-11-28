@@ -67,7 +67,7 @@ export function ShipByExtension({
 
   return (
     <form onSubmit={submit} className="mt-3 rounded-lg border border-line bg-paper p-3 print:hidden">
-      <p className="text-xs leading-5 text-ink/55">
+      <p className="text-xs leading-5 text-ink/60">
         One extension is allowed. Current deadline:{" "}
         {formatDhakaDateTime(shipBy)}.
       </p>

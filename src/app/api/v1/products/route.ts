@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-problem";
 import { enforceRateLimit } from "@/lib/rate-limit-http";
-import { listPublicProducts } from "@/modules/catalog/public";
+import { getCachedProductList } from "@/modules/catalog/cached";
 import { publicProductQuerySchema } from "@/modules/catalog/schemas";
 
 export async function GET(request: NextRequest) {
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     const query = publicProductQuerySchema.parse(
       Object.fromEntries(request.nextUrl.searchParams.entries()),
     );
-    const result = await listPublicProducts(query);
+    const result = await getCachedProductList(query);
     return NextResponse.json(
       { data: result.items, meta: { total: result.total, page: result.page, pageSize: result.pageSize, pageCount: result.pageCount } },
       { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } },

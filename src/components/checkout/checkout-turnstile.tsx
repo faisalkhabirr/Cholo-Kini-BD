@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || null;
+const TEST_BYPASS =
+  process.env.NODE_ENV !== "production" &&
+  process.env.NEXT_PUBLIC_TURNSTILE_TEST_BYPASS === "1";
 
 type Status = "loading" | "ready" | "error" | "missing";
 
@@ -15,6 +18,12 @@ export function CheckoutTurnstile({
   const [status, setStatus] = useState<Status>(SITE_KEY ? "loading" : "missing");
 
   useEffect(() => {
+    if (TEST_BYPASS) {
+      setStatus("ready");
+      onToken("e2e-test-token");
+      return;
+    }
+
     if (!SITE_KEY) {
       onToken(null);
       return;
@@ -75,6 +84,14 @@ export function CheckoutTurnstile({
     };
   }, [onToken]);
 
+  if (TEST_BYPASS) {
+    return (
+      <p className="rounded-xl border border-line bg-sand/60 p-4 text-xs text-ink/60">
+        Test bot check enabled for browser tests.
+      </p>
+    );
+  }
+
   if (status === "missing") {
     return (
       <p
@@ -91,7 +108,7 @@ export function CheckoutTurnstile({
     <div>
       <div ref={containerRef} />
       {status === "loading" ? (
-        <p className="text-xs text-ink/45" aria-live="polite">
+        <p className="text-xs text-ink/60" aria-live="polite">
           Loading bot check…
         </p>
       ) : null}

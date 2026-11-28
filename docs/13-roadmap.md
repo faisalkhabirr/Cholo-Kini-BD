@@ -54,13 +54,15 @@
 | **WP14** | SEO/analytics/Meta — **done locally** | Sitemap/robots, GA4, Pixel + CAPI, consent, UTM, Purchase on Confirmed | Analytics wiring | Events in debugger; dedupe; no PII | 3 |
 | **WP15** | Security hardening — **done locally** | CSP/headers, rate limits, Turnstile, upload hardening, RBAC/IDOR, secrets, origin lock | Security checklist | No critical/high; checklist passes | 3 |
 | **WP16** | Performance/a11y — **done locally** | LCP/CLS/JS ≤170 KB, images, fonts, axe, keyboard, reduced motion | Perf report | Targets met; axe no critical | 3 |
-| **WP17** | Tests + load | Unit, integration, Playwright, k6, backup script test | Test suite | Critical coverage; 2k spike; no oversell | 5 |
+| **WP17** | Tests + load — **done locally** | Unit, integration, Playwright, k6, backup script test | Test suite | Critical coverage; 2k spike; no oversell | 5 |
 | **WP18** | Staging deploy | VPS, Ubuntu 24.04, SSH/UFW/swap, Coolify, Postgres internal, Cloudflare DNS/SSL, CI/CD | Staging | Deploy/rollback; staging noindex | 5 |
 | **WP19** | Backups + monitoring | Separate R2 bucket, `pg_dump` + age + rclone, systemd timer, restore drill, Sentry, UptimeRobot | Backup runbook | Restore <2 h; RPO 24 h; alerts | 3 |
 | **WP20** | UAT + fixes | 20 orders across states, product/publish, restock, CSV, staff training | UAT sign-off | Staff operate without developer | 4 |
 | **WP21** | Production + soft launch | Production deploy, smoke, one real order, small FB audience, hypercare | Live site | Go/no-go checklist; 48 h hypercare | 4 |
 
 **Total:** ~80 focused days. At 20–25 h/week, plan for 16–24 calendar weeks, including learning and buffer.
+
+**WP17 local status (2026-11-26):** 111 unit and 73 integration tests pass; 9 Playwright flows pass (axe serious/critical = 0, 360 px overflow = 0, RBAC/CSRF matrix pass, COD purchase and cancel/return pass); 50 concurrent last-unit orders produce exactly one order. k6 500 VUs p95 20 ms and the 2,000-VU spike (10-minute hold) produced 0 5xx with checkout quote and recovery 200 on the 16-core local host using 8 workers. R2 smoke, staging/VPS capacity, and backup restore remain open. Details: `docs/perf/wp17-local.md`.
 
 ## 4. Hard gates
 

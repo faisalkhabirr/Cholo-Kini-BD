@@ -280,7 +280,7 @@ export function ProductEditor({
             ← Products
           </Link>
           <h1 className="mt-3 font-display text-4xl">{product.name}</h1>
-          <p className="mt-1 text-sm text-ink/50">
+          <p className="mt-1 text-sm text-ink/60">
             {product.status} · {product.slug}
           </p>
         </div>
@@ -472,7 +472,7 @@ export function ProductEditor({
 
       <section className="rounded-xl border border-line bg-surface p-6">
         <h2 className="text-lg font-medium">Images</h2>
-        <p className="mt-1 text-xs text-ink/50">
+        <p className="mt-1 text-xs text-ink/60">
           JPEG, PNG, or WebP. Max 10 images, 8 MB each.
         </p>
         {canUpload ? (
@@ -560,10 +560,10 @@ function VariantRow({
     <div className="grid items-center gap-3 rounded-lg border border-line p-3 text-sm sm:grid-cols-6">
       <div>
         <p className="font-medium">{variant.sku}</p>
-        <p className="text-xs text-ink/50">{variant.title}</p>
+        <p className="text-xs text-ink/60">{variant.title}</p>
       </div>
       <div>
-        <p className="text-xs text-ink/50">Price ৳</p>
+        <p className="text-xs text-ink/60">Price ৳</p>
         <input
           type="number"
           min="0"
@@ -575,7 +575,7 @@ function VariantRow({
         />
       </div>
       <div>
-        <p className="text-xs text-ink/50">Compare ৳</p>
+        <p className="text-xs text-ink/60">Compare ৳</p>
         <input
           type="number"
           min="0"
@@ -587,7 +587,7 @@ function VariantRow({
         />
       </div>
       <div>
-        <p className="text-xs text-ink/50">Stock</p>
+        <p className="text-xs text-ink/60">Stock</p>
         <p className="mt-2">{variant.available} available</p>
       </div>
       <label className="flex items-center gap-2">

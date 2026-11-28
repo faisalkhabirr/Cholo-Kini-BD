@@ -77,7 +77,7 @@ export default async function AdminOrdersPage({
             Fulfilment
           </p>
           <h1 className="mt-2 font-display text-4xl">Orders</h1>
-          <p className="mt-2 text-sm text-ink/55">
+          <p className="mt-2 text-sm text-ink/60">
             {user.role === "WORKER"
               ? "Confirmed through returned orders only."
               : "Every order, newest first. Live updates arrive automatically."}
@@ -91,11 +91,11 @@ export default async function AdminOrdersPage({
             href={pageHref({ page: 1, q })}
             className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm ${
               status
-                ? "border-transparent text-ink/55 hover:text-ink"
+                ? "border-transparent text-ink/60 hover:text-ink"
                 : "border-ink font-medium text-ink"
             }`}
           >
-            All <span className="ml-1.5 text-xs text-ink/40">{allCount}</span>
+            All <span className="ml-1.5 text-xs text-ink/60">{allCount}</span>
           </Link>
           {visibleTabs.map((item) => (
             <Link
@@ -104,11 +104,11 @@ export default async function AdminOrdersPage({
               className={`inline-flex min-h-11 items-center border-b-2 px-3 text-sm ${
                 status === item
                   ? "border-ink font-medium text-ink"
-                  : "border-transparent text-ink/55 hover:text-ink"
+                  : "border-transparent text-ink/60 hover:text-ink"
               }`}
             >
               {ORDER_STATUS_LABELS[item]}
-              <span className="ml-1.5 text-xs text-ink/40">{counts[item]}</span>
+              <span className="ml-1.5 text-xs text-ink/60">{counts[item]}</span>
             </Link>
           ))}
         </nav>
@@ -137,7 +137,7 @@ export default async function AdminOrdersPage({
         {q || status ? (
           <Link
             href="/admin/orders"
-            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/55"
+            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/60"
           >
             Clear
           </Link>
@@ -146,7 +146,7 @@ export default async function AdminOrdersPage({
 
       <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full min-w-[760px] text-left text-sm">
-          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
             <tr>
               <th className="px-4 py-3">Order</th>
               <th className="px-4 py-3">Customer</th>
@@ -160,7 +160,7 @@ export default async function AdminOrdersPage({
           <tbody>
             {result.items.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-ink/50">
+                <td colSpan={7} className="px-4 py-12 text-center text-ink/60">
                   No orders match this view yet.
                 </td>
               </tr>
@@ -177,7 +177,7 @@ export default async function AdminOrdersPage({
                   </td>
                   <td className="px-4 py-3">
                     <p>{order.customerName}</p>
-                    <p className="text-xs text-ink/50">{order.customerPhone}</p>
+                    <p className="text-xs text-ink/60">{order.customerPhone}</p>
                   </td>
                   <td className="px-4 py-3 text-ink/70">{order.districtName}</td>
                   <td className="px-4 py-3">{order.itemCount}</td>
@@ -185,7 +185,7 @@ export default async function AdminOrdersPage({
                   <td className="px-4 py-3">
                     <OrderStatusBadge status={order.status} />
                   </td>
-                  <td className="px-4 py-3 text-xs text-ink/55">
+                  <td className="px-4 py-3 text-xs text-ink/60">
                     {formatDhakaDateTime(order.createdAt)}
                   </td>
                 </tr>
@@ -195,7 +195,7 @@ export default async function AdminOrdersPage({
         </table>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/55">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/60">
         <p>
           {result.total} order{result.total === 1 ? "" : "s"}
           {result.pageCount > 1 ? ` · page ${result.page} of ${result.pageCount}` : ""}

@@ -140,7 +140,7 @@ export function CategoryManager({
 
       <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
             <tr>
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3">Slug</th>
@@ -152,7 +152,7 @@ export function CategoryManager({
           <tbody>
             {initialCategories.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-ink/50">
+                <td colSpan={5} className="px-4 py-10 text-center text-ink/60">
                   No categories yet.
                 </td>
               </tr>

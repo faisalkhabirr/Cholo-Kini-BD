@@ -197,7 +197,7 @@ Customer edits, resend-email, CSV export, and a dedicated packing-slip endpoint 
 
 Rules:
 - `expectedStatus` is required; mismatch with the current status → 409 `STALE_STATUS`.
-- `reason` required for `cancelled`, `failed`, and staff `expired`.
+- `reason` required for `cancelled`, `failed`, `returned`, and staff `expired`.
 - `returnCondition` (`sellable`/`damaged`) required for `returned`.
 - `courierName` required for `shipped` (use “In-house” for self-delivery).
 - If `toStatus === current`, return 200 unchanged (idempotent double-click).

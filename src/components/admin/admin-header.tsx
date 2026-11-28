@@ -51,7 +51,7 @@ export function AdminHeader({ user }: { user: PublicUser }) {
     <header className="sticky top-0 z-40 border-b border-line bg-paper/95 backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6">
         <Link href="/admin" className="font-display text-xl">
-          Cholo Kini <span className="text-sm text-ink/45">Staff</span>
+          Cholo Kini <span className="text-sm text-ink/60">Staff</span>
         </Link>
 
         <nav aria-label="Admin" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -68,7 +68,7 @@ export function AdminHeader({ user }: { user: PublicUser }) {
 
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <AdminEventStream />
-          <span className="hidden text-xs text-ink/50 sm:inline">
+          <span className="hidden text-xs text-ink/60 sm:inline">
             {user.name} · {ROLE_LABELS[user.role]}
           </span>
           <LogoutButton />

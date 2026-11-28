@@ -116,7 +116,7 @@ export function DeliveryQueue({
 
   if (orders.length === 0) {
     return (
-      <div className="mt-6 rounded-xl border border-line bg-surface px-6 py-12 text-center text-ink/50">
+      <div className="mt-6 rounded-xl border border-line bg-surface px-6 py-12 text-center text-ink/60">
         No confirmed or ready orders. Confirmed orders appear here after the
         confirmation call.
       </div>
@@ -167,7 +167,7 @@ export function DeliveryQueue({
             </button>
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink/50">
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-ink/60">
             <button type="button" onClick={toggleAll} className="min-h-11 underline">
               {allSelected ? "Clear ready selection" : "Select all ready orders"}
             </button>
@@ -213,7 +213,7 @@ export function DeliveryQueue({
                 <h2 id={headingId} className="font-display text-2xl">
                   {district}
                 </h2>
-                <p className="text-sm text-ink/55">
+                <p className="text-sm text-ink/60">
                   {districtOrders.length} order
                   {districtOrders.length === 1 ? "" : "s"} · {ready.length} ready ·{" "}
                   {formatBdt(cod)} COD
@@ -270,13 +270,13 @@ export function DeliveryQueue({
                             {order.landmark ? ` · ${order.landmark}` : ""}
                           </p>
                           {order.customerNote ? (
-                            <p className="mt-1 text-xs text-ink/55">
+                            <p className="mt-1 text-xs text-ink/60">
                               Note: {order.customerNote}
                             </p>
                           ) : null}
                         </div>
 
-                        <div className="text-right text-xs text-ink/50">
+                        <div className="text-right text-xs text-ink/60">
                           <p>{order.itemCount} item{order.itemCount === 1 ? "" : "s"}</p>
                           {order.shipBy ? (
                             <p className="mt-1">

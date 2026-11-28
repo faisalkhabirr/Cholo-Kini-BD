@@ -5,8 +5,8 @@ import { SortSelect } from "./sort-select";
 import {
   getCachedBrands,
   getCachedCategories,
+  getCachedProductList,
 } from "@/modules/catalog/cached";
-import { listPublicProducts } from "@/modules/catalog/public";
 import { publicProductQuerySchema } from "@/modules/catalog/schemas";
 
 export async function ProductListing({
@@ -33,7 +33,7 @@ export async function ProductListing({
     : publicProductQuerySchema.parse({ sort: "newest" });
 
   const [result, categories, brands] = await Promise.all([
-    listPublicProducts({
+    getCachedProductList({
       ...query,
       category: fixedCategory ?? query.category,
     }),
@@ -73,7 +73,7 @@ export async function ProductListing({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink/50">
+            <p className="text-sm text-ink/60">
               {result.total} {result.total === 1 ? "product" : "products"}
             </p>
             <SortSelect value={query.sort} searchParams={searchParams} />

@@ -49,7 +49,7 @@ export default async function AdminInventoryPage({
           Stock
         </p>
         <h1 className="mt-2 font-display text-4xl">Inventory</h1>
-        <p className="mt-2 text-sm text-ink/55">
+        <p className="mt-2 text-sm text-ink/60">
           Staff-only counts. Customers only ever see In Stock / Out of Stock.
         </p>
       </div>
@@ -91,7 +91,7 @@ export default async function AdminInventoryPage({
         {q || lowStock ? (
           <Link
             href="/admin/inventory"
-            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/55"
+            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/60"
           >
             Clear
           </Link>
@@ -100,7 +100,7 @@ export default async function AdminInventoryPage({
 
       <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
             <tr>
               <th className="px-4 py-3">Variant</th>
               <th className="px-4 py-3">Status</th>
@@ -115,7 +115,7 @@ export default async function AdminInventoryPage({
           <tbody>
             {result.items.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-ink/50">
+                <td colSpan={8} className="px-4 py-12 text-center text-ink/60">
                   No inventory matches this filter.
                 </td>
               </tr>
@@ -124,7 +124,7 @@ export default async function AdminInventoryPage({
                 <tr key={item.variantId} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">
                     <p className="font-medium">{item.productName}</p>
-                    <p className="text-xs text-ink/50">
+                    <p className="text-xs text-ink/60">
                       {item.variantTitle} · {item.sku}
                     </p>
                   </td>
@@ -133,7 +133,7 @@ export default async function AdminInventoryPage({
                       {item.productStatus}
                     </span>
                     {!item.variantActive ? (
-                      <span className="ml-1 text-xs text-ink/45">inactive</span>
+                      <span className="ml-1 text-xs text-ink/60">inactive</span>
                     ) : null}
                   </td>
                   <td className="px-4 py-3 text-right">{item.onHand}</td>
@@ -155,7 +155,7 @@ export default async function AdminInventoryPage({
                   <td className="px-4 py-3 text-right text-ink/60">
                     {item.lowStockThreshold}
                   </td>
-                  <td className="px-4 py-3 text-xs text-ink/55">
+                  <td className="px-4 py-3 text-xs text-ink/60">
                     {formatDhakaDateTime(item.updatedAt)}
                   </td>
                   <td className="px-4 py-3 text-right">
@@ -173,7 +173,7 @@ export default async function AdminInventoryPage({
         </table>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/55">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/60">
         <p>
           {result.total} variant{result.total === 1 ? "" : "s"}
           {result.pageCount > 1 ? ` · page ${result.page} of ${result.pageCount}` : ""}

@@ -56,7 +56,7 @@ export function Pagination({
         return (
           <span key={value} className="flex items-center gap-2">
             {previous && value - previous > 1 ? (
-              <span className="text-ink/35">…</span>
+              <span className="text-ink/60">…</span>
             ) : null}
             <Link
               href={hrefFor(basePath, searchParams, value)}

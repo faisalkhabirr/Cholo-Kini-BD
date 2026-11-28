@@ -120,7 +120,7 @@ export function AcceptInviteForm({ token }: { token: string }) {
           onChange={(event) => setPassword(event.target.value)}
           className="mt-2 h-12 w-full rounded-lg border border-line bg-surface px-4 text-base outline-none focus:border-accent"
         />
-        <p className="mt-1 text-xs text-ink/50">At least 12 characters.</p>
+        <p className="mt-1 text-xs text-ink/60">At least 12 characters.</p>
       </div>
       <div>
         <label htmlFor="confirm" className="text-sm font-medium">

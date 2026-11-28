@@ -74,7 +74,7 @@ export default async function ProductPage({
         nonce={nonce}
       />
 
-      <nav className="text-sm text-ink/50" aria-label="Breadcrumb">
+      <nav className="text-sm text-ink/60" aria-label="Breadcrumb">
         <Link href="/shop" className="hover:text-ink">Shop</Link>
         <span className="mx-2">/</span>
         <Link href={`/category/${product.categorySlug}`} className="hover:text-ink">

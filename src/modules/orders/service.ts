@@ -697,6 +697,7 @@ export async function transitionOrder(
   if (
     (input.toStatus === "cancelled" ||
       input.toStatus === "failed" ||
+      input.toStatus === "returned" ||
       input.toStatus === "expired") &&
     !input.reason?.trim()
   ) {

@@ -18,6 +18,14 @@ export type TurnstileVerifyOptions = {
 export async function verifyTurnstile(
   options: TurnstileVerifyOptions,
 ): Promise<TurnstileResult> {
+  if (
+    process.env.NODE_ENV !== "production" &&
+    process.env.TURNSTILE_TEST_BYPASS === "1" &&
+    options.token === "e2e-test-token"
+  ) {
+    return { ok: true };
+  }
+
   const secret = options.secret ?? env.TURNSTILE_SECRET_KEY;
   if (!secret) {
     return { ok: false, reason: "not_configured" };

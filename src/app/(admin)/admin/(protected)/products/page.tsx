@@ -98,7 +98,7 @@ export default async function AdminProductsPage({
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full min-w-[640px] text-left text-sm">
-          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
             <tr>
               <th className="px-4 py-3">Product</th>
               <th className="px-4 py-3">Category</th>
@@ -111,7 +111,7 @@ export default async function AdminProductsPage({
           <tbody>
             {products.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-ink/50">
+                <td colSpan={6} className="px-4 py-10 text-center text-ink/60">
                   No products yet.
                 </td>
               </tr>
@@ -120,7 +120,7 @@ export default async function AdminProductsPage({
                 <tr key={product.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">
                     <p className="font-medium">{product.name}</p>
-                    <p className="text-xs text-ink/45">{product.slug}</p>
+                    <p className="text-xs text-ink/60">{product.slug}</p>
                   </td>
                   <td className="px-4 py-3 text-ink/70">{product.categoryName ?? "—"}</td>
                   <td className="px-4 py-3">

@@ -73,17 +73,17 @@ export default async function OrderConfirmationPage({
 
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-line bg-surface p-4 text-sm">
         <p>
-          <span className="text-ink/50">Order</span>{" "}
+          <span className="text-ink/60">Order</span>{" "}
           <span className="font-medium">{order.orderNumber}</span>
         </p>
         <p>
-          <span className="text-ink/50">Status</span>{" "}
+          <span className="text-ink/60">Status</span>{" "}
           <span className="font-medium">
             {STATUS_LABELS[order.status] ?? order.status}
           </span>
         </p>
         <p>
-          <span className="text-ink/50">Placed</span>{" "}
+          <span className="text-ink/60">Placed</span>{" "}
           {formatDhakaDateTime(order.createdAt)}
         </p>
       </div>
@@ -97,7 +97,7 @@ export default async function OrderConfirmationPage({
             <li key={`${item.sku}-${item.qty}`} className="flex items-start justify-between gap-4 py-4">
               <div>
                 <p className="text-sm font-medium">{item.productName}</p>
-                <p className="mt-1 text-xs text-ink/50">
+                <p className="mt-1 text-xs text-ink/60">
                   {item.variantTitle ?? item.sku} · Qty {item.qty}
                 </p>
               </div>
@@ -129,7 +129,7 @@ export default async function OrderConfirmationPage({
             <span>Total</span>
             <span>{formatBdt(order.totalMinor)}</span>
           </div>
-          <p className="text-xs text-ink/45">
+          <p className="text-xs text-ink/60">
             Cash on Delivery. Pay the courier when the parcel arrives.
           </p>
         </div>

@@ -25,7 +25,7 @@ export function ProductCard({
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#E6DED2] to-[#D8D2C7]">
-            <span className="font-display text-3xl text-ink/30">
+            <span className="font-display text-3xl text-ink/60">
               {product.name.slice(0, 2).toUpperCase()}
             </span>
           </div>
@@ -38,7 +38,7 @@ export function ProductCard({
       </div>
       <div className="mt-3">
         {product.brand ? (
-          <p className="text-xs uppercase tracking-wide text-ink/45">{product.brand}</p>
+          <p className="text-xs uppercase tracking-wide text-ink/60">{product.brand}</p>
         ) : null}
         <h3 className="mt-1 line-clamp-2 text-[15px] font-medium leading-6">
           {product.name}

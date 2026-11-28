@@ -313,7 +313,7 @@ export function CheckoutForm() {
     return (
       <div className="mt-10 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
         <p className="font-display text-3xl">Nothing to check out</p>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-ink/55">
+        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-ink/60">
           Your cart is empty. Add a product and come back — your cart stays on this
           device.
         </p>
@@ -349,7 +349,11 @@ export function CheckoutForm() {
   );
   const hasOutOfStock = displayLines.some((line) => !line.inStock);
   const quoteBlocksSubmit = quoteState === "error" || hasOutOfStock;
-  const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
+  const turnstileTestBypass =
+    process.env.NODE_ENV !== "production" &&
+    process.env.NEXT_PUBLIC_TURNSTILE_TEST_BYPASS === "1";
+  const turnstileConfigured =
+    Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) || turnstileTestBypass;
   const turnstileBlocksSubmit = !turnstileConfigured || !turnstileToken;
   const quoteNotReady = quoteState !== "ready";
 
@@ -365,7 +369,7 @@ export function CheckoutForm() {
             <h2 id="contact-heading" className="font-display text-2xl">
               Contact
             </h2>
-            <p className="mt-1 text-sm text-ink/55">
+            <p className="mt-1 text-sm text-ink/60">
               We call this number to confirm every order before dispatch.
             </p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -403,7 +407,7 @@ export function CheckoutForm() {
                   aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
                   className={fieldClass}
                 />
-                <p id="phone-hint" className="mt-1 text-xs text-ink/45">
+                <p id="phone-hint" className="mt-1 text-xs text-ink/60">
                   Bangladeshi mobile number. We never share it.
                 </p>
                 {errors.phone ? (
@@ -415,7 +419,7 @@ export function CheckoutForm() {
 
               <div>
                 <label htmlFor="email" className="text-sm font-medium">
-                  Email <span className="font-normal text-ink/45">(optional)</span>
+                  Email <span className="font-normal text-ink/60">(optional)</span>
                 </label>
                 <input
                   id="email"
@@ -439,7 +443,7 @@ export function CheckoutForm() {
             <h2 id="address-heading" className="font-display text-2xl">
               Delivery address
             </h2>
-            <p className="mt-1 text-sm text-ink/55">
+            <p className="mt-1 text-sm text-ink/60">
               Delivery charges depend on your district.
             </p>
 
@@ -594,7 +598,7 @@ export function CheckoutForm() {
 
               <div className="sm:col-span-2">
                 <label htmlFor="landmark" className="text-sm font-medium">
-                  Landmark <span className="font-normal text-ink/45">(optional)</span>
+                  Landmark <span className="font-normal text-ink/60">(optional)</span>
                 </label>
                 <input
                   id="landmark"
@@ -612,7 +616,7 @@ export function CheckoutForm() {
 
               <div>
                 <label htmlFor="postcode" className="text-sm font-medium">
-                  Postcode <span className="font-normal text-ink/45">(optional)</span>
+                  Postcode <span className="font-normal text-ink/60">(optional)</span>
                 </label>
                 <input
                   id="postcode"
@@ -638,7 +642,7 @@ export function CheckoutForm() {
             </h2>
             <div className="mt-4 rounded-xl border-2 border-ink bg-surface p-4">
               <p className="text-sm font-medium">Cash on Delivery</p>
-              <p className="mt-1 text-sm leading-6 text-ink/55">
+              <p className="mt-1 text-sm leading-6 text-ink/60">
                 Pay the courier when the parcel arrives. Please keep the exact amount
                 ready.
               </p>
@@ -647,7 +651,7 @@ export function CheckoutForm() {
 
           <section aria-labelledby="note-heading">
             <h2 id="note-heading" className="font-display text-2xl">
-              Order note <span className="font-sans text-base text-ink/45">(optional)</span>
+              Order note <span className="font-sans text-base text-ink/60">(optional)</span>
             </h2>
             <label htmlFor="note" className="sr-only">
               Order note
@@ -694,7 +698,7 @@ export function CheckoutForm() {
                   ? `Place order · ${formatBdt(quote.totalMinor)}`
                   : "Place order"}
             </button>
-            <p className="mt-2 text-center text-xs text-ink/45 lg:text-left">
+            <p className="mt-2 text-center text-xs text-ink/60 lg:text-left">
               {quoteBlocksSubmit
                 ? "Resolve the cart issue above to continue."
                 : quoteNotReady
@@ -734,7 +738,7 @@ export function CheckoutForm() {
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center">
-                      <span className="font-display text-xl text-ink/20">
+                      <span className="font-display text-xl text-ink/60">
                         {line.name.slice(0, 2).toUpperCase()}
                       </span>
                     </div>
@@ -745,7 +749,7 @@ export function CheckoutForm() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-medium">{line.name}</p>
-                  <p className="mt-0.5 text-xs text-ink/50">{line.variantTitle}</p>
+                  <p className="mt-0.5 text-xs text-ink/60">{line.variantTitle}</p>
                   {!line.inStock ? (
                     <p className="mt-1 text-xs font-medium text-danger">
                       Out of stock — remove from cart
@@ -775,7 +779,7 @@ export function CheckoutForm() {
               </span>
             </div>
             {quote?.delivery && quote.delivery.freeOverMinor !== null && subtotal < quote.delivery.freeOverMinor ? (
-              <p className="text-xs text-ink/45">
+              <p className="text-xs text-ink/60">
                 Free delivery over {formatBdt(quote.delivery.freeOverMinor)}.
               </p>
             ) : null}
@@ -787,7 +791,7 @@ export function CheckoutForm() {
                   : formatBdt(quote.totalMinor)}
               </span>
             </div>
-            <p className="text-xs text-ink/45">
+            <p className="text-xs text-ink/60">
               Final prices and delivery are confirmed on this page after you select a
               district.
             </p>
@@ -806,7 +810,7 @@ export function CheckoutForm() {
             </div>
           ) : null}
 
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/50">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink/60">
             <Link href="/cart" className="inline-flex min-h-11 items-center underline">
               Edit cart
             </Link>

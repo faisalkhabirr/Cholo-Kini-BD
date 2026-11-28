@@ -53,7 +53,7 @@ export default async function AdminHomePage() {
             Staff portal
           </p>
           <h1 className="mt-2 font-display text-4xl">Dashboard</h1>
-          <p className="mt-2 text-sm text-ink/55">
+          <p className="mt-2 text-sm text-ink/60">
             {user.name} · {ROLE_LABELS[user.role]}
           </p>
         </div>
@@ -70,11 +70,11 @@ export default async function AdminHomePage() {
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map((card) => (
           <div key={card.label} className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-ink/45">
+            <p className="text-xs font-medium uppercase tracking-wide text-ink/60">
               {card.label}
             </p>
             <p className="mt-2 font-display text-4xl">{card.value}</p>
-            <p className="mt-1 text-xs text-ink/45">{card.hint}</p>
+            <p className="mt-1 text-xs text-ink/60">{card.hint}</p>
           </div>
         ))}
       </div>
@@ -91,7 +91,7 @@ export default async function AdminHomePage() {
 
         <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full min-w-[620px] text-left text-sm">
-            <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+            <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
               <tr>
                 <th className="px-4 py-3">Order</th>
                 <th className="px-4 py-3">Customer</th>
@@ -103,7 +103,7 @@ export default async function AdminHomePage() {
             <tbody>
               {recent.items.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-ink/50">
+                  <td colSpan={5} className="px-4 py-10 text-center text-ink/60">
                     No orders yet. New orders will appear here automatically.
                   </td>
                 </tr>
@@ -117,13 +117,13 @@ export default async function AdminHomePage() {
                     </td>
                     <td className="px-4 py-3">
                       <p>{order.customerName}</p>
-                      <p className="text-xs text-ink/50">{order.districtName}</p>
+                      <p className="text-xs text-ink/60">{order.districtName}</p>
                     </td>
                     <td className="px-4 py-3">{formatBdt(order.totalMinor)}</td>
                     <td className="px-4 py-3">
                       <OrderStatusBadge status={order.status} />
                     </td>
-                    <td className="px-4 py-3 text-xs text-ink/55">
+                    <td className="px-4 py-3 text-xs text-ink/60">
                       {formatDhakaDateTime(order.createdAt)}
                     </td>
                   </tr>
@@ -145,7 +145,7 @@ export default async function AdminHomePage() {
               className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
             >
               <p className="font-medium">Products</p>
-              <p className="mt-1 text-sm text-ink/55">
+              <p className="mt-1 text-sm text-ink/60">
                 Catalogue, variants, images, publishing.
               </p>
             </Link>
@@ -156,7 +156,7 @@ export default async function AdminHomePage() {
               className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
             >
               <p className="font-medium">Delivery</p>
-              <p className="mt-1 text-sm text-ink/55">
+              <p className="mt-1 text-sm text-ink/60">
                 Confirmed/ready by district, CSV, bulk ship.
               </p>
             </Link>
@@ -167,7 +167,7 @@ export default async function AdminHomePage() {
               className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
             >
               <p className="font-medium">Inventory</p>
-              <p className="mt-1 text-sm text-ink/55">
+              <p className="mt-1 text-sm text-ink/60">
                 On-hand, reserved, low stock, and ledger.
               </p>
             </Link>
@@ -178,7 +178,7 @@ export default async function AdminHomePage() {
               className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
             >
               <p className="font-medium">Categories</p>
-              <p className="mt-1 text-sm text-ink/55">Organise the catalogue.</p>
+              <p className="mt-1 text-sm text-ink/60">Organise the catalogue.</p>
             </Link>
           ) : null}
           {hasPermission(user.role, "reports.view") ? (
@@ -187,7 +187,7 @@ export default async function AdminHomePage() {
               className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
             >
               <p className="font-medium">Reports</p>
-              <p className="mt-1 text-sm text-ink/55">
+              <p className="mt-1 text-sm text-ink/60">
                 Orders, revenue, top products, low stock.
               </p>
             </Link>
@@ -198,7 +198,7 @@ export default async function AdminHomePage() {
               className="rounded-xl border border-line bg-surface p-5 hover:border-accent"
             >
               <p className="font-medium">Emails</p>
-              <p className="mt-1 text-sm text-ink/55">
+              <p className="mt-1 text-sm text-ink/60">
                 Outbox status, retries, and resend.
               </p>
             </Link>

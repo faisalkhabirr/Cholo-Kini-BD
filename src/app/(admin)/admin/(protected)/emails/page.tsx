@@ -55,7 +55,7 @@ export default async function AdminEmailsPage({
           Notifications
         </p>
         <h1 className="mt-2 font-display text-4xl">Emails</h1>
-        <p className="mt-2 text-sm text-ink/55">
+        <p className="mt-2 text-sm text-ink/60">
           Outbox status. The worker sends queued mail every minute when Resend or
           Brevo is configured.
         </p>
@@ -101,7 +101,7 @@ export default async function AdminEmailsPage({
         {q || status ? (
           <Link
             href="/admin/emails"
-            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/55"
+            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/60"
           >
             Clear
           </Link>
@@ -110,7 +110,7 @@ export default async function AdminEmailsPage({
 
       <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full min-w-[900px] text-left text-sm">
-          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+          <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
             <tr>
               <th className="px-4 py-3">Created</th>
               <th className="px-4 py-3">Template</th>
@@ -125,14 +125,14 @@ export default async function AdminEmailsPage({
           <tbody>
             {result.items.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-12 text-center text-ink/50">
+                <td colSpan={8} className="px-4 py-12 text-center text-ink/60">
                   No emails match this view.
                 </td>
               </tr>
             ) : (
               result.items.map((row) => (
                 <tr key={row.id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3 text-xs text-ink/55">
+                  <td className="px-4 py-3 text-xs text-ink/60">
                     {formatDhakaDateTime(row.createdAt)}
                   </td>
                   <td className="px-4 py-3">{row.template}</td>
@@ -157,7 +157,7 @@ export default async function AdminEmailsPage({
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">{row.attempts}</td>
-                  <td className="max-w-48 px-4 py-3 text-xs text-ink/55">
+                  <td className="max-w-48 px-4 py-3 text-xs text-ink/60">
                     {row.lastError ?? "—"}
                   </td>
                   <td className="px-4 py-3">
@@ -172,7 +172,7 @@ export default async function AdminEmailsPage({
         </table>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/55">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink/60">
         <p>
           {result.total} email{result.total === 1 ? "" : "s"}
           {result.pageCount > 1 ? ` · page ${result.page} of ${result.pageCount}` : ""}

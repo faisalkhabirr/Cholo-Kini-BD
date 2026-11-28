@@ -32,7 +32,7 @@ function FilterForm({
       {values.sort ? <input type="hidden" name="sort" value={values.sort} /> : null}
 
       <div>
-        <label htmlFor={`${prefix}-q`} className="text-xs font-medium text-ink/55">
+        <label htmlFor={`${prefix}-q`} className="text-xs font-medium text-ink/60">
           Search
         </label>
         <input
@@ -47,7 +47,7 @@ function FilterForm({
 
       {showCategory ? (
         <div>
-          <label htmlFor={`${prefix}-category`} className="text-xs font-medium text-ink/55">
+          <label htmlFor={`${prefix}-category`} className="text-xs font-medium text-ink/60">
             Category
           </label>
           <select
@@ -67,7 +67,7 @@ function FilterForm({
       ) : null}
 
       <div>
-        <label htmlFor={`${prefix}-brand`} className="text-xs font-medium text-ink/55">
+        <label htmlFor={`${prefix}-brand`} className="text-xs font-medium text-ink/60">
           Brand
         </label>
         <select
@@ -86,7 +86,7 @@ function FilterForm({
       </div>
 
       <div>
-        <p className="text-xs font-medium text-ink/55">Price (৳)</p>
+        <p className="text-xs font-medium text-ink/60">Price (৳)</p>
         <div className="mt-1 flex items-center gap-2">
           <input
             aria-label="Minimum price"
@@ -98,7 +98,7 @@ function FilterForm({
             placeholder="Min"
             className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm"
           />
-          <span className="text-ink/30">–</span>
+          <span className="text-ink/60">–</span>
           <input
             aria-label="Maximum price"
             name="maxPrice"

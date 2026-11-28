@@ -126,7 +126,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
   return (
     <div>
       {product.brand ? (
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink/45">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink/60">
           {product.brand}
         </p>
       ) : null}
@@ -137,7 +137,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
       <div className="mt-4 flex items-baseline gap-3">
         <p className="text-2xl font-medium">{formatBdt(selected.priceMinor)}</p>
         {hasDiscount ? (
-          <p className="text-sm text-ink/40 line-through">
+          <p className="text-sm text-ink/60 line-through">
             {formatBdt(selected.compareAtPriceMinor!)}
           </p>
         ) : null}
@@ -169,7 +169,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
                       ? "border-ink bg-ink text-paper"
                       : inStock
                         ? "border-line bg-surface text-ink/70"
-                        : "border-line/60 bg-sand/40 text-ink/30 line-through"
+                        : "border-line/60 bg-sand/40 text-ink/60 line-through"
                   }`}
                 >
                   {variant.title}
@@ -198,7 +198,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
           Buy Now
         </button>
       </div>
-      <p className="mt-3 text-xs text-ink/45" aria-live="polite">
+      <p className="mt-3 text-xs text-ink/60" aria-live="polite">
         {added
           ? "Added to your cart."
           : "Cash on Delivery available. We call to confirm every order."}

@@ -29,6 +29,7 @@ The detailed documents below are created. Each work package updates the relevant
 | `12-costs.md` | BDT/USD launch/growth/high traffic, free-tier limits | WP18 |
 | `13-roadmap.md` | **Created.** WP0–WP21, purchase timing, gates | All |
 | `14-qa-launch-risks.md` | Test plan, UAT, launch checklist, risk register | WP17–WP21 |
+| `perf/wp17-local.md` | WP17 local suites, Lighthouse, k6 results, and limitations | WP17 |
 | `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1+ |
 | `16-production-guide.md` | Live production setup, account/server/domain/Coolify runbook | Phase 2 |
 | `17-purchase-timeline.md` | Purchase checklist with status and exact costs | Phase 2 |

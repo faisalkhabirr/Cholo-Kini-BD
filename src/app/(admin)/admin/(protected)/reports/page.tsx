@@ -41,7 +41,7 @@ export default async function AdminReportsPage({
             Numbers
           </p>
           <h1 className="mt-2 font-display text-4xl">Reports</h1>
-          <p className="mt-2 text-sm text-ink/55">
+          <p className="mt-2 text-sm text-ink/60">
             {range.from} to {range.to} · Asia/Dhaka ·{" "}
             {data.limited ? "order counts only" : "full operations view"}
           </p>
@@ -95,7 +95,7 @@ export default async function AdminReportsPage({
       </form>
 
       {data.limited ? (
-        <p className="mt-4 rounded-lg border border-line bg-surface p-3 text-xs text-ink/55">
+        <p className="mt-4 rounded-lg border border-line bg-surface p-3 text-xs text-ink/60">
           Moderator access shows order counts only. Revenue, top products, and stock
           views require Manager or Owner.
         </p>
@@ -115,7 +115,7 @@ export default async function AdminReportsPage({
           },
         ].map((card) => (
           <div key={card.label} className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs uppercase tracking-wide text-ink/45">{card.label}</p>
+            <p className="text-xs uppercase tracking-wide text-ink/60">{card.label}</p>
             <p className="mt-2 font-display text-3xl">{card.value}</p>
           </div>
         ))}
@@ -124,35 +124,35 @@ export default async function AdminReportsPage({
       {data.revenue ? (
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs uppercase tracking-wide text-ink/45">
+            <p className="text-xs uppercase tracking-wide text-ink/60">
               Confirmed pipeline
             </p>
             <p className="mt-2 font-display text-3xl">
               {formatBdt(data.revenue.confirmedPipelineMinor)}
             </p>
-            <p className="mt-1 text-xs text-ink/45">
+            <p className="mt-1 text-xs text-ink/60">
               Confirmed/ready/shipped/delivered orders confirmed in range
             </p>
           </div>
           <div className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs uppercase tracking-wide text-ink/45">
+            <p className="text-xs uppercase tracking-wide text-ink/60">
               Delivered cash
             </p>
             <p className="mt-2 font-display text-3xl">
               {formatBdt(data.revenue.deliveredCashMinor)}
             </p>
-            <p className="mt-1 text-xs text-ink/45">
+            <p className="mt-1 text-xs text-ink/60">
               Delivered in range; later returns not counted
             </p>
           </div>
           <div className="rounded-xl border border-line bg-surface p-4">
-            <p className="text-xs uppercase tracking-wide text-ink/45">
+            <p className="text-xs uppercase tracking-wide text-ink/60">
               Average delivered order
             </p>
             <p className="mt-2 font-display text-3xl">
               {formatBdt(data.revenue.averageDeliveredOrderMinor)}
             </p>
-            <p className="mt-1 text-xs text-ink/45">Delivered cash ÷ delivered orders</p>
+            <p className="mt-1 text-xs text-ink/60">Delivered cash ÷ delivered orders</p>
           </div>
         </div>
       ) : null}
@@ -161,7 +161,7 @@ export default async function AdminReportsPage({
         <h2 id="daily-heading" className="font-display text-2xl">
           Orders per day
         </h2>
-        <div className="mt-2 flex flex-wrap gap-4 text-xs text-ink/55">
+        <div className="mt-2 flex flex-wrap gap-4 text-xs text-ink/60">
           <span><span className="mr-1 inline-block h-2 w-2 bg-accent" />Created</span>
           <span><span className="mr-1 inline-block h-2 w-2 bg-success" />Confirmed</span>
           <span><span className="mr-1 inline-block h-2 w-2 bg-ink" />Delivered</span>
@@ -190,7 +190,7 @@ export default async function AdminReportsPage({
               </div>
             ))}
           </div>
-          <div className="mt-2 flex justify-between text-xs text-ink/45">
+          <div className="mt-2 flex justify-between text-xs text-ink/60">
             <span>{data.daily[0]?.date}</span>
             <span>{data.daily[data.daily.length - 1]?.date}</span>
           </div>
@@ -202,7 +202,7 @@ export default async function AdminReportsPage({
           </summary>
           <div className="mt-3 max-h-80 overflow-y-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-ink/45">
+              <thead className="text-xs uppercase tracking-wide text-ink/60">
                 <tr>
                   <th className="py-2">Date</th>
                   <th className="py-2 text-right">Created</th>
@@ -231,12 +231,12 @@ export default async function AdminReportsPage({
             <h2 id="top-products-heading" className="font-display text-2xl">
               Top products
             </h2>
-            <p className="mt-1 text-xs text-ink/45">
+            <p className="mt-1 text-xs text-ink/60">
               Confirmed/ready/shipped/delivered/returned orders created in range.
             </p>
             <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
               <table className="w-full min-w-[420px] text-left text-sm">
-                <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+                <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
                   <tr>
                     <th className="px-4 py-3">Product</th>
                     <th className="px-4 py-3 text-right">Qty</th>
@@ -249,7 +249,7 @@ export default async function AdminReportsPage({
                       <tr key={product.sku} className="border-b border-line last:border-0">
                         <td className="px-4 py-3">
                           <p>{product.productName}</p>
-                          <p className="text-xs text-ink/45">{product.sku}</p>
+                          <p className="text-xs text-ink/60">{product.sku}</p>
                         </td>
                         <td className="px-4 py-3 text-right">{product.qty}</td>
                         <td className="px-4 py-3 text-right">
@@ -259,7 +259,7 @@ export default async function AdminReportsPage({
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={3} className="px-4 py-8 text-center text-ink/50">
+                      <td colSpan={3} className="px-4 py-8 text-center text-ink/60">
                         No qualifying order items.
                       </td>
                     </tr>
@@ -284,7 +284,7 @@ export default async function AdminReportsPage({
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-ink/50">No cancellations in range.</p>
+                <p className="text-sm text-ink/60">No cancellations in range.</p>
               )}
             </div>
           </section>
@@ -303,7 +303,7 @@ export default async function AdminReportsPage({
           </div>
           <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
             <table className="w-full min-w-[520px] text-left text-sm">
-              <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+              <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
                 <tr>
                   <th className="px-4 py-3">Variant</th>
                   <th className="px-4 py-3 text-right">Available</th>
@@ -316,21 +316,21 @@ export default async function AdminReportsPage({
                     <tr key={item.variantId} className="border-b border-line last:border-0">
                       <td className="px-4 py-3">
                         <p>{item.productName}</p>
-                        <p className="text-xs text-ink/45">
+                        <p className="text-xs text-ink/60">
                           {item.variantTitle} · {item.sku}
                         </p>
                       </td>
                       <td className="px-4 py-3 text-right text-danger">
                         {item.available}
                       </td>
-                      <td className="px-4 py-3 text-right text-ink/55">
+                      <td className="px-4 py-3 text-right text-ink/60">
                         {item.threshold}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={3} className="px-4 py-8 text-center text-ink/50">
+                    <td colSpan={3} className="px-4 py-8 text-center text-ink/60">
                       No low-stock variants.
                     </td>
                   </tr>

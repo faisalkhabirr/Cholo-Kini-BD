@@ -54,14 +54,14 @@ export default async function AdminOrderDetailPage({
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/admin/orders" className="text-sm text-ink/55 underline print:hidden">
+          <Link href="/admin/orders" className="text-sm text-ink/60 underline print:hidden">
             ← Orders
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="font-display text-4xl">{order.orderNumber}</h1>
             <OrderStatusBadge status={order.status} />
           </div>
-          <p className="mt-2 text-sm text-ink/55">
+          <p className="mt-2 text-sm text-ink/60">
             Placed {formatDhakaDateTime(order.createdAt)} · {order.itemCount} unit
             {order.itemCount === 1 ? "" : "s"} · {formatBdt(order.totalMinor)}
           </p>
@@ -108,7 +108,7 @@ export default async function AdminOrderDetailPage({
 
             {order.customerNote ? (
               <div className="mt-4 rounded-lg border border-line bg-paper p-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink/45">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink/60">
                   Customer note
                 </p>
                 <p className="mt-1 whitespace-pre-line text-sm text-ink/70">
@@ -118,7 +118,7 @@ export default async function AdminOrderDetailPage({
             ) : null}
             {order.adminNote ? (
               <div className="mt-3 rounded-lg border border-line bg-paper p-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink/45">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink/60">
                   Admin note
                 </p>
                 <p className="mt-1 whitespace-pre-line text-sm text-ink/70">
@@ -134,7 +134,7 @@ export default async function AdminOrderDetailPage({
             </h2>
             <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
               <table className="w-full min-w-[560px] text-left text-sm">
-                <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/50">
+                <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
                   <tr>
                     <th className="px-4 py-3">Product</th>
                     <th className="px-4 py-3">SKU</th>
@@ -148,7 +148,7 @@ export default async function AdminOrderDetailPage({
                     <tr key={item.id} className="border-b border-line last:border-0">
                       <td className="px-4 py-3">
                         <p className="font-medium">{item.productName}</p>
-                        <p className="text-xs text-ink/50">
+                        <p className="text-xs text-ink/60">
                           {item.variantTitle ?? "Default"}
                         </p>
                       </td>
@@ -187,7 +187,7 @@ export default async function AdminOrderDetailPage({
                 <span>Total</span>
                 <span>{formatBdt(order.totalMinor)}</span>
               </div>
-              <p className="mt-2 text-xs text-ink/45">
+              <p className="mt-2 text-xs text-ink/60">
                 {order.paymentMethod.toUpperCase()} · {order.paymentStatus}
               </p>
             </div>
@@ -211,11 +211,11 @@ export default async function AdminOrderDetailPage({
                           ? `${ORDER_STATUS_LABELS[event.fromStatus]} → ${ORDER_STATUS_LABELS[event.toStatus]}`
                           : `Order placed → ${ORDER_STATUS_LABELS[event.toStatus]}`}
                       </p>
-                      <p className="text-xs text-ink/45">
+                      <p className="text-xs text-ink/60">
                         {formatDhakaDateTime(event.createdAt)}
                       </p>
                     </div>
-                    <p className="mt-1 text-xs text-ink/55">
+                    <p className="mt-1 text-xs text-ink/60">
                       {event.actorName ?? "Customer / system"}
                     </p>
                     {event.note ? (
@@ -224,7 +224,7 @@ export default async function AdminOrderDetailPage({
                       </p>
                     ) : null}
                     {reason || courier || tracking || condition ? (
-                      <p className="mt-2 text-xs text-ink/50">
+                      <p className="mt-2 text-xs text-ink/60">
                         {reason ? `Reason: ${reason}. ` : ""}
                         {courier ? `Courier: ${courier}. ` : ""}
                         {tracking ? `Tracking: ${tracking}. ` : ""}
@@ -253,7 +253,7 @@ export default async function AdminOrderDetailPage({
                 {formatDhakaDateTime(order.shipBy!)}
               </p>
               {order.shipByExtendedAt ? (
-                <p className="mt-2 text-xs text-ink/50">
+                <p className="mt-2 text-xs text-ink/60">
                   Extended once on {formatDhakaDateTime(order.shipByExtendedAt)}.
                 </p>
               ) : canExtend ? (
@@ -272,7 +272,7 @@ export default async function AdminOrderDetailPage({
                 {order.notes.map((note) => (
                   <li key={note.id} className="text-sm">
                     <p className="whitespace-pre-line text-ink/75">{note.body}</p>
-                    <p className="mt-1 text-xs text-ink/45">
+                    <p className="mt-1 text-xs text-ink/60">
                       {note.isPinned ? "Pinned · " : ""}
                       {note.authorName ?? "Staff"} · {formatDhakaDateTime(note.createdAt)}
                     </p>
@@ -280,7 +280,7 @@ export default async function AdminOrderDetailPage({
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-xs text-ink/45">No internal notes yet.</p>
+              <p className="mt-4 text-xs text-ink/60">No internal notes yet.</p>
             )}
           </section>
 

@@ -29,20 +29,20 @@ export default async function DeliveryManifestPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/admin/delivery" className="text-sm text-ink/55 underline">
+        <Link href="/admin/delivery" className="text-sm text-ink/60 underline">
           ← Delivery
         </Link>
         <PrintButton />
       </div>
 
       <h1 className="mt-4 font-display text-3xl">Delivery manifest</h1>
-      <p className="mt-1 text-sm text-ink/55">
+      <p className="mt-1 text-sm text-ink/60">
         {orders.length} order{orders.length === 1 ? "" : "s"} ·{" "}
         {formatBdt(total)} COD · generated {formatDhakaDateTime(new Date())}
       </p>
 
       {orders.length === 0 ? (
-        <p className="mt-8 text-sm text-ink/50">No confirmed or ready orders.</p>
+        <p className="mt-8 text-sm text-ink/60">No confirmed or ready orders.</p>
       ) : (
         <div className="mt-6 space-y-6">
           {[...groups.entries()]
@@ -78,7 +78,7 @@ export default async function DeliveryManifestPage() {
                             {order.postcode ? ` ${order.postcode}` : ""}
                             {order.landmark ? ` · ${order.landmark}` : ""}
                             {order.customerNote ? (
-                              <span className="block text-ink/55">
+                              <span className="block text-ink/60">
                                 Note: {order.customerNote}
                               </span>
                             ) : null}

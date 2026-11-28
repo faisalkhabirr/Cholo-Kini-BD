@@ -93,7 +93,7 @@ export function StockAdjustmentForm({
 
   if (!canRestock && !canAdjust) {
     return (
-      <p className="mt-4 rounded-lg border border-line bg-paper p-3 text-xs text-ink/55">
+      <p className="mt-4 rounded-lg border border-line bg-paper p-3 text-xs text-ink/60">
         Your role can view stock but cannot adjust it.
       </p>
     );
@@ -149,7 +149,7 @@ export function StockAdjustmentForm({
         />
       </div>
 
-      <p className="text-xs text-ink/45">
+      <p className="text-xs text-ink/60">
         Adjustments are delta-only. Negative adjustments cannot make on-hand lower
         than reserved. Every change writes an append-only ledger row and an audit
         entry.

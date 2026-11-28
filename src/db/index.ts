@@ -7,6 +7,8 @@ const globalForDb = globalThis as unknown as {
   __cholokiniPool?: Pool;
 };
 
+const isNewPool = !globalForDb.__cholokiniPool;
+
 export const pool =
   globalForDb.__cholokiniPool ??
   new Pool({
@@ -16,9 +18,11 @@ export const pool =
     connectionTimeoutMillis: 5_000,
   });
 
-pool.on("error", (error) => {
-  console.error("Unexpected PostgreSQL pool error", error.message);
-});
+if (isNewPool) {
+  pool.on("error", (error) => {
+    console.error("Unexpected PostgreSQL pool error", error.message);
+  });
+}
 
 if (env.NODE_ENV !== "production") {
   globalForDb.__cholokiniPool = pool;

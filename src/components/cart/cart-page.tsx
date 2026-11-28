@@ -30,7 +30,7 @@ export function CartPageView() {
     return (
       <div className="mt-10 rounded-2xl border border-line bg-surface px-6 py-14 text-center">
         <p className="font-display text-3xl">Your cart is empty</p>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-ink/55">
+        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-ink/60">
           Add a charger, cable, or everyday accessory and we will confirm your order
           by phone before dispatch.
         </p>
@@ -63,7 +63,7 @@ export function CartPageView() {
                 />
               ) : (
                 <div className="flex h-full items-center justify-center">
-                  <span className="font-display text-3xl text-ink/20">
+                  <span className="font-display text-3xl text-ink/60">
                     {item.name.slice(0, 2).toUpperCase()}
                   </span>
                 </div>
@@ -79,8 +79,8 @@ export function CartPageView() {
                   >
                     {item.name}
                   </Link>
-                  <p className="mt-1 text-xs text-ink/50">{item.variantTitle}</p>
-                  <p className="mt-1 text-xs text-ink/45">
+                  <p className="mt-1 text-xs text-ink/60">{item.variantTitle}</p>
+                  <p className="mt-1 text-xs text-ink/60">
                     {formatBdt(item.priceMinor)} each
                   </p>
                 </div>
@@ -116,7 +116,7 @@ export function CartPageView() {
                 <button
                   type="button"
                   onClick={() => removeItem(item.variantId)}
-                  className="min-h-11 text-xs text-ink/50 underline hover:text-danger"
+                  className="min-h-11 text-xs text-ink/60 underline hover:text-danger"
                 >
                   Remove
                 </button>
@@ -132,7 +132,7 @@ export function CartPageView() {
           <span>Subtotal</span>
           <span className="text-base font-medium">{formatBdt(subtotal)}</span>
         </div>
-        <p className="mt-1 text-xs text-ink/45">
+        <p className="mt-1 text-xs text-ink/60">
           Delivery is calculated at checkout based on your district.
         </p>
 
@@ -151,7 +151,7 @@ export function CartPageView() {
         <button
           type="button"
           onClick={clear}
-          className="mt-2 flex min-h-11 w-full items-center justify-center text-xs text-ink/40 underline hover:text-danger"
+          className="mt-2 flex min-h-11 w-full items-center justify-center text-xs text-ink/60 underline hover:text-danger"
         >
           Clear cart
         </button>

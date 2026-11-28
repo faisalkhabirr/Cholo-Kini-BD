@@ -180,7 +180,7 @@ export function ProductCreateForm({ categories }: { categories: Category[] }) {
 
       <div className="rounded-xl border border-line bg-surface p-5">
         <h2 className="text-lg font-medium">First variant</h2>
-        <p className="mt-1 text-xs text-ink/50">
+        <p className="mt-1 text-xs text-ink/60">
           Every product needs at least one variant. Add more on the edit screen.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

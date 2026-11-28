@@ -23,7 +23,7 @@ const STYLES: Record<OrderStatus, string> = {
   cancelled: "border-danger/30 bg-danger/5 text-danger",
   failed: "border-danger/30 bg-danger/5 text-danger",
   returned: "border-line bg-sand text-ink/60",
-  expired: "border-line bg-sand text-ink/50",
+  expired: "border-line bg-sand text-ink/60",
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
