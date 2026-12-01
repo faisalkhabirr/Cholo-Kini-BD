@@ -9,8 +9,21 @@
   --color-accent: #b4532a;
   --color-success: #1f6f5c;
   --color-danger: #b42318;
+  --color-brand: #ffc901;
+  --color-page: #ffffff;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+}
+
+/* Storefront-only brand theme derived from the logo background. */
+.storefront-brand {
+  --color-paper: var(--color-brand);
+  --color-surface: #fffdf5;
+  --color-sand: #ffe27a;
+  --color-line: #c99b00;
+  --color-accent: #02592a;
+  --color-success: #0d5c45;
+  --color-danger: #8f1d14;
 }
 
 :root {
@@ -28,6 +41,12 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Storefront pages sit on white; the brand yellow stays on the navbar,
+   buttons, badges and cart surfaces. */
+body:has(.storefront-brand) {
+  background-color: var(--color-page);
 }
 
 ::selection {

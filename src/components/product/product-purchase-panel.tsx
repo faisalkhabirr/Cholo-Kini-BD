@@ -3,8 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCartStore } from "@/components/cart/cart-store";
+import {
+  PhoneIcon,
+  ShopIcon,
+  WhatsappIcon,
+} from "@/components/storefront/header-icons";
 import { trackClientEvent } from "@/lib/analytics-client";
+import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "@/lib/contact";
 import { formatBdt } from "@/lib/money";
+import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import type { PublicProductDetail } from "@/modules/catalog/public";
 
 export function ProductPurchasePanel({ product }: { product: PublicProductDetail }) {
@@ -15,6 +22,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
     [product.variants],
   );
   const [selectedId, setSelectedId] = useState(initial.id);
+  const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const addedTimer = useRef<number | null>(null);
   const [availability, setAvailability] = useState<Record<string, boolean>>(() =>
@@ -82,25 +90,38 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
   const selected =
     product.variants.find((variant) => variant.id === selectedId) ?? initial;
   const selectedInStock = availability[selected.id] ?? selected.inStock;
-  const hasDiscount =
-    selected.compareAtPriceMinor !== null &&
-    selected.compareAtPriceMinor > selected.priceMinor;
+  const compareAt = selected.compareAtPriceMinor;
+  const hasDiscount = compareAt !== null && compareAt > selected.priceMinor;
+  const savePercent =
+    hasDiscount && compareAt
+      ? Math.round((1 - selected.priceMinor / compareAt) * 100)
+      : 0;
+  const hasWhatsApp = SUPPORT_WHATSAPP.trim().length > 0;
+  const hasPhone = SUPPORT_PHONE.trim().length > 0;
 
-  function addSelectedToCart() {
+  function selectVariant(variantId: string) {
+    setSelectedId(variantId);
+    setQty(1);
+  }
+
+  function addSelectedToCart(quantity = qty) {
     const image =
       product.images.find((item) => item.variantId === selected.id) ?? product.images[0];
-    addItem({
-      variantId: selected.id,
-      productId: product.id,
-      productSlug: product.slug,
-      name: product.name,
-      variantTitle: selected.title,
-      priceMinor: selected.priceMinor,
-      imageUrl: image?.thumbUrl ?? null,
-    });
+    addItem(
+      {
+        variantId: selected.id,
+        productId: product.id,
+        productSlug: product.slug,
+        name: product.name,
+        variantTitle: selected.title,
+        priceMinor: selected.priceMinor,
+        imageUrl: image?.thumbUrl ?? null,
+      },
+      quantity,
+    );
     trackClientEvent("add_to_cart", "AddToCart", {
       currency: "BDT",
-      value: selected.priceMinor / 100,
+      value: (selected.priceMinor * quantity) / 100,
       content_ids: [selected.sku],
       content_type: "product",
       items: [
@@ -109,7 +130,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
           item_name: product.name,
           item_variant: selected.title,
           price: selected.priceMinor / 100,
-          quantity: 1,
+          quantity,
         },
       ],
     });
@@ -125,36 +146,33 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
 
   return (
     <div>
-      {product.brand ? (
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink/60">
-          {product.brand}
-        </p>
-      ) : null}
-      <h1 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">
+      <h1 className="font-display text-3xl leading-tight sm:text-4xl">
         {product.name}
       </h1>
 
-      <div className="mt-4 flex items-baseline gap-3">
-        <p className="text-2xl font-medium">{formatBdt(selected.priceMinor)}</p>
-        {hasDiscount ? (
-          <p className="text-sm text-ink/60 line-through">
-            {formatBdt(selected.compareAtPriceMinor!)}
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <p className="text-3xl font-semibold tracking-tight text-accent">
+          {formatBdt(selected.priceMinor)}
+        </p>
+        {hasDiscount && compareAt ? (
+          <p className="text-base text-ink/60 line-through">
+            {formatBdt(compareAt)}
           </p>
         ) : null}
+        {hasDiscount && savePercent > 0 ? (
+          <span className="rounded-md bg-success px-2 py-0.5 text-xs font-semibold text-white">
+            Save {savePercent}%
+          </span>
+        ) : null}
       </div>
-      <p className={`mt-2 text-sm ${selectedInStock ? "text-success" : "text-danger"}`}>
-        {selectedInStock ? "In Stock" : "Out of Stock"}
-      </p>
 
-      {product.shortDescription ? (
-        <p className="mt-6 text-base leading-7 text-ink/65">
-          {product.shortDescription}
-        </p>
+      {!selectedInStock ? (
+        <p className="mt-2 text-sm font-medium text-danger">Out of stock</p>
       ) : null}
 
       {product.variants.length > 1 ? (
-        <div className="mt-8">
-          <p className="text-sm font-medium">Choose an option</p>
+        <div className="mt-5">
+          <p className="text-sm font-medium">Option</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {product.variants.map((variant) => {
               const inStock = availability[variant.id] ?? variant.inStock;
@@ -163,13 +181,13 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
                   key={variant.id}
                   type="button"
                   aria-pressed={variant.id === selected.id}
-                  onClick={() => setSelectedId(variant.id)}
+                  onClick={() => selectVariant(variant.id)}
                   className={`min-h-11 rounded-full border px-4 py-2 text-sm transition-colors ${
                     variant.id === selected.id
-                      ? "border-ink bg-ink text-paper"
+                      ? "border-accent bg-accent text-surface"
                       : inStock
-                        ? "border-line bg-surface text-ink/70"
-                        : "border-line/60 bg-sand/40 text-ink/60 line-through"
+                        ? "border-ink/15 bg-surface text-ink/70"
+                        : "border-line/60 bg-sand/40 text-ink/40 line-through"
                   }`}
                 >
                   {variant.title}
@@ -180,24 +198,113 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
         </div>
       ) : null}
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <span className="text-sm font-medium">Quantity:</span>
+        <div className="inline-flex items-center overflow-hidden rounded-lg border border-ink/15 bg-surface">
+          <button
+            type="button"
+            aria-label="Decrease quantity"
+            onClick={() => setQty((value) => Math.max(1, value - 1))}
+            disabled={qty <= 1}
+            className="flex h-11 w-11 items-center justify-center text-base transition-colors hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            −
+          </button>
+          <span className="w-8 text-center text-sm" aria-live="polite">
+            {qty}
+          </span>
+          <button
+            type="button"
+            aria-label="Increase quantity"
+            onClick={() => setQty((value) => Math.min(MAX_QTY_PER_ITEM, value + 1))}
+            disabled={qty >= MAX_QTY_PER_ITEM}
+            className="flex h-11 w-11 items-center justify-center text-base transition-colors hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <button
           type="button"
-          onClick={addSelectedToCart}
+          data-testid="add-to-cart"
+          onClick={() => addSelectedToCart()}
           disabled={!selectedInStock}
-          className="h-12 flex-1 rounded-full bg-ink text-sm font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-12 items-center justify-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold uppercase tracking-wide lg:text-xs text-ink transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
+          <ShopIcon className="h-4 w-4" />
           {selectedInStock ? "Add to Cart" : "Out of Stock"}
         </button>
         <button
           type="button"
           onClick={buyNow}
           disabled={!selectedInStock}
-          className="h-12 flex-1 rounded-full border border-line bg-surface text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-12 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold uppercase tracking-wide lg:text-xs text-surface transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           Buy Now
         </button>
+
+        {hasWhatsApp ? (
+          <a
+            href={`https://wa.me/${SUPPORT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(`Hi, I would like to order ${product.name}.`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-success px-4 text-sm font-semibold uppercase tracking-wide lg:px-2 lg:text-[11px] lg:tracking-normal text-surface transition-colors hover:bg-success/90"
+          >
+            <WhatsappIcon className="h-4 w-4" />
+            Order on WhatsApp
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title="Add a business WhatsApp number to enable this action."
+            className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-success px-4 text-sm font-semibold uppercase tracking-wide lg:px-2 lg:text-[11px] lg:tracking-normal text-surface disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <WhatsappIcon className="h-4 w-4" />
+            Order on WhatsApp
+          </button>
+        )}
+
+        {hasPhone ? (
+          <a
+            href={`tel:${SUPPORT_PHONE}`}
+            className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold uppercase tracking-wide lg:px-2 lg:text-[11px] lg:tracking-normal text-paper transition-colors hover:bg-ink/90"
+          >
+            <PhoneIcon className="h-4 w-4" />
+            Call For Order
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title="Add a business phone number to enable this action."
+            className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-ink px-4 text-sm font-semibold uppercase tracking-wide lg:px-2 lg:text-[11px] lg:tracking-normal text-paper disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            <PhoneIcon className="h-4 w-4" />
+            Call For Order
+          </button>
+        )}
+
+        {!hasWhatsApp || !hasPhone ? (
+          <p className="text-[11px] leading-4 text-ink/60 sm:col-span-2">
+            {!hasWhatsApp && !hasPhone
+              ? "WhatsApp and phone ordering are coming soon."
+              : !hasWhatsApp
+                ? "WhatsApp ordering is coming soon."
+                : "Phone ordering is coming soon."}
+          </p>
+        ) : null}
       </div>
+
+      {product.brand ? (
+        <div className="mt-4 inline-flex items-center gap-2 rounded-md border border-ink/10 bg-page px-3 py-2 text-xs text-ink/60">
+          <span>Brand:</span>
+          <span className="text-sm font-semibold text-ink">{product.brand}</span>
+        </div>
+      ) : null}
+
       <p className="mt-3 text-xs text-ink/60" aria-live="polite">
         {added
           ? "Added to your cart."

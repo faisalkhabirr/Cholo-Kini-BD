@@ -6,7 +6,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "All products",
-  description: "Browse imported accessories with Cash on Delivery across Bangladesh.",
+  description: "Browse everyday essentials for baby, grooming, kitchen and home with Cash on Delivery across Bangladesh.",
   alternates: { canonical: "/shop" },
 };
 
@@ -20,7 +20,7 @@ export default async function ShopPage({
   return (
     <ProductListing
       title="All products"
-      description="Everyday accessories, imported and delivered across Bangladesh."
+      description="Everyday essentials for baby, grooming, kitchen and home, delivered across Bangladesh."
       basePath="/shop"
       searchParams={params}
       showCategoryFilter

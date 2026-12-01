@@ -17,7 +17,7 @@ test("360px storefront, PDP, cart, and checkout do not overflow", async ({ page 
 
   await page.goto(`/product/${E2E.productSlug}`);
   await expectNoHorizontalOverflow(page, "PDP");
-  await page.getByRole("button", { name: "Add to Cart" }).click();
+  await page.getByTestId("add-to-cart").click();
   await page.getByRole("button", { name: /^Cart/ }).click();
 
   const drawer = page.getByRole("dialog", { name: "Your cart" });

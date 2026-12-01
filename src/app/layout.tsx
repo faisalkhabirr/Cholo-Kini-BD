@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: "%s | Cholo Kini",
   },
   description:
-    "Imported accessories, delivered across Bangladesh with Cash on Delivery.",
+    "Everyday essentials for baby, grooming, kitchen and home — delivered across Bangladesh with Cash on Delivery.",
   openGraph: {
     type: "website",
     siteName: "Cholo Kini",

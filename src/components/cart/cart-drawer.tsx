@@ -60,9 +60,9 @@ export function CartDrawer() {
         aria-modal="true"
         aria-labelledby="cart-drawer-title"
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-paper shadow-2xl"
+        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-page shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <div className="flex items-center justify-between border-b border-line bg-brand px-5 py-4">
           <h2 id="cart-drawer-title" className="font-display text-2xl">
             Your cart
           </h2>

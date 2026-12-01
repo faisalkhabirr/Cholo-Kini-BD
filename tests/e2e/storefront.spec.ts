@@ -36,7 +36,7 @@ test("consent gate blocks analytics scripts", async ({ page }) => {
 test("cart persists and the drawer closes with Escape", async ({ page }) => {
   await acceptNecessaryConsent(page.context());
   await page.goto(`/product/${E2E.productSlug}`);
-  await page.getByRole("button", { name: "Add to Cart" }).click();
+  await page.getByTestId("add-to-cart").click();
   await expect(page.getByText("Added to your cart.")).toBeVisible();
 
   await page.reload();
@@ -62,7 +62,7 @@ test("COD purchase flows through confirmation, shipping, and delivery", async ({
   await acceptNecessaryConsent(customerContext);
 
   await customer.goto(`/product/${E2E.productSlug}`);
-  await customer.getByRole("button", { name: "Add to Cart" }).click();
+  await customer.getByTestId("add-to-cart").click();
   await customer.getByRole("button", { name: /^Cart/ }).click();
   await customer.getByRole("link", { name: "Checkout" }).click();
   await expect(customer).toHaveURL(/\/checkout$/);

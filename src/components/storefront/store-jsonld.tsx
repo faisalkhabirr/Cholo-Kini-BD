@@ -13,7 +13,7 @@ export function StoreJsonLd({ nonce }: { nonce?: string }) {
       name: "Cholo Kini BD",
       url: base,
       description:
-        "Imported everyday accessories delivered across Bangladesh with Cash on Delivery.",
+        "Everyday essentials for baby, grooming, kitchen and home, delivered across Bangladesh with Cash on Delivery.",
     },
     {
       "@context": "https://schema.org",
@@ -32,6 +32,7 @@ export function StoreJsonLd({ nonce }: { nonce?: string }) {
     <script
       type="application/ld+json"
       nonce={nonce}
+      suppressHydrationWarning
       dangerouslySetInnerHTML={{ __html: safeJson(data) }}
     />
   );

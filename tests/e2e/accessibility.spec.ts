@@ -33,7 +33,7 @@ test("home and PDP have no serious axe violations", async ({ page }) => {
 test("cart and checkout have no serious axe violations", async ({ page }) => {
   await acceptNecessaryConsent(page.context());
   await page.goto(`/product/${E2E.productSlug}`);
-  await page.getByRole("button", { name: "Add to Cart" }).click();
+  await page.getByTestId("add-to-cart").click();
   await page.goto("/cart");
   await expectNoSeriousAxe(page, "cart");
 

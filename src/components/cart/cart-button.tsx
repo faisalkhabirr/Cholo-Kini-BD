@@ -1,6 +1,7 @@
 "use client";
 
 import { cartCount, useCartStore } from "./cart-store";
+import { CartIcon } from "@/components/storefront/header-icons";
 
 export function CartButton() {
   const items = useCartStore((state) => state.items);
@@ -11,14 +12,24 @@ export function CartButton() {
     <button
       type="button"
       onClick={openCart}
-      className="relative flex h-11 items-center gap-2 rounded-full border border-line px-4 text-sm"
+      aria-haspopup="dialog"
+      className="flex h-10 w-8 flex-col items-center justify-center gap-1 text-ink/75 transition-colors hover:text-ink sm:h-auto sm:w-auto"
     >
-      Cart
-      {count > 0 ? (
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] text-paper">
+      <span aria-hidden="true" className="relative">
+        <CartIcon className="h-[22px] w-[22px]" />
+        <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-semibold leading-none text-paper">
           {count}
         </span>
-      ) : null}
+      </span>
+      <span
+        aria-hidden="true"
+        className="hidden text-[10px] font-medium leading-none sm:block"
+      >
+        Cart
+      </span>
+      <span className="sr-only">
+        Cart, {count} {count === 1 ? "item" : "items"}
+      </span>
     </button>
   );
 }

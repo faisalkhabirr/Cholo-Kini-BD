@@ -149,7 +149,11 @@ export function ConsentBanner() {
   );
 }
 
-export function ConsentSettingsButton() {
+export function ConsentSettingsButton({
+  className = "min-h-11 text-left text-sm text-ink/60 hover:text-ink",
+}: {
+  className?: string;
+} = {}) {
   return (
     <button
       type="button"
@@ -158,7 +162,7 @@ export function ConsentSettingsButton() {
           window.dispatchEvent(new CustomEvent(CONSENT_OPEN_EVENT));
         }
       }}
-      className="min-h-11 text-left text-sm text-ink/60 hover:text-ink"
+      className={className}
     >
       Privacy choices
     </button>

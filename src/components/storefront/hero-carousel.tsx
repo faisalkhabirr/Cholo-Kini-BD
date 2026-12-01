@@ -154,7 +154,7 @@ function StaticHero() {
           Cholo Kini BD
         </p>
         <h1 className="mt-5 max-w-2xl font-display text-4xl leading-[1.05] sm:text-6xl">
-          Imported accessories, delivered across Bangladesh.
+          Everyday essentials, delivered across Bangladesh.
         </h1>
         <p className="mt-5 max-w-xl text-base leading-7 text-ink/65 sm:text-lg">
           Cash on Delivery. Phone-confirmed orders. Carefully chosen everyday gear.
