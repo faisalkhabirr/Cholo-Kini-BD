@@ -37,7 +37,7 @@ Assumptions: 1–3% conversion, 5–10 page views/visitor, images from R2/CDN, H
 | Search | no cache or 30s |
 | Admin/checkout/order | `no-store` |
 | Geo data | 1 day |
-| Sitemap | 1 hour |
+| Sitemap | Per request (dynamic; cache at the edge if traffic justifies it) |
 | Emergency viral lever | Cloudflare 30s anonymous HTML cache, then purge/revalidate |
 
 Invalidation: `revalidateTag("catalog")` + `revalidateTag("product:{id}")` on every catalogue/inventory mutation. HTML not edge-cached avoids stale price/stock. If multi-node, use shared cache or short TTL; document in ADR.
@@ -150,7 +150,7 @@ Main:
 3. Deploy staging automatically.
 4. Production manual on tag.
 5. Backup DB.
-6. `drizzle-kit migrate` as a separate step.
+6. Apply migrations as a separate one-shot service. CI/local use `drizzle-kit migrate`; the deploy image uses Drizzle's programmatic migrator against the same SQL journal.
 7. Health/smoke.
 8. Notify.
 

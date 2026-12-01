@@ -83,10 +83,9 @@ cholo-kini/
 │  ├─ seed-geo.ts
 │  ├─ db-ping.ts
 │  └─ smoke.sh
-├─ docker/
-│  ├─ Dockerfile
-│  ├─ docker-compose.yml
-│  └─ Caddyfile
+├─ Dockerfile
+├─ docker-compose.yml
+├─ docker-compose.coolify.yml
 ├─ drizzle/
 ├─ .github/workflows/ci.yml
 ├─ package.json

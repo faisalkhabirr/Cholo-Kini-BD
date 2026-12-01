@@ -1,0 +1,111 @@
+# Coolify deployment stack for staging (and later production).
+#
+# Local development still uses docker-compose.yml, which starts PostgreSQL on
+# 127.0.0.1:5432. This file deliberately does not define a database: Coolify
+# provides the internal PostgreSQL 16 service.
+#
+# Coolify setup:
+#   Build strategy:  Docker Compose
+#   Base Directory:  /
+#   Compose file:    /docker-compose.coolify.yml
+#   Advanced:        Connect to predefined network (so DATABASE_URL resolves)
+#   Domain:          https://staging.cholokinibd.shop -> service "web", port 3000
+#   Indexing:        Noindex
+#
+# Environment variables referenced below are created in Coolify. Keep secrets
+# runtime-only; only the public APP_URL and NEXT_PUBLIC_* values need to be
+# available at build.
+
+x-app-environment: &app-environment
+  APP_URL: ${APP_URL:?}
+  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
+  SITE_NOINDEX: ${SITE_NOINDEX:-false}
+  AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY:?}
+  TOTP_ISSUER: "${TOTP_ISSUER:-Cholo Kini}"
+
+  DATABASE_URL: ${DATABASE_URL:?}
+
+  R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+  R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+  R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+  R2_BUCKET: ${R2_BUCKET:-}
+  R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-}
+
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+
+  EMAIL_FROM: ${EMAIL_FROM:-}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  BREVO_API_KEY: ${BREVO_API_KEY:-}
+  RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+  NEXT_PUBLIC_META_PIXEL_ID: ${NEXT_PUBLIC_META_PIXEL_ID:-}
+  GA4_MEASUREMENT_ID: ${GA4_MEASUREMENT_ID:-}
+  GA4_API_SECRET: ${GA4_API_SECRET:-}
+  META_PIXEL_ID: ${META_PIXEL_ID:-}
+  META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
+  META_TEST_EVENT_CODE: ${META_TEST_EVENT_CODE:-}
+
+services:
+  # Runs once per deployment, before web and worker. A failed migration stops
+  # the deployment instead of starting the new app against an old schema.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+    restart: "no"
+    # Coolify excludes this one-shot service from the aggregate health check.
+    # Plain `docker compose config` rejects this Coolify extension.
+    exclude_from_hc: true
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+      args:
+        APP_URL: ${APP_URL:?}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: ${NEXT_PUBLIC_GA_MEASUREMENT_ID:-}
+        NEXT_PUBLIC_META_PIXEL_ID: ${NEXT_PUBLIC_META_PIXEL_ID:-}
+    environment:
+      <<: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "3000"
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 2g
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - "-e"
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    environment:
+      <<: *app-environment
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 512m

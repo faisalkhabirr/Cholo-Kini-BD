@@ -13,6 +13,9 @@ WP0 creates the minimum guardrails so the first code is not built on assumptions
 
 The detailed documents below are created. Each work package updates the relevant document when behavior changes; do not let docs drift from code.
 
+WP18's container build and Coolify staging stack are implemented locally. The
+Coolify rollout is pending; follow `16-production-guide.md`.
+
 | File | Contents | Relevant phase |
 |---|---|---|
 | `01-overview.md` | Executive summary, decisions, assumptions, feature split | WP0–WP1 |
@@ -31,7 +34,7 @@ The detailed documents below are created. Each work package updates the relevant
 | `14-qa-launch-risks.md` | Test plan, UAT, launch checklist, risk register | WP17–WP21 |
 | `perf/wp17-local.md` | WP17 local suites, Lighthouse, k6 results, and limitations | WP17 |
 | `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1+ |
-| `16-production-guide.md` | Live production setup, account/server/domain/Coolify runbook | Phase 2 |
+| `16-production-guide.md` | **Started.** Staging/Coolify build, deploy, migration, noindex, smoke, rollback runbook | WP18–WP21 |
 | `17-purchase-timeline.md` | Purchase checklist with status and exact costs | Phase 2 |
 | `decisions/ADR-0001-wp7-cart-and-checkout-ui.md` | Cart store and checkout form dependencies | WP7 |
 | `decisions/ADR-0002-wp8-transactional-checkout.md` | Atomic reservation, idempotency, access keys, rate limits | WP8 |
@@ -42,6 +45,7 @@ The detailed documents below are created. Each work package updates the relevant
 | `decisions/ADR-0007-wp14-analytics.md` | Consent, GA4/Meta, hashed purchase events, attribution | WP14 |
 | `decisions/ADR-0008-wp15-security-hardening.md` | Nonce CSP, dynamic tradeoff, CSRF, rate limits, PostCSS override | WP15 |
 | `decisions/ADR-0009-wp16-performance-accessibility.md` | Data caching, lazy lightbox, focus/reduced-motion fixes | WP16 |
+| `decisions/ADR-0010-wp18-staging-container-deploy.md` | Multi-stage Docker build, Compose stack, migration gate, noindex, env split | WP18 |
 
 ## Working rule
 

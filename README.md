@@ -2,7 +2,9 @@
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
-**Status:** WP16 performance and accessibility pass complete locally. E2E/load, staging, and launch work are not built yet.
+**Status:** WP17 local test/load work is complete. The WP18 container build and
+Coolify staging stack are implemented locally; the Coolify rollout and staging
+verification are next.
 
 ## Stack
 
@@ -35,6 +37,17 @@ Open:
 - Health: http://localhost:3000/api/health
 
 The health endpoint returns `200` with `{ "status": "ok", "db": "ok" }` only when PostgreSQL responds. It never exposes credentials or database details.
+
+## Staging deployment
+
+The deployment stack is `docker-compose.coolify.yml`: `web`, `worker`, and a
+one-shot `migrate` service. It deliberately does not start PostgreSQL; Coolify
+provides the internal database. `web` and `worker` start only after migrations
+succeed.
+
+Local development continues to use `docker-compose.yml`. The full Coolify,
+environment, migration, noindex, smoke-test, and rollback runbook is in
+`docs/16-production-guide.md`.
 
 ## Commands
 

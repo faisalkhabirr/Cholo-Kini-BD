@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const emptyToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const optionalUrl = z.preprocess(emptyToUndefined, z.string().url().optional());
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   DATABASE_URL: z
@@ -10,7 +15,7 @@ export const envSchema = z.object({
       "DATABASE_URL must be a PostgreSQL connection string",
     ),
   APP_URL: z.string().url().default("http://localhost:3000"),
-  NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  NEXT_PUBLIC_APP_URL: optionalUrl,
   AUTH_ENCRYPTION_KEY: z
     .string()
     .min(1, "AUTH_ENCRYPTION_KEY is required")
@@ -19,11 +24,12 @@ export const envSchema = z.object({
       "AUTH_ENCRYPTION_KEY must be a base64-encoded 32-byte key",
     ),
   TOTP_ISSUER: z.string().min(1).default("Cholo Kini"),
+  SITE_NOINDEX: z.string().optional(),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET: z.string().optional(),
-  R2_PUBLIC_BASE_URL: z.string().url().optional(),
+  R2_PUBLIC_BASE_URL: optionalUrl,
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().optional(),
   TURNSTILE_SECRET_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),

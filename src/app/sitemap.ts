@@ -1,12 +1,13 @@
 import type { MetadataRoute } from "next";
+import { env } from "@/lib/env";
 import { listSitemapEntries } from "@/modules/catalog/public";
 
-export const revalidate = 3600;
-
-const base = (process.env.APP_URL ?? "https://cholokinibd.shop").replace(/\/+$/, "");
+// Generated per request so the Docker build never needs a reachable database.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { products, categories } = await listSitemapEntries();
+  const base = env.APP_URL.replace(/\/+$/, "");
 
   return [
     {

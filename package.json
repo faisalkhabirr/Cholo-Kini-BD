@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:deploy": "tsx scripts/migrate.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed.ts",
     "db:seed:demo": "SEED_DEMO=1 tsx src/db/seed.ts",
@@ -35,6 +36,7 @@
     "@hookform/resolvers": "^7.0.9",
     "@node-rs/argon2": "^2.2.2",
     "blurhash": "^2.0.5",
+    "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "embla-carousel-autoplay": "^8.6.0",
     "embla-carousel-react": "^8.6.0",
@@ -47,6 +49,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "^7.92.0",
     "sharp": "^0.35.5",
+    "tsx": "^4.23.15",
     "yet-another-react-lightbox": "^3.33.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
@@ -62,14 +65,12 @@
     "@types/react": "^19.3.1",
     "@types/react-dom": "^19.3.0",
     "bangladesh-geo-data": "^4.0.9",
-    "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "15.5.29",
     "postcss": "^8.5.0",
     "prettier": "^3.10.1",
     "tailwindcss": "^4.3.5",
-    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"
   }
