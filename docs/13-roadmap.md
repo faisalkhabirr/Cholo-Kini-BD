@@ -1,6 +1,6 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0–WP17 complete locally. WP18 staging is live at `https://staging.cholokinibd.shop`, built by Coolify and deployed by CI after the gate passes; acceptance record: `docs/perf/wp18-staging.md`. Open in WP18: admin browser checks.
+**Status:** WP0–WP17 complete locally. WP18 staging is live at `https://staging.cholokinibd.shop`, built by Coolify and deployed by CI after the gate passes; acceptance record: `docs/perf/wp18-staging.md`. Open in WP18: admin browser checks. WP19 scripts and runbooks are committed; install needs VPS access. WP20 UAT pack is ready to run.
 **Working brand:** Cholo Kini BD.
 **Domain:** `cholokinibd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.
@@ -67,6 +67,8 @@
 **WP18 staging status (2026-12-05):** Live at `https://staging.cholokinibd.shop` on Coolify, deployed by the `deploy-staging` job after the CI gate passes. Verified there: noindex at all three layers, `/admin` redirect, server-computed checkout quote, R2 upload with AVIF/WebP variants, no public stock counts, PostgreSQL unreachable from the internet, anonymous admin endpoints 401. k6 50-VU smoke: 762/762 checks, 0 failures, p95 74–76 ms on pages. Lighthouse mobile after the LCP/a11y fixes: home 98 / shop 99 / PDP 95 performance, accessibility 100 on all three; PDP LCP 2.69 s lab (observed 0.37–0.39 s), still above the 2.5 s lab proxy — field p75 needs RUM in WP20. Rollback rehearsal passed through Coolify's image rollback: `a65e926` (preconnect gone, healthy) then `a9ef892` (restored), each in about two minutes without a rebuild. Open: admin browser checks, SSE, Resend delivery, worker restart, 2,000-VU spike. Details: `docs/perf/wp18-staging.md`.
 
 **WP19 status (2026-12-05):** `scripts/backup-db.sh`, `scripts/restore-db.sh`, the systemd units, and the runbooks are committed and were exercised end to end against the dev database (encrypted upload, size check, restore in 4 s with all counts). Not installed on the VPS yet: needs the `cholokini-backups` bucket, an age keypair, an rclone remote, a `cholokini_backup` database role, and host access. Sentry is **not** wired; `@sentry/nextjs` is a new dependency and needs an ADR. UptimeRobot checks are documented but not created. Details: `docs/ops/backups.md` and `docs/ops/monitoring.md`.
+
+**WP20 status (2026-12-05):** UAT pack written at `docs/uat/wp20-uat.md` — 20 orders across every live state, explicit stock deltas, role/mobile/report/email checks, and a sign-off block. Not started: the run itself needs the Owner account and staff. One functional gap found while writing it: there is no way for staff to correct a customer's name, phone, or address after the order is placed, although the UAT script in `docs/14-qa-launch-risks.md` assumes it. Today that means cancelling and re-placing the order.
 
 ## 4. Hard gates
 

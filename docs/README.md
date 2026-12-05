@@ -36,6 +36,7 @@ Coolify rollout is pending; follow `16-production-guide.md`.
 | `perf/wp18-staging.md` | WP18 staging acceptance: deploy pipeline, k6 smoke, Lighthouse, open items | WP18 |
 | `ops/backups.md` | Backup and restore runbook: R2 bucket, age, rclone, systemd timer, drill | WP19 |
 | `ops/monitoring.md` | UptimeRobot checks, alert runbook, and the pending Sentry decision | WP19 |
+| `uat/wp20-uat.md` | Staff UAT pack: 20-order matrix, stock assertions, role/mobile/report checks, sign-off | WP20 |
 | `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1+ |
 | `16-production-guide.md` | Staging/Coolify build, deploy, migration, noindex, smoke, rollback runbook | WP18–WP21 |
 | `17-purchase-timeline.md` | Purchase checklist with status and exact costs | Phase 2 |
