@@ -34,8 +34,10 @@ Coolify rollout is pending; follow `16-production-guide.md`.
 | `14-qa-launch-risks.md` | Test plan, UAT, launch checklist, risk register | WP17–WP21 |
 | `perf/wp17-local.md` | WP17 local suites, Lighthouse, k6 results, and limitations | WP17 |
 | `perf/wp18-staging.md` | WP18 staging acceptance: deploy pipeline, k6 smoke, Lighthouse, open items | WP18 |
+| `ops/backups.md` | Backup and restore runbook: R2 bucket, age, rclone, systemd timer, drill | WP19 |
+| `ops/monitoring.md` | UptimeRobot checks, alert runbook, and the pending Sentry decision | WP19 |
 | `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1+ |
-| `16-production-guide.md` | **Started.** Staging/Coolify build, deploy, migration, noindex, smoke, rollback runbook | WP18–WP21 |
+| `16-production-guide.md` | Staging/Coolify build, deploy, migration, noindex, smoke, rollback runbook | WP18–WP21 |
 | `17-purchase-timeline.md` | Purchase checklist with status and exact costs | Phase 2 |
 | `decisions/ADR-0001-wp7-cart-and-checkout-ui.md` | Cart store and checkout form dependencies | WP7 |
 | `decisions/ADR-0002-wp8-transactional-checkout.md` | Atomic reservation, idempotency, access keys, rate limits | WP8 |

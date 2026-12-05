@@ -1,0 +1,13 @@
+[Unit]
+Description=Nightly Cholo Kini PostgreSQL backup
+Documentation=file:/opt/cholokini/docs/ops/backups.md
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Dhaka
+RandomizedDelaySec=15min
+AccuracySec=1min
+Persistent=true
+Unit=cholokini-backup.service
+
+[Install]
+WantedBy=timers.target
