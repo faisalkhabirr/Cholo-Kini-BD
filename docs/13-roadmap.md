@@ -56,7 +56,7 @@
 | **WP16** | Performance/a11y — **done locally** | LCP/CLS/JS ≤170 KB, images, fonts, axe, keyboard, reduced motion | Perf report | Targets met; axe no critical | 3 |
 | **WP17** | Tests + load — **done locally** | Unit, integration, Playwright, k6, backup script test | Test suite | Critical coverage; 2k spike; no oversell | 5 |
 | **WP18** | Staging deploy — **live** | VPS, Ubuntu 24.04, SSH/UFW/swap, Coolify, Postgres internal, Cloudflare DNS/SSL, CI/CD | Staging | Deploy/rollback; staging noindex | 5 |
-| **WP19** | Backups + monitoring | Separate R2 bucket, `pg_dump` + age + rclone, systemd timer, restore drill, Sentry, UptimeRobot | Backup runbook | Restore <2 h; RPO 24 h; alerts | 3 |
+| **WP19** | Backups + monitoring — **scripts ready** | Separate R2 bucket, `pg_dump` + age + rclone, systemd timer, restore drill, Sentry, UptimeRobot | Backup runbook | Restore <2 h; RPO 24 h; alerts | 3 |
 | **WP20** | UAT + fixes | 20 orders across states, product/publish, restock, CSV, staff training | UAT sign-off | Staff operate without developer | 4 |
 | **WP21** | Production + soft launch | Production deploy, smoke, one real order, small FB audience, hypercare | Live site | Go/no-go checklist; 48 h hypercare | 4 |
 
@@ -65,6 +65,8 @@
 **WP17 local status (2026-11-26):** 111 unit and 73 integration tests pass; 9 Playwright flows pass (axe serious/critical = 0, 360 px overflow = 0, RBAC/CSRF matrix pass, COD purchase and cancel/return pass); 50 concurrent last-unit orders produce exactly one order. k6 500 VUs p95 20 ms and the 2,000-VU spike (10-minute hold) produced 0 5xx with checkout quote and recovery 200 on the 16-core local host using 8 workers. R2 smoke, staging/VPS capacity, and backup restore remain open. Details: `docs/perf/wp17-local.md`.
 
 **WP18 staging status (2026-12-05):** Live at `https://staging.cholokinibd.shop` on Coolify, deployed by the `deploy-staging` job after the CI gate passes. Verified there: noindex at all three layers, `/admin` redirect, server-computed checkout quote, R2 upload with AVIF/WebP variants, no public stock counts, PostgreSQL unreachable from the internet, anonymous admin endpoints 401. k6 50-VU smoke: 762/762 checks, 0 failures, p95 74–76 ms on pages. Lighthouse mobile after the LCP/a11y fixes: home 98 / shop 99 / PDP 95 performance, accessibility 100 on all three; PDP LCP 2.69 s lab (observed 0.37–0.39 s), still above the 2.5 s lab proxy — field p75 needs RUM in WP20. Open: admin browser checks, SSE, Resend delivery, worker restart, rollback rehearsal, 2,000-VU spike. Details: `docs/perf/wp18-staging.md`.
+
+**WP19 status (2026-12-05):** `scripts/backup-db.sh`, `scripts/restore-db.sh`, the systemd units, and the runbooks are committed and were exercised end to end against the dev database (encrypted upload, size check, restore in 4 s with all counts). Not installed on the VPS yet: needs the `cholokini-backups` bucket, an age keypair, an rclone remote, a `cholokini_backup` database role, and host access. Sentry is **not** wired; `@sentry/nextjs` is a new dependency and needs an ADR. UptimeRobot checks are documented but not created. Details: `docs/ops/backups.md` and `docs/ops/monitoring.md`.
 
 ## 4. Hard gates
 
