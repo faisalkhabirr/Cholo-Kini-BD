@@ -3,6 +3,8 @@ import { check, sleep } from "k6";
 import { Rate } from "k6/metrics";
 
 const base = __ENV.BASE_URL || "http://localhost:3200";
+// The catalogue differs per environment; point this at any published product.
+const pdpSlug = __ENV.PDP_SLUG || "baby-nail-trimmer";
 const serverErrors = new Rate("server_errors");
 const failures = new Rate("custom_failures");
 
@@ -68,7 +70,7 @@ export function spike() {
   sleep(10 + Math.random() * 10);
 
   record(
-    http.get(`${base}/product/anker-20w-usb-c-charger`, {
+    http.get(`${base}/product/${pdpSlug}`, {
       tags: { page: "pdp" },
       headers,
     }),
@@ -82,7 +84,7 @@ export function recovery() {
   const headers = clientHeaders();
   record(http.get(`${base}/`, { tags: { page: "recovery" }, headers }), "home");
   record(
-    http.get(`${base}/product/anker-20w-usb-c-charger`, {
+    http.get(`${base}/product/${pdpSlug}`, {
       tags: { page: "recovery" },
       headers,
     }),

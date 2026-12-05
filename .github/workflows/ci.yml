@@ -52,3 +52,62 @@ jobs:
       - run: pnpm db:seed
       - run: pnpm test
       - run: pnpm build
+
+  # Gate 2 requires staging to deploy through CI, not by hand. This job runs
+  # only after every check above passes on a push to main. Add the Coolify
+  # "Deploy Webhook" URL as the repository secret COOLIFY_STAGING_WEBHOOK.
+  deploy-staging:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Read current staging uptime
+        id: before
+        run: |
+          body=$(curl -fsS --max-time 10 https://staging.cholokinibd.shop/api/health || true)
+          uptime=$(echo "$body" | grep -o '"uptimeSeconds":[0-9]*' | cut -d: -f2 || true)
+          echo "uptime=${uptime}" >> "$GITHUB_OUTPUT"
+          echo "before: ${body:-unreachable}"
+
+      - name: Trigger Coolify deploy
+        id: deploy
+        env:
+          WEBHOOK: ${{ secrets.COOLIFY_STAGING_WEBHOOK }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "COOLIFY_STAGING_WEBHOOK is not set; skipping staging deploy."
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -fsS --max-time 30 "$WEBHOOK" > /dev/null
+          echo "Coolify deploy queued."
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
+
+      # The webhook returns before the new container ships, and Coolify keeps
+      # the old container serving. A health 200 alone could be the old process,
+      # so require uptimeSeconds to go backwards: proof that Node restarted.
+      - name: Wait for a fresh staging process
+        if: steps.deploy.outputs.deployed == 'true'
+        env:
+          BEFORE: ${{ steps.before.outputs.uptime }}
+        run: |
+          # Unknown or near-zero baseline means we cannot compare; require a
+          # process younger than two minutes instead.
+          case "$BEFORE" in
+            ''|*[!0-9]*) threshold=120 ;;
+            *) if [ "$BEFORE" -ge 60 ]; then threshold=$BEFORE; else threshold=120; fi ;;
+          esac
+          for attempt in $(seq 1 38); do
+            sleep 30
+            body=$(curl -fsS --max-time 10 https://staging.cholokinibd.shop/api/health || true)
+            after=$(echo "$body" | grep -o '"uptimeSeconds":[0-9]*' | cut -d: -f2 || true)
+            if echo "$body" | grep -q '"db":"ok"' && [ -n "$after" ] && [ "$after" -lt "$threshold" ]; then
+              echo "staging restarted and healthy: $body"
+              exit 0
+            fi
+            echo "attempt ${attempt}: ${body:-unreachable}"
+          done
+          echo "staging did not return as a fresh healthy process within ~19 minutes"
+          exit 1
