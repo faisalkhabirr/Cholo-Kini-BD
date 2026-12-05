@@ -100,6 +100,34 @@ A deployment performs:
 If `migrate` fails, `web` and `worker` are not started. Read the migration logs
 before retrying. Never use `drizzle-kit push` to recover.
 
+### Automatic staging deploys from CI
+
+`.github/workflows/ci.yml` deploys staging after `pnpm lint`, `typecheck`, the
+database seeds, unit tests, and `build` all pass on a push to `main`. Two
+repository secrets are required:
+
+| Secret | Where to get it |
+|---|---|
+| `COOLIFY_STAGING_WEBHOOK` | Coolify → application → **Webhooks** → *Deploy webhook URL* |
+| `COOLIFY_API_TOKEN` | Coolify → **Keys & Tokens** → **API Tokens** → new token with the **deploy** permission only |
+
+The webhook is `POST /api/v1/deploy` and authenticates with
+`Authorization: Bearer <token>`; the URL alone returns 401. Self-hosted Coolify
+must also have **API access** enabled under *Settings → Advanced*. If the token
+is restricted by **Allowed IPs**, leave it empty for GitHub-hosted runners,
+whose addresses are not fixed.
+
+When either secret is missing, the job logs a warning annotation and skips the
+deploy instead of failing the build. The run is green, so check the
+`deploy-staging` job before assuming a push reached staging. To deploy without
+a new commit, run the workflow from the Actions tab (**Run workflow**); the
+deploy job still waits for every `ci` step to pass.
+
+The job then waits for `/api/health` to report a *lower* `uptimeSeconds` than
+before the deploy. A 200 alone is not enough: Coolify keeps the old container
+serving while it builds, so uptime is the only proof that the new process
+started.
+
 ## 6. First-run data
 
 Open the **worker** container terminal in Coolify and run:
