@@ -179,3 +179,9 @@ Verified on the deployed process: `fetchPriority="high"` on the gallery image,
 - `pnpm test:e2e` used to exit non-zero after a green run because the fixture
   teardown deleted a category still referenced by a manually created product;
   fixed in `3fba3e1`.
+- The media pipeline generates AVIF variants (`800.avif` is 32.7 kB against
+  57.7 kB for `800.webp`) but `imageUrl()` only references `.webp` and
+  `ProductImage` is `unoptimized`, so no browser ever downloads AVIF.
+  A `<picture>` with an AVIF source and a WebP fallback is the next real LCP
+  lever; it is left for WP20 because on its own it does not close the 2.69 s
+  lab gap and it touches every image call site.
