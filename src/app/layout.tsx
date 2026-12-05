@@ -27,9 +27,18 @@ export function generateMetadata(): Metadata {
 }
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  // Product images are served from R2 on a different origin. A preconnect lets
+  // the LCP image skip DNS + TCP + TLS; React 19 hoists this into <head>.
+  const imageOrigin = env.R2_PUBLIC_BASE_URL
+    ? new URL(env.R2_PUBLIC_BASE_URL).origin
+    : null;
+
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {imageOrigin ? <link rel="preconnect" href={imageOrigin} /> : null}
+        {children}
+      </body>
     </html>
   );
 }
