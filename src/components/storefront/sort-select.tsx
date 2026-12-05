@@ -29,6 +29,7 @@ export function SortSelect({
       <select
         value={value}
         onChange={onChange}
+        aria-label="Sort products"
         className="h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink"
       >
         <option value="newest">Newest</option>

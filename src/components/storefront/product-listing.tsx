@@ -80,6 +80,7 @@ export async function ProductListing({
           </div>
 
           <div className="mt-6">
+            <h2 className="sr-only">Products</h2>
             <ProductGrid products={result.items} priorityCount={4} />
           </div>
 

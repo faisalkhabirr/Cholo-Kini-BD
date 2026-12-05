@@ -31,6 +31,9 @@ export function ProductImage({
       height={height}
       sizes={sizes}
       priority={priority}
+      // Next 15 no longer derives fetchPriority from `priority`; without this
+      // the LCP image gets no early hint.
+      fetchPriority={priority ? "high" : undefined}
       unoptimized
       className={className}
     />

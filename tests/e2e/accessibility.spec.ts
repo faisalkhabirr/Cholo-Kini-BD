@@ -21,10 +21,17 @@ async function expectNoSeriousAxe(page: Page, label: string) {
   ).toEqual([]);
 }
 
-test("home and PDP have no serious axe violations", async ({ page }) => {
+test("home, shop, and PDP have no serious axe violations", async ({ page }) => {
   await acceptNecessaryConsent(page.context());
   await page.goto("/");
   await expectNoSeriousAxe(page, "home");
+
+  await page.goto("/shop");
+  await expectNoSeriousAxe(page, "shop");
+  const headingOrder = await new AxeBuilder({ page })
+    .withRules(["heading-order"])
+    .analyze();
+  expect(headingOrder.violations.map((violation) => violation.id)).toEqual([]);
 
   await page.goto(`/product/${E2E.productSlug}`);
   await expectNoSeriousAxe(page, "PDP");
