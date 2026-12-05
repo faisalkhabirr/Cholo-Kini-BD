@@ -156,6 +156,27 @@ Verified on the deployed process: `fetchPriority="high"` on the gallery image,
 `<h2 class="sr-only">Products</h2>` and `aria-label="Sort products"` on
 `/shop`, and `rel="preconnect"` to the R2 origin in `<head>`.
 
+### Rollback rehearsal
+
+Performed on the staging app through Coolify's **Rollback** tab, which lists
+the commit-tagged Compose images. Both directions reused a retained image
+instead of rebuilding from source:
+
+| Step | Image | Verified |
+|---|---|---|
+| Roll back | `a65e926` | fresh process at 04:35:19 UTC; `rel="preconnect"` gone; `fetchPriority` and the `/shop` fixes still present; health `ok`, pages `200` |
+| Roll forward | `a9ef892` (`staging-wp18-baseline`) | fresh process at 04:38:50 UTC; preconnect back; health `ok`, pages `200` |
+
+Each direction produced a healthy process in roughly two minutes; a full
+image rebuild on this host takes 5–8 minutes, so this is consistent with the
+image-reuse path the Rollback page advertises. The default
+`docker_images_to_keep=2` is enough to retain the current and previous build.
+
+This is the property Gate 2 needs: recovery does not depend on CI being green
+or on a new build succeeding. The Git-revert path (revert the bad commit,
+push, wait for the `deploy-staging` uptime check) remains the fallback when the
+image is gone.
+
 ## Open
 
 | Item | Why it is open |
@@ -164,7 +185,6 @@ Verified on the deployed process: `fetchPriority="high"` on the gallery image,
 | SSE: `/api/v1/admin/events` stays open, heartbeats, reconnects with `Last-Event-ID` | Same |
 | COD order → `/admin/emails` shows `sent` | Needs Resend on staging and a real inbox |
 | Worker restart and the four pg-boss schedules | Needs Coolify shell |
-| Rollback rehearsal | Baseline tag `staging-wp18-baseline` exists; needs two Coolify redeploys (previous commit, then the tag) |
 | 2,000-VU spike, 1,000 products / 10,000 orders | Staging catalogue is 8 products |
 | Restore drill, Sentry, UptimeRobot | WP19 |
 | Real-device screen reader | Hardware |

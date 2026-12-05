@@ -176,10 +176,21 @@ Then check:
 
 ## 8. Rollback
 
-Coolify's Compose deployments do not use the Application image rollback list.
-Roll back by redeploying the previous known-good commit and watching the
-migration and health logs. Do not reverse a migration by editing applied SQL;
-write a new forward migration.
+Coolify keeps commit-tagged images for Compose services. Open the application
+→ **Rollback**, pick the previous commit, and click **Roll back to this
+image**. It redeploys the retained image without rebuilding or running CI,
+which is the fast path when a deploy is bad. Keep **Images to keep** at 2 or
+more (the default) so the previous image survives. The deployment history
+labels the action `Rollback`.
+
+If the image is gone (retention set to 0, or the bad commit never built), use
+the Git fallback: `git revert <bad-sha>`, push, and wait for the
+`deploy-staging` job's fresh-uptime check to pass. That path runs the full CI
+gate and a new build, so it is slower and depends on CI being healthy.
+
+Do not reverse a migration by editing applied SQL; write a new forward
+migration. Expand-only migrations keep the previous image compatible with the
+current schema.
 
 ## 9. Production delta (WP19–WP21)
 
