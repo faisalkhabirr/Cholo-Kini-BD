@@ -30,7 +30,11 @@ test("cancel and return flows update the order", async ({ browser, playwright })
   const cancelDialog = moderator.getByRole("dialog");
   await cancelDialog.getByLabel("Reason").fill("E2E customer unreachable");
   await cancelDialog.getByRole("button", { name: "Cancel order" }).click();
-  await expect(moderator.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  // `next dev` compiles the RSC payload for the refreshed page on first use,
+  // which can take longer than the default 10s expect timeout on a cold run.
+  await expect(moderator.getByText("Cancelled", { exact: true }).first()).toBeVisible({
+    timeout: 30_000,
+  });
 
   const cancelledCheck = await creator.get(
     `/api/v1/orders/${cancelledOrder.orderNumber}?key=${cancelledOrder.accessKey}`,
@@ -100,7 +104,9 @@ test("cancel and return flows update the order", async ({ browser, playwright })
   await returnDialog.getByLabel("Sellable — restock").check();
   await returnDialog.getByLabel("Reason").fill("E2E sellable return");
   await returnDialog.getByRole("button", { name: "Mark returned" }).click();
-  await expect(manager.getByText("Returned", { exact: true }).first()).toBeVisible();
+  await expect(manager.getByText("Returned", { exact: true }).first()).toBeVisible({
+    timeout: 30_000,
+  });
 
   const returnedCheck = await creator.get(
     `/api/v1/orders/${returnedOrder.orderNumber}?key=${returnedOrder.accessKey}`,

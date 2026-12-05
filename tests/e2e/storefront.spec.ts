@@ -33,6 +33,18 @@ test("consent gate blocks analytics scripts", async ({ page }) => {
   await expect(dialog).toBeHidden();
 });
 
+test("the PDP hints its first gallery image for LCP", async ({ page }) => {
+  await acceptNecessaryConsent(page.context());
+  await page.goto(`/product/${E2E.productSlug}`);
+  const first = page
+    .getByRole("button", { name: "Open image 1 full screen" })
+    .locator("img");
+  // Next 15.5 forwards fetchPriority verbatim and no longer derives it from
+  // `priority`; without the attribute the browser discovers the LCP image late.
+  await expect(first).toHaveAttribute("fetchpriority", "high");
+  await expect(first).not.toHaveAttribute("loading", "lazy");
+});
+
 test("cart persists and the drawer closes with Escape", async ({ page }) => {
   await acceptNecessaryConsent(page.context());
   await page.goto(`/product/${E2E.productSlug}`);

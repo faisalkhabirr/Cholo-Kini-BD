@@ -90,6 +90,16 @@ export async function prepareE2EFixtures(): Promise<void> {
   );
   const variantId = variantRows[0]!.id;
 
+  // A real image lets the PDP exercise the gallery and the LCP hint. The
+  // files live in public/e2e/product; baseUrl "" resolves to same-origin.
+  await db.query(`delete from product_images where product_id = $1`, [productId]);
+  await db.query(
+    `insert into product_images
+       (product_id, r2_key, base_url, alt, width, height, sort_order, is_primary)
+     values ($1, 'e2e/product/original.webp', '', 'E2E Test Product', 800, 1024, 0, true)`,
+    [productId],
+  );
+
   await removeOrdersForVariant(variantId);
   await db.query(`delete from stock_ledger where variant_id = $1`, [variantId]);
   await db.query(
@@ -151,7 +161,23 @@ export async function cleanupE2EFixtures(): Promise<void> {
     await db.query(`delete from products where id = $1`, [productId]);
   }
 
-  await db.query(`delete from categories where slug = $1`, [E2E.categorySlug]);
+  // products.category_id is NOT NULL with ON DELETE RESTRICT, and a manual
+  // admin session may have filed an unrelated product under this category.
+  // Only remove the fixture category when nothing else references it; moving
+  // someone else's product would silently rewrite their data.
+  const { rowCount } = await db.query(
+    `delete from categories
+      where slug = $1
+        and not exists (
+          select 1 from products where products.category_id = categories.id
+        )`,
+    [E2E.categorySlug],
+  );
+  if (rowCount === 0) {
+    console.warn(
+      `[e2e] kept category "${E2E.categorySlug}": products still reference it`,
+    );
+  }
   await db.query(`delete from users where email = any($1::citext[])`, [
     [E2E.moderatorEmail, E2E.workerEmail, E2E.managerEmail],
   ]);
