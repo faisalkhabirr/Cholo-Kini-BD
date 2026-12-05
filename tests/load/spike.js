@@ -55,6 +55,26 @@ function record(response, label) {
   }
 }
 
+// The catalogue differs per environment, so resolve a real variant from the
+// public product endpoint instead of hardcoding an id that no seed creates.
+// Each VU caches the lookup in its own JS runtime.
+let resolvedVariantId = null;
+
+function checkoutVariantId() {
+  if (__ENV.VARIANT_ID) return __ENV.VARIANT_ID;
+  if (resolvedVariantId) return resolvedVariantId;
+  const response = http.get(`${base}/api/v1/products/${pdpSlug}`, {
+    tags: { page: "catalog" },
+    headers: clientHeaders(),
+  });
+  if (response.status === 200) {
+    const body = response.json();
+    const variant = body?.data?.variants?.[0];
+    if (variant?.id) resolvedVariantId = variant.id;
+  }
+  return resolvedVariantId;
+}
+
 export function spike() {
   const headers = clientHeaders();
   record(
@@ -96,12 +116,18 @@ export function recovery() {
 // A read-only checkout quote proves the checkout path still answers under and
 // after the spike without creating orders or trusting client totals.
 export function checkoutQuote() {
+  const variantId = checkoutVariantId();
+  if (!variantId) {
+    console.warn(`could not resolve a variant for ${pdpSlug}`);
+    failures.add(1);
+    return;
+  }
   const response = http.post(
     `${base}/api/v1/checkout/quote`,
     JSON.stringify({
       items: [
         {
-          variantId: "76aab237-a5a7-4f3a-9077-59290a546720",
+          variantId,
           qty: 1,
         },
       ],

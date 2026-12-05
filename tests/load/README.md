@@ -67,10 +67,10 @@ Rules for staging:
   rate-limited by Cloudflare. Occasional image throttling during a run is a
   staging artifact, not an application bug.
 
-## Known limitation in `spike.js`
+## Variant lookup in `spike.js`
 
-The checkout-quote scenario sends a fixed `variantId`
-(`76aab237-a5a7-4f3a-9077-59290a546720`), which is not created by the seeded
-fixtures. Before running `spike.js` against any environment, replace it with an
-active variant ID from that database (or make it an env var). `browse.js` has no
-such dependency and is the script used for the WP18 staging smoke.
+The checkout-quote scenario needs a real variant id. It now reads the first
+variant from `GET /api/v1/products/<PDP_SLUG>` and caches it per VU, so the
+same script works on any seeded database. Set `VARIANT_ID` to skip the lookup
+and pin a specific variant. `browse.js` has no such dependency and is the
+script used for the WP18 staging smoke.
