@@ -82,7 +82,13 @@ export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
   for (const exception of event.exception?.values ?? []) {
     if (exception.value) exception.value = scrubText(exception.value);
     for (const frame of exception.stacktrace?.frames ?? []) {
-      if (frame.vars) scrubRecord(frame.vars);
+      // Source snippets and local variables can contain arbitrary customer
+      // data (an address literal, an interpolated value in a context line).
+      // The file, line, and function are enough to debug; drop the rest.
+      delete frame.vars;
+      delete frame.context_line;
+      delete frame.pre_context;
+      delete frame.post_context;
     }
   }
 

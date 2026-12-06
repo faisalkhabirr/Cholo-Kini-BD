@@ -81,6 +81,16 @@ describe("Sentry event scrubbing", () => {
             {
               type: "Error",
               value: "Invalid phone 01711111111 for buyer@example.com",
+              stacktrace: {
+                frames: [
+                  {
+                    filename: "checkout.ts",
+                    context_line: "  throw new Error(`bad phone 01711111111`);",
+                    pre_context: ['const email = "buyer@example.com";'],
+                    post_context: [],
+                  },
+                ],
+              },
             },
           ],
         },
@@ -92,6 +102,10 @@ describe("Sentry event scrubbing", () => {
     expect(scrubbed.exception!.values![0]!.value).toBe(
       "Invalid phone [phone] for [email]",
     );
+    const frame = scrubbed.exception!.values![0]!.stacktrace!.frames![0]!;
+    expect(frame.context_line).toBeUndefined();
+    expect(frame.pre_context).toBeUndefined();
+    expect(frame.post_context).toBeUndefined();
   });
 
   it("filters sensitive contexts", () => {

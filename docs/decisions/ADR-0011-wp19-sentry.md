@@ -58,7 +58,10 @@ reduces `request` to the path and method, masks any key matching
 phone/address/email/token/cookie/password/secret/session, recursively in
 nested objects and arrays, and replaces Bangladeshi phone numbers and email
 addresses inside messages, tags, breadcrumbs, log entries, and exception
-values. A unit test pins each of those cases.
+values. Stack-frame source snippets and local variables are dropped entirely,
+because a source line or variable can contain arbitrary customer text. A unit
+test pins each of those cases, and a local envelope capture confirmed that a
+thrown event with a phone, email, and address contains none of the raw values.
 
 ### Environment and release
 
