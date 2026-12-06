@@ -70,6 +70,8 @@
 
 **WP20 status (2026-12-07):** UAT pack at `docs/uat/wp20-uat.md` — 20 orders across every live state, explicit stock deltas, role/mobile/report/email checks, and a sign-off block. The pack exposed one functional gap and it is now closed: staff can correct a customer's name, phone, email, and address before shipping through `PATCH /api/v1/admin/orders/{id}` and the order detail form. The delivery fee is recomputed from the new district server-side, the change uses the order version as a compare-and-swap, and it writes `order_events` plus `audit_log`. Shipped orders are read-only. Covered by four integration tests and a schema unit test; `orders.edit_customer` was already in the role matrix (Owner/Manager/Moderator). Remaining: the UAT run itself needs the Owner account and staff.
 
+**WP21 status (2026-12-07):** launch runbook written at `docs/ops/launch-runbook.md` — prerequisites, production env delta, database roles and first-run seed, Cloudflare settings, the cutover sequence, rollback triggers, the go/no-go table, and the 14-day hypercare schedule. Not started: there is no production Coolify app, database, or domain cutover. Every prerequisite needs a dashboard or credential held by the owner.
+
 ## 4. Hard gates
 
 ### Gate 1 — Foundation

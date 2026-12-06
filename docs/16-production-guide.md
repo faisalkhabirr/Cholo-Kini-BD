@@ -204,6 +204,11 @@ Before production:
 - Use dedicated database roles instead of the PostgreSQL superuser.
 - Rehearse restore and rollback, then complete the go/no-go checklist.
 
+The full cutover sequence, Cloudflare settings, go/no-go gate, and hypercare
+schedule are in `docs/ops/launch-runbook.md`. Do not improvise the order: the
+R2 CDN domain must exist before the first production image upload, and the
+Owner account must be created before the storefront is announced.
+
 ## 10. Troubleshooting
 
 | Symptom | Check |
