@@ -64,7 +64,14 @@ What is in place:
 1. Create a project in Sentry (Node.js / Next.js platform), free plan.
 2. Copy the **DSN** into the Coolify environment for the `web` service:
    `SENTRY_DSN`, `SENTRY_ENVIRONMENT=staging`. Never commit it.
-3. Redeploy, then verify the DSN and outbound egress from the VPS:
+3. Redeploy. Confirm the DSN reached the container:
+
+```bash
+curl -sS https://cholokinibd.shop/api/health
+# look for "sentry":"configured"; "disabled" means the env did not reach it
+```
+
+   Then verify outbound egress from the VPS with a one-off event:
 
 ```bash
 SENTRY_DSN=<dsn> node -e "const S=require('@sentry/nextjs'); S.init({dsn:process.env.SENTRY_DSN}); S.captureException(new Error('sentry wiring check')); setTimeout(()=>process.exit(0),2000)"

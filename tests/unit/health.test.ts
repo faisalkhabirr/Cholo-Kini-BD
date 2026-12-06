@@ -28,6 +28,18 @@ describe("GET /api/health", () => {
     });
   });
 
+  it("reports whether Sentry is configured", async () => {
+    execute.mockResolvedValueOnce({ rows: [{ "?column?": 1 }] });
+    vi.stubEnv("SENTRY_DSN", "https://public@example.com/1");
+
+    const response = await GET();
+
+    await expect(response.json()).resolves.toMatchObject({
+      sentry: "configured",
+    });
+    vi.unstubAllEnvs();
+  });
+
   it("returns 503 when the database fails", async () => {
     execute.mockRejectedValueOnce(new Error("database unavailable"));
 

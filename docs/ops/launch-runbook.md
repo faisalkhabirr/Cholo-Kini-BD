@@ -132,7 +132,7 @@ Work in this order. Stop at the first failure.
    `EXPECT_NOINDEX=0`; every check must pass:
 
 ```bash
-BASE_URL=https://cholokinibd.shop EXPECT_NOINDEX=0 \
+BASE_URL=https://cholokinibd.shop EXPECT_NOINDEX=0 EXPECT_SENTRY=configured \
   bash scripts/verify-deployment.sh
 ```
 

@@ -17,6 +17,7 @@ set -euo pipefail
 BASE_URL="${BASE_URL:?Set BASE_URL, for example https://staging.cholokinibd.shop}"
 BASE_URL="${BASE_URL%/}"
 EXPECT_NOINDEX="${EXPECT_NOINDEX:-0}"
+EXPECT_SENTRY="${EXPECT_SENTRY:-}"
 
 CURL=(curl --silent --show-error --max-time 20)
 pass=0
@@ -51,6 +52,14 @@ if grep -q '"status":"ok"' <<<"$health" && grep -q '"db":"ok"' <<<"$health"; the
   ok "health endpoint and database"
 else
   bad "health endpoint: ${health:-no response}"
+fi
+
+if [[ -n "$EXPECT_SENTRY" ]]; then
+  if grep -q "\"sentry\":\"${EXPECT_SENTRY}\"" <<<"$health"; then
+    ok "Sentry reports ${EXPECT_SENTRY}"
+  else
+    bad "Sentry: expected '${EXPECT_SENTRY}' in /api/health; the DSN is not reaching the container"
+  fi
 fi
 
 # 2. Public pages render.

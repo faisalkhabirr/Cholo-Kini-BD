@@ -18,6 +18,7 @@ export async function GET() {
         db: "ok",
         version: process.env.npm_package_version ?? "0.1.0",
         uptimeSeconds: Math.floor((Date.now() - processStartedAt) / 1000),
+        sentry: process.env.SENTRY_DSN ? "configured" : "disabled",
         time: new Date().toISOString(),
         latencyMs: Date.now() - started,
       },
