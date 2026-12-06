@@ -47,7 +47,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
         heading: "Who we share it with",
         paragraphs: [
           "We share the name, phone number, and address with the courier that delivers your parcel. We share order contact details with our email provider when we send a confirmation or status message.",
-          "We do not sell your personal information. We do not share it with advertisers. Analytics providers receive usage data only after you consent, and we do not send them your name, phone number, or address.",
+          "We do not sell your personal information. We do not share your name or address with advertisers. If you allow marketing measurement, we may send a hashed version of your email or phone to measure ad performance; it is not readable as a phone number or email address in that form.",
         ],
       },
       {
@@ -77,7 +77,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Security",
         paragraphs: [
-          "Staff access is limited by role and recorded in an audit log. The site uses HTTPS, passwords are stored with a modern password hash, and database backups are encrypted before they leave the server. No system is perfectly secure, so please tell us immediately if you suspect misuse of your order details.",
+          "Staff access is limited by role and recorded in an audit log. The site uses HTTPS and passwords are stored with a modern password hash. No system is perfectly secure, so please tell us immediately if you suspect misuse of your order details.",
         ],
       },
       {

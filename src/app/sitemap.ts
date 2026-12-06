@@ -6,7 +6,6 @@ import { listSitemapEntries } from "@/modules/catalog/public";
 export const dynamic = "force-dynamic";
 
 const STATIC_PAGES = [
-  { path: "/track", changeFrequency: "monthly" as const, priority: 0.5 },
   { path: "/faq", changeFrequency: "monthly" as const, priority: 0.5 },
   { path: "/contact", changeFrequency: "yearly" as const, priority: 0.4 },
   { path: "/shipping", changeFrequency: "yearly" as const, priority: 0.4 },
