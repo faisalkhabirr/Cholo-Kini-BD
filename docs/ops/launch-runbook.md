@@ -123,7 +123,15 @@ Work in this order. Stop at the first failure.
 5. **Create the production app** with the env from §2. Set `SITE_NOINDEX` off.
    Deploy. Watch `migrate`, then `web` and `worker` logs.
 6. **Seed** settings/geo/rates, then create the Owner and enable TOTP.
-7. **Verify** from a phone on mobile data:
+7. **Verify** from a phone on mobile data. Run the deployment verifier with
+   `EXPECT_NOINDEX=0`; every check must pass:
+
+```bash
+BASE_URL=https://cholokinibd.shop EXPECT_NOINDEX=0 \
+  bash scripts/verify-deployment.sh
+```
+
+   Then the individual signals:
 
 ```bash
 curl -sS https://cholokinibd.shop/api/health

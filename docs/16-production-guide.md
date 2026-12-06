@@ -150,6 +150,16 @@ Optional catalogue-only seed:
 
 ## 7. Verification
 
+Run the deployment verifier first; it checks pages, security headers, noindex,
+the admin gate, and the order-detail PATCH route:
+
+```bash
+BASE_URL=https://staging.cholokinibd.shop EXPECT_NOINDEX=1 \
+  bash scripts/verify-deployment.sh
+```
+
+Then check the individual signals:
+
 ```bash
 curl -s https://staging.cholokinibd.shop/api/health
 # {"status":"ok","db":"ok",...}

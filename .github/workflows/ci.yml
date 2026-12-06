@@ -142,3 +142,13 @@ jobs:
           done
           echo "staging did not return as a fresh healthy process within ~19 minutes"
           exit 1
+
+      # A fresh process can still serve 500s or drop the admin gate. These are
+      # public, read-only checks: pages, headers, noindex, admin 401, and the
+      # order-detail PATCH route (405 would mean the deploy is missing it).
+      - name: Verify staging responses
+        if: steps.deploy.outputs.deployed == 'true'
+        env:
+          BASE_URL: https://staging.cholokinibd.shop
+          EXPECT_NOINDEX: "1"
+        run: bash scripts/verify-deployment.sh
