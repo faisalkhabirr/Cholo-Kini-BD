@@ -29,6 +29,7 @@ ok() {
 
 bad() {
   printf 'FAIL %s\n' "$1"
+  printf '::error title=Deployment check failed::%s\n' "$1"
   fail=$((fail + 1))
 }
 
