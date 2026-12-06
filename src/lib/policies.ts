@@ -210,7 +210,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Refunds and replacements",
         paragraphs: [
-          "Once an approved return reaches us and is checked, we will send a replacement or issue a refund. We agree the refund method with you, for example bKash or a bank transfer, and aim to process it within 7 business days. Cash-on-delivery orders are refunded through that agreed method, not by the courier.",
+          "When a return is approved, we will tell you where to send the item or arrange a pickup. Once it reaches us and is checked, we will send a replacement or issue a refund. We agree the refund method with you, for example bKash or a bank transfer, and aim to process it within 7 business days. Cash-on-delivery orders are refunded through that agreed method, not by the courier.",
         ],
       },
       {

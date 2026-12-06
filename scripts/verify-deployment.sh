@@ -59,7 +59,9 @@ check_status "shop" 200 "${BASE_URL}/shop"
 check_status "cart" 200 "${BASE_URL}/cart"
 check_status "checkout" 200 "${BASE_URL}/checkout"
 check_status "privacy policy" 200 "${BASE_URL}/privacy"
+check_status "terms" 200 "${BASE_URL}/terms"
 check_status "returns policy" 200 "${BASE_URL}/returns"
+check_status "shipping policy" 200 "${BASE_URL}/shipping"
 check_status "contact page" 200 "${BASE_URL}/contact"
 
 # 3. Indexing matches the environment.
