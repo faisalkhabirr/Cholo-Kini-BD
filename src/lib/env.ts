@@ -43,6 +43,9 @@ export const envSchema = z.object({
   META_PIXEL_ID: z.string().optional(),
   META_CAPI_ACCESS_TOKEN: z.string().optional(),
   META_TEST_EVENT_CODE: z.string().optional(),
+  SENTRY_DSN: optionalUrl,
+  SENTRY_ENVIRONMENT: z.string().optional(),
+  SENTRY_RELEASE: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

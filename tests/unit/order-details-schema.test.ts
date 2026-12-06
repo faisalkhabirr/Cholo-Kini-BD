@@ -57,7 +57,8 @@ describe("order details update schema", () => {
   });
 
   it("rejects a missing version", () => {
-    const { version: _version, ...withoutVersion } = base;
+    const withoutVersion = { ...base } as Partial<typeof base>;
+    delete withoutVersion.version;
     expect(() => orderDetailsUpdateSchema.parse(withoutVersion)).toThrow();
   });
 });

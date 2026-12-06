@@ -50,6 +50,7 @@ Coolify rollout is pending; follow `16-production-guide.md`.
 | `decisions/ADR-0008-wp15-security-hardening.md` | Nonce CSP, dynamic tradeoff, CSRF, rate limits, PostCSS override | WP15 |
 | `decisions/ADR-0009-wp16-performance-accessibility.md` | Data caching, lazy lightbox, focus/reduced-motion fixes | WP16 |
 | `decisions/ADR-0010-wp18-staging-container-deploy.md` | Multi-stage Docker build, Compose stack, migration gate, noindex, env split | WP18 |
+| `decisions/ADR-0011-wp19-sentry.md` | Server-only Sentry, no PII collection, optional DSN, release from commit | WP19 |
 
 ## Working rule
 

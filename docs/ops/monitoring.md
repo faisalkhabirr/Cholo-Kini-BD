@@ -40,24 +40,47 @@ minutes apart is not; deploys take 5–8 minutes.
 
 ## Sentry
 
-Not installed. `@sentry/nextjs` is a new dependency and needs an ADR plus
-approval (AGENTS §14). The app already logs structured errors through
-`src/lib/logger.ts`, so nothing is silently swallowed, but there is no
-aggregation or alerting.
+Wired in the repository (ADR-0011), **not yet connected to a project**: no DSN
+is set anywhere, so the SDK is never initialized. Server-side only — no browser
+SDK, no session replay, no tracing.
 
-If approved, the minimum wiring is:
+What is in place:
 
-- server-side DSN only (`SENTRY_DSN`), no public client token;
-- `sendDefaultPii: false` and a `beforeSend` that drops `phone`, `address`,
-  `email`, cookies, and `Authorization` headers — checkout and admin payloads
-  must never reach Sentry;
-- `tracesSampleRate` at 0.05–0.1, error sampling at 1.0;
-- release name set to the commit SHA so an alert points at a deploy;
-- alerts: new issue, and error rate above 1% over 5 minutes;
-- no session replay on `/admin` or checkout.
+- `src/instrumentation.ts` registers `Sentry.captureRequestError`, so route
+  handlers, server components, and server actions are captured without
+  per-route code.
+- `SENTRY_DSN` is optional; without it every Sentry call is a no-op.
+- `dataCollection` is set to collect nothing (no user, cookies, headers,
+  bodies, or query strings), and `beforeSend` masks phone/email/address/token
+  keys and Bangladeshi phone numbers as a second layer. See
+  `src/lib/sentry.ts`.
+- Release comes from `SENTRY_RELEASE`, falling back to Coolify's
+  `SOURCE_COMMIT`, so an alert names the commit.
+- Environment comes from `SENTRY_ENVIRONMENT`, falling back to `staging` when
+  `APP_URL` contains it, otherwise `NODE_ENV`.
 
-Until then, alerts are UptimeRobot (availability) and the backup heartbeat
-(data safety). Neither catches application exceptions.
+### Connect it (one time)
+
+1. Create a project in Sentry (Node.js / Next.js platform), free plan.
+2. Copy the **DSN** into the Coolify environment for the `web` service:
+   `SENTRY_DSN`, `SENTRY_ENVIRONMENT=staging`. Never commit it.
+3. Redeploy, then verify the DSN and outbound egress from the VPS:
+
+```bash
+SENTRY_DSN=<dsn> node -e "const S=require('@sentry/nextjs'); S.init({dsn:process.env.SENTRY_DSN}); S.captureException(new Error('sentry wiring check')); setTimeout(()=>process.exit(0),2000)"
+```
+
+   The event should appear under the project with no `service` tag — it did
+   not go through Next. The first real 500 from the app is the proof that the
+   instrumentation hook works; it will carry `service: web` and the release
+   commit.
+
+4. Create alerts: **new issue** and **error rate > 1% over 5 minutes**. Route
+   them to the same channel as UptimeRobot, but keep staging and production
+   alerts in separate projects or environments.
+
+The worker does not initialize Sentry; queue failures still show in logs and
+the email outbox. Extending it is a small follow-up.
 
 ## Other signals
 
