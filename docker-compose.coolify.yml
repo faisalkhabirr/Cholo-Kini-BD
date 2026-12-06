@@ -47,6 +47,15 @@ x-app-environment: &app-environment
   META_CAPI_ACCESS_TOKEN: ${META_CAPI_ACCESS_TOKEN:-}
   META_TEST_EVENT_CODE: ${META_TEST_EVENT_CODE:-}
 
+  # Error aggregation (ADR-0011). Optional: unset means the SDK stays inert.
+  # The source commit is mapped too, because `environment:` is an allowlist:
+  # a variable that Coolify injects is not visible in the container unless it
+  # appears here.
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+  SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+  SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+
 services:
   # Runs once per deployment, before web and worker. A failed migration stops
   # the deployment instead of starting the new app against an old schema.

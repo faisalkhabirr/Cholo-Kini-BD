@@ -74,6 +74,7 @@ Everything else should be **runtime only**:
 | `TURNSTILE_SECRET_KEY` | Staging key, or Cloudflare's always-pass test key |
 | `EMAIL_FROM`, `RESEND_API_KEY`, `BREVO_API_KEY`, `RESEND_WEBHOOK_SECRET` | Staging email configuration |
 | `GA4_*`, `META_*` | Leave empty on staging unless analytics is being tested |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Optional; server-only error aggregation (ADR-0011). Leave empty to disable. |
 
 Do **not** add `NODE_ENV` to Coolify. The image sets it per stage. Do **not**
 set `NEXT_PUBLIC_TURNSTILE_TEST_BYPASS` or `TURNSTILE_TEST_BYPASS` on staging;

@@ -3,6 +3,9 @@ allowBuilds:
 
 overrides:
   postcss: ^8.5.33
+  # Transitive via @sentry/nextjs (bundler plugin) and eslint; low-severity
+  # advisory GHSA-3924-r96c-gp9w. Patch release, same major.
+  minimatch@^11.0.0: 11.0.10
 
 minimumReleaseAgeExclude:
   - '@types/react@19.3.1'
