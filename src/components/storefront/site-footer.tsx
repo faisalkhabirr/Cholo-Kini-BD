@@ -9,6 +9,14 @@ import {
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { getCachedCategories } from "@/modules/catalog/cached";
 
+const LEGAL_LINKS = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/returns", label: "Returns" },
+  { href: "/shipping", label: "Shipping" },
+  { href: "/contact", label: "Contact" },
+] as const;
+
 export async function SiteFooter() {
   const categories = await getCachedCategories();
   const year = new Date().getFullYear();
@@ -124,9 +132,7 @@ export async function SiteFooter() {
 
           <FooterColumn title="Company">
             <FooterLink href="/#about">About us</FooterLink>
-            <FooterLink href={`mailto:${SUPPORT_EMAIL}`}>
-              Contact us
-            </FooterLink>
+            <FooterLink href="/contact">Contact us</FooterLink>
             <FooterLink href="/admin/login">Staff sign in</FooterLink>
           </FooterColumn>
 
@@ -152,9 +158,22 @@ export async function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-ink/10 pt-6 text-xs text-ink/60 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} Cholo Kini BD. All rights reserved.</p>
-          <ConsentSettingsButton className="flex min-h-11 items-center text-xs text-ink/60 transition-colors hover:text-accent" />
+        <div className="mt-10 border-t border-ink/10 pt-6 text-xs text-ink/60">
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-5">
+            {LEGAL_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="flex min-h-11 items-center transition-colors hover:text-accent sm:min-h-0 sm:py-1"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {year} Cholo Kini BD. All rights reserved.</p>
+            <ConsentSettingsButton className="flex min-h-11 items-center text-xs text-ink/60 transition-colors hover:text-accent" />
+          </div>
         </div>
       </div>
     </footer>

@@ -57,17 +57,20 @@ check_status "home" 200 "${BASE_URL}/"
 check_status "shop" 200 "${BASE_URL}/shop"
 check_status "cart" 200 "${BASE_URL}/cart"
 check_status "checkout" 200 "${BASE_URL}/checkout"
+check_status "privacy policy" 200 "${BASE_URL}/privacy"
+check_status "returns policy" 200 "${BASE_URL}/returns"
+check_status "contact page" 200 "${BASE_URL}/contact"
 
 # 3. Indexing matches the environment.
 robots=$("${CURL[@]}" "${BASE_URL}/robots.txt" || true)
 if [[ "$EXPECT_NOINDEX" == "1" ]]; then
-  if grep -q 'Disallow: /' <<<"$robots"; then
+  if grep -Eq '^Disallow: /[[:space:]]*$' <<<"$robots"; then
     ok "robots.txt disallows indexing"
   else
     bad "robots.txt does not disallow indexing but EXPECT_NOINDEX=1"
   fi
 else
-  if grep -q 'Disallow: /' <<<"$robots"; then
+  if grep -Eq '^Disallow: /[[:space:]]*$' <<<"$robots"; then
     bad "robots.txt disallows indexing but EXPECT_NOINDEX=0"
   else
     ok "robots.txt allows indexing"

@@ -22,11 +22,16 @@ credential; everything else can be run from the repository.
 | 7 | UptimeRobot production monitors | UptimeRobot | Four monitors, alerts reach a phone |
 | 8 | Sentry project for production | Sentry | DSN ready; staging and production are separate environments |
 | 9 | Courier agreement, pickup time, packaging, labels | Courier | First 20 orders can ship |
-| 10 | Legal pages: privacy, terms, returns, shipping, contact | Admin content | Reachable from the footer |
+| 10 | Legal pages: privacy, terms, returns, shipping, contact | Repository (already built) | Review the wording and the 48-hour return window; pages are at `/privacy`, `/terms`, `/returns`, `/shipping`, `/contact` |
 
 **Do not upload production product images before step 3.** The R2 public base
 URL is written into `product_images.base_url` at upload time, so images
 uploaded through a `r2.dev` URL keep that URL forever.
+
+**Review the policy wording before launch.** The 48-hour damaged-item window,
+3-day change-of-mind window, 2–5 business-day delivery estimate, and refund
+method in `src/lib/policies.ts` are sensible defaults, not legal advice. Edit
+them if the business terms differ.
 
 ---
 

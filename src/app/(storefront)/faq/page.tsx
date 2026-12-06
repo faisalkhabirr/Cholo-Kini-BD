@@ -62,7 +62,14 @@ export default function FaqPage() {
       </h1>
       <p className="mt-4 max-w-xl text-sm leading-7 text-ink/60">
         Short answers to the questions we hear most. If your question is not
-        here, the More menu has our contact options.
+        here,{" "}
+        <Link
+          href="/contact"
+          className="text-ink underline underline-offset-4 transition-colors hover:text-accent"
+        >
+          contact us
+        </Link>
+        .
       </p>
 
       <div className="mt-10 border-t border-line">
