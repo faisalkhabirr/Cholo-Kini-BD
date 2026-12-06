@@ -14,6 +14,9 @@ export type OrderCustomerDetails = {
   divisionId: string | null;
   districtId: string | null;
   upazilaId: string | null;
+  divisionName: string;
+  districtName: string;
+  upazilaName: string;
   area: string | null;
   addressLine: string;
   landmark: string | null;
@@ -257,6 +260,10 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
             className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
           >
             <option value="">Choose a division</option>
+            {values.divisionId &&
+            !divisions.some((division) => division.id === values.divisionId) ? (
+              <option value={values.divisionId}>{order.divisionName}</option>
+            ) : null}
             {divisions.map((division) => (
               <option key={division.id} value={division.id}>
                 {division.name}
@@ -280,6 +287,10 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
             className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
           >
             <option value="">Choose a district</option>
+            {values.districtId &&
+            !districts.some((district) => district.id === values.districtId) ? (
+              <option value={values.districtId}>{order.districtName}</option>
+            ) : null}
             {districts.map((district) => (
               <option key={district.id} value={district.id}>
                 {district.name}
@@ -299,6 +310,10 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
             className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
           >
             <option value="">Choose a thana</option>
+            {values.upazilaId &&
+            !upazilas.some((upazila) => upazila.id === values.upazilaId) ? (
+              <option value={values.upazilaId}>{order.upazilaName}</option>
+            ) : null}
             {upazilas.map((upazila) => (
               <option key={upazila.id} value={upazila.id}>
                 {upazila.name}
