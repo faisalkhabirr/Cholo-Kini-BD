@@ -4,7 +4,7 @@ import type { ErrorEvent } from "@sentry/nextjs";
  * Sentry is not allowed to receive customer PII (AGENTS §8). This runs on
  * every event before it leaves the process: it drops the user, the request
  * body/headers/cookies, any key that looks like contact or auth data, and it
- * masks Bangladeshi phone numbers and email addresses inside messages.
+ * masks Bangladeshi phone numbers and email addresses inside strings.
  */
 const SENSITIVE_KEY =
   /(phone|mobile|address|email|authorization|cookie|password|passwd|secret|token|api[_-]?key|access[_-]?key|card|otp|totp|session)/i;
@@ -16,15 +16,25 @@ function scrubText(value: string): string {
   return value.replace(BD_PHONE, "[phone]").replace(EMAIL, "[email]");
 }
 
-function scrubRecord(record: Record<string, unknown> | undefined): void {
-  if (!record) return;
-  for (const key of Object.keys(record)) {
-    if (SENSITIVE_KEY.test(key)) {
-      record[key] = "[Filtered]";
-    } else if (typeof record[key] === "string") {
-      record[key] = scrubText(record[key] as string);
-    }
+function scrubValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return scrubText(value);
+  if (!value || typeof value !== "object" || depth > 5) return value;
+
+  if (Array.isArray(value)) {
+    return value.map((item) => scrubValue(item, depth + 1));
   }
+
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    record[key] = SENSITIVE_KEY.test(key)
+      ? "[Filtered]"
+      : scrubValue(record[key], depth + 1);
+  }
+  return record;
+}
+
+function scrubRecord(record: Record<string, unknown> | undefined): void {
+  if (record) scrubValue(record);
 }
 
 export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
@@ -41,6 +51,18 @@ export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
   if (event.transaction) event.transaction = event.transaction.split("?")[0];
 
   scrubRecord(event.extra as Record<string, unknown> | undefined);
+  scrubRecord(event.tags as Record<string, unknown> | undefined);
+
+  if (event.logentry) {
+    if (typeof event.logentry.message === "string") {
+      event.logentry.message = scrubText(event.logentry.message);
+    }
+    if (Array.isArray(event.logentry.params)) {
+      event.logentry.params = event.logentry.params.map((param) =>
+        scrubValue(param),
+      );
+    }
+  }
 
   if (event.contexts) {
     for (const [key, value] of Object.entries(event.contexts)) {
@@ -59,6 +81,9 @@ export function scrubSentryEvent(event: ErrorEvent): ErrorEvent {
 
   for (const exception of event.exception?.values ?? []) {
     if (exception.value) exception.value = scrubText(exception.value);
+    for (const frame of exception.stacktrace?.frames ?? []) {
+      if (frame.vars) scrubRecord(frame.vars);
+    }
   }
 
   return event;

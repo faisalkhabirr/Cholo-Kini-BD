@@ -39,6 +39,10 @@ describe("Sentry event scrubbing", () => {
           customerPhone: "01711111111",
           address: "House 12, Road 3, Agrabad",
           orderId: "8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b",
+          nested: {
+            contact: { phone: "01711111111" },
+            items: [{ email: "buyer@example.com" }],
+          },
         },
         breadcrumbs: [
           {
@@ -54,6 +58,10 @@ describe("Sentry event scrubbing", () => {
     expect(extra.customerPhone).toBe("[Filtered]");
     expect(extra.address).toBe("[Filtered]");
     expect(extra.orderId).toBe("8f14e45f-ceea-467f-a1b2-3c4d5e6f7a8b");
+    expect(extra.nested).toEqual({
+      contact: { phone: "[Filtered]" },
+      items: [{ email: "[Filtered]" }],
+    });
 
     const crumb = scrubbed.breadcrumbs![0]!;
     expect(crumb.message).toBe("POST /checkout for [phone]");

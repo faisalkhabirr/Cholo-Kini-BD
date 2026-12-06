@@ -26,6 +26,10 @@ Add `@sentry/nextjs` and use it **server-side only**.
   server components, and server actions without touching each call site.
 - `SENTRY_DSN` is optional. Without it the SDK is never initialized; local
   development and tests behave exactly as before.
+- The Coolify compose file declares container environment explicitly, so
+  `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, and `SOURCE_COMMIT`
+  are mapped there. A variable set only in the Coolify dashboard would not
+  reach the container.
 - No `withSentryConfig`, no source-map upload, no build plugin. The build does
   not need a Sentry auth token, and stack traces remain minified in Sentry.
   Source maps are a follow-up if the minified frames prove hard to read.
@@ -51,8 +55,10 @@ dataCollection: {
 
 `beforeSend` in `src/lib/sentry.ts` is a second layer: it deletes `user`,
 reduces `request` to the path and method, masks any key matching
-phone/address/email/token/cookie/password/secret/session, and replaces
-Bangladeshi phone numbers and email addresses inside messages and breadcrumbs.
+phone/address/email/token/cookie/password/secret/session, recursively in
+nested objects and arrays, and replaces Bangladeshi phone numbers and email
+addresses inside messages, tags, breadcrumbs, log entries, and exception
+values. A unit test pins each of those cases.
 
 ### Environment and release
 
