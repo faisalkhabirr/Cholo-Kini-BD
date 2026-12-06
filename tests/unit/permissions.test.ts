@@ -18,6 +18,7 @@ describe("role permissions", () => {
     expect(hasPermission("WORKER", "settings.manage")).toBe(false);
     expect(hasPermission("WORKER", "inventory.restock")).toBe(true);
     expect(hasPermission("WORKER", "orders.fulfil")).toBe(true);
+    expect(hasPermission("WORKER", "orders.edit_customer")).toBe(false);
   });
 
   it("allows Moderator to confirm but not cancel confirmed orders", () => {

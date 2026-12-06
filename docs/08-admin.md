@@ -1,6 +1,6 @@
 # 08. Admin portal plan
 
-**Implemented in WP9–WP13:** shell/navigation, dashboard counts, order queue and detail, role-aware transitions, notes, audit timeline, packing-slip print, SSE status/live refresh, inventory list/detail/ledger, delta adjustments, ship-by extension, delivery queue by district, manifest, CSV export, bulk shipping, email outbox log/requeue, operational reports with role limits. Deferred: staff/settings, customer edits.
+**Implemented in WP9–WP20:** shell/navigation, dashboard counts, order queue and detail, role-aware transitions, notes, audit timeline, packing-slip print, SSE status/live refresh, customer-detail correction before shipping, inventory list/detail/ledger, delta adjustments, ship-by extension, delivery queue by district, manifest, CSV export, bulk shipping, email outbox log/requeue, operational reports with role limits. Deferred: staff/settings.
 
 ## 1. Shell and navigation
 
@@ -43,6 +43,7 @@ Desktop two columns.
 **Left:**
 - Order number, status badge, created time, source/UTM, copy link.
 - Customer card: name, click-to-call phone, email with bounce badge, full address, landmark, customer note.
+- Edit customer details (name, phone, email, division/district/thana, area, address, landmark, postcode) while the order is `pending`, `contacted`, `confirmed`, or `ready`. A reason is required; the delivery fee is recalculated from the district; the change appears in the timeline and the audit log.
 - Items table: image, name, variant, SKU, qty, unit price, line total.
 - Totals: subtotal, discount, delivery, total, payment method/status.
 - Timeline: status changes with actor/time/note.

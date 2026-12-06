@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OrderActions } from "@/components/admin/order-actions";
+import { OrderCustomerForm } from "@/components/admin/order-customer-form";
 import { OrderNoteForm } from "@/components/admin/order-note-form";
 import {
   OrderStatusBadge,
@@ -49,6 +50,12 @@ export default async function AdminOrderDetailPage({
     (order.status === "confirmed" || order.status === "ready") &&
     !order.shipByExtendedAt &&
     hasPermission(user.role, "orders.extend_ship_by");
+  const canEditCustomer =
+    hasPermission(user.role, "orders.edit_customer") &&
+    (order.status === "pending" ||
+      order.status === "contacted" ||
+      order.status === "confirmed" ||
+      order.status === "ready");
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
@@ -105,6 +112,25 @@ export default async function AdminOrderDetailPage({
                 </>
               ) : null}
             </p>
+
+            {canEditCustomer ? (
+              <OrderCustomerForm
+                order={{
+                  id: order.id,
+                  version: order.version,
+                  customerName: order.customerName,
+                  customerPhone: order.customerPhone,
+                  customerEmail: order.customerEmail,
+                  divisionId: order.divisionId,
+                  districtId: order.districtId,
+                  upazilaId: order.upazilaId,
+                  area: order.area,
+                  addressLine: order.addressLine,
+                  landmark: order.landmark,
+                  postcode: order.postcode,
+                }}
+              />
+            ) : null}
 
             {order.customerNote ? (
               <div className="mt-4 rounded-lg border border-line bg-paper p-3">
@@ -203,13 +229,17 @@ export default async function AdminOrderDetailPage({
                 const courier = metaText(event.metadata, "courierName");
                 const tracking = metaText(event.metadata, "trackingCode");
                 const condition = metaText(event.metadata, "returnCondition");
+                const kind = metaText(event.metadata, "kind");
+                const isDetailsUpdate = kind === "customer_details_updated";
                 return (
                   <li key={event.id} className="rounded-xl border border-line bg-surface p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="text-sm font-medium">
-                        {event.fromStatus
-                          ? `${ORDER_STATUS_LABELS[event.fromStatus]} → ${ORDER_STATUS_LABELS[event.toStatus]}`
-                          : `Order placed → ${ORDER_STATUS_LABELS[event.toStatus]}`}
+                        {isDetailsUpdate
+                          ? "Customer details updated"
+                          : event.fromStatus
+                            ? `${ORDER_STATUS_LABELS[event.fromStatus]} → ${ORDER_STATUS_LABELS[event.toStatus]}`
+                            : `Order placed → ${ORDER_STATUS_LABELS[event.toStatus]}`}
                       </p>
                       <p className="text-xs text-ink/60">
                         {formatDhakaDateTime(event.createdAt)}

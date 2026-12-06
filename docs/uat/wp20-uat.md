@@ -99,6 +99,14 @@ For each order:
 - [ ] Ship it with a courier name. The delivery queue and manifest include it.
 - [ ] The timeline shows one entry per transition with your name and the time
       in Asia/Dhaka.
+- [ ] On O1 (still `pending` or `contacted`), click **Edit customer details**,
+      correct the phone and change the district, give a reason, and save. The
+      page shows the new phone and address, the delivery fee and total change
+      to the new district's rate, and the timeline gains a **Customer details
+      updated** entry with your name.
+- [ ] Reload the page and confirm the change persisted. Then try to edit an
+      order that is already `shipped`: the button is gone, so use `curl` with
+      the old version to confirm the API refuses it (409).
 - [ ] The stock projection matches the expected deltas in the table below.
 
 Expected stock effect, where `q` is the quantity ordered:
@@ -242,13 +250,11 @@ order confirmed at 23:59 Dhaka). Unexplained differences are a blocker.
 | `noindex` on staging | Intentional |
 | Resend delivers only to verified recipients while the domain is unverified | Expected; the email log still records the attempt |
 
-**Open functional gap:** staff cannot correct a customer's name, phone, or
-address during the confirmation call. Address correction is step 8 of the
-original UAT script (`docs/14-qa-launch-risks.md`), but the API has no endpoint
-for it and the order detail page is read-only. Until it exists, a wrong
-address means cancelling and re-placing the order, which changes the order
-number and the confirmation link the customer already received. This is the
-one item in this pack that needs code before launch.
+**Correction step:** the order detail page now has **Edit customer details**
+for orders that have not shipped. It is part of section C, not a limitation.
+The delivery fee is recalculated from the district and the change appears in
+the timeline and the audit log. After shipping, the order is read-only so the
+parcel and the manifest cannot diverge.
 
 ---
 

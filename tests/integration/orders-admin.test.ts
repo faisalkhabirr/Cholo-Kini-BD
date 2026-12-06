@@ -14,7 +14,9 @@ import {
   getOrderStatusCounts,
   listOrdersAdmin,
   transitionOrder,
+  updateOrderCustomerDetails,
 } from "@/modules/orders/service";
+import type { OrderDetailsUpdateInput } from "@/modules/orders/schemas";
 import type { OrderStatus } from "@/modules/orders/state-machine";
 
 const runIntegration = process.env.RUN_INTEGRATION === "1";
@@ -28,6 +30,8 @@ const ids = {
   division: randomUUID(),
   district: randomUUID(),
   upazila: randomUUID(),
+  district2: randomUUID(),
+  upazila2: randomUUID(),
   category: randomUUID(),
   product: randomUUID(),
   owner: randomUUID(),
@@ -44,6 +48,11 @@ const ids = {
   workerOrder: randomUUID(),
   bulkReady: randomUUID(),
   bulkConfirmed: randomUUID(),
+  details: randomUUID(),
+  detailsNoop: randomUUID(),
+  detailsStale: randomUUID(),
+  detailsAddress: randomUUID(),
+  detailsInvalid: randomUUID(),
 };
 
 const orderKeys: string[] = [];
@@ -136,6 +145,26 @@ async function transition(
   });
 }
 
+function detailsInput(
+  overrides: Partial<OrderDetailsUpdateInput> = {},
+): OrderDetailsUpdateInput {
+  return {
+    version: 0,
+    customerName: "Order Test Customer",
+    customerPhone: "01812345678",
+    customerEmail: null,
+    divisionId: ids.division,
+    districtId: ids.district,
+    upazilaId: ids.upazila,
+    area: "Agrabad",
+    addressLine: "House 12, Road 3, Block B",
+    landmark: "Near Wellpark",
+    postcode: "4100",
+    reason: "Customer corrected the details",
+    ...overrides,
+  };
+}
+
 async function inventoryFor(variantId: string) {
   const { rows } = await pool!.query<{
     on_hand: number;
@@ -161,9 +190,22 @@ async function seed() {
     [ids.upazila, ids.district, `Admin Order Upazila ${suffix}`, `AOU-${suffix}`],
   );
   await pool!.query(
+    `insert into districts (id, division_id, name, code) values ($1, $2, $3, $4)`,
+    [ids.district2, ids.division, `Admin Order District 2 ${suffix}`, `AOD2-${suffix}`],
+  );
+  await pool!.query(
+    `insert into upazilas (id, district_id, name, code) values ($1, $2, $3, $4)`,
+    [ids.upazila2, ids.district2, `Admin Order Upazila 2 ${suffix}`, `AOU2-${suffix}`],
+  );
+  await pool!.query(
     `insert into delivery_rates (district_id, fee_minor, free_over_minor, is_active)
      values ($1, 8000, 500000, true)`,
     [ids.district],
+  );
+  await pool!.query(
+    `insert into delivery_rates (district_id, fee_minor, free_over_minor, is_active)
+     values ($1, 12000, 500000, true)`,
+    [ids.district2],
   );
   await pool!.query(
     `insert into categories (id, name, slug) values ($1, $2, $3)`,
@@ -186,6 +228,11 @@ async function seed() {
     [ids.workerOrder, "Worker order", "worker-order"],
     [ids.bulkReady, "Bulk ready", "bulk-ready"],
     [ids.bulkConfirmed, "Bulk confirmed", "bulk-confirmed"],
+    [ids.details, "Details", "details"],
+    [ids.detailsNoop, "Details noop", "details-noop"],
+    [ids.detailsStale, "Details stale", "details-stale"],
+    [ids.detailsAddress, "Details address", "details-address"],
+    [ids.detailsInvalid, "Details invalid", "details-invalid"],
   ] as const;
 
   for (const [id, title, signature] of variants) {
@@ -243,8 +290,11 @@ async function cleanup() {
   await pool!.query(`delete from products where id = $1`, [ids.product]);
   await pool!.query(`delete from categories where id = $1`, [ids.category]);
   await pool!.query(`delete from delivery_rates where district_id = $1`, [ids.district]);
+  await pool!.query(`delete from delivery_rates where district_id = $1`, [ids.district2]);
   await pool!.query(`delete from upazilas where id = $1`, [ids.upazila]);
+  await pool!.query(`delete from upazilas where id = $1`, [ids.upazila2]);
   await pool!.query(`delete from districts where id = $1`, [ids.district]);
+  await pool!.query(`delete from districts where id = $1`, [ids.district2]);
   await pool!.query(`delete from divisions where id = $1`, [ids.division]);
   await pool!.query(`delete from users where id = any($1::uuid[])`, [
     [owner.id, manager.id, moderator.id, worker.id],
@@ -574,5 +624,146 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
       `select count(*)::int as count from audit_log where entity_type = 'delivery' and action = 'delivery.exported'`,
     );
     expect(audit[0]!.count).toBeGreaterThanOrEqual(1);
+  });
+
+  it("corrects customer details before shipping and recomputes the fee", async () => {
+    const order = await seedOrder(ids.details);
+    const before = await getOrderAdmin(order.id, owner);
+    expect(before).not.toBeNull();
+
+    const result = await updateOrderCustomerDetails({
+      orderId: order.id,
+      actor: manager,
+      meta: { ip: null, userAgent: "vitest" },
+      values: detailsInput({
+        version: before!.version,
+        customerPhone: "+8801711111111",
+        districtId: ids.district2,
+        upazilaId: ids.upazila2,
+        area: "Halishahar",
+        addressLine: "House 9, Road 2, Block C",
+        reason: "Customer moved to another district",
+      }),
+    });
+
+    expect(result.changed).toEqual(
+      expect.arrayContaining(["phone", "address", "delivery fee"]),
+    );
+    expect(result.deliveryFeeMinor).toBe(12000);
+    expect(result.totalMinor).toBe(before!.subtotalMinor + 12000);
+    expect(result.version).toBe(before!.version + 1);
+
+    const after = await getOrderAdmin(order.id, owner);
+    expect(after).toMatchObject({
+      customerPhone: "+8801711111111",
+      districtName: expect.stringContaining("District 2"),
+      upazilaName: expect.stringContaining("Upazila 2"),
+      area: "Halishahar",
+      deliveryFeeMinor: 12000,
+      totalMinor: before!.subtotalMinor + 12000,
+      version: before!.version + 1,
+      status: "pending",
+    });
+    expect(await inventoryFor(ids.details)).toEqual({
+      on_hand: 10,
+      reserved: 1,
+      available: 9,
+    });
+
+    const { rows: events } = await pool!.query<{
+      from_status: string;
+      to_status: string;
+      metadata: { kind: string };
+    }>(
+      `select from_status, to_status, metadata from order_events
+       where order_id = $1 order by id desc limit 1`,
+      [order.id],
+    );
+    expect(events[0]).toMatchObject({
+      from_status: "pending",
+      to_status: "pending",
+    });
+    expect(events[0]!.metadata.kind).toBe("customer_details_updated");
+
+    const { rows: audit } = await pool!.query<{ action: string }>(
+      `select action from audit_log
+       where entity_id = $1 and action = 'order.details_updated'`,
+      [order.id],
+    );
+    expect(audit).toHaveLength(1);
+  });
+
+  it("does not write an event when the details did not change", async () => {
+    const order = await seedOrder(ids.detailsNoop);
+    const before = await getOrderAdmin(order.id, owner);
+
+    const result = await updateOrderCustomerDetails({
+      orderId: order.id,
+      actor: manager,
+      values: detailsInput({ version: before!.version }),
+    });
+
+    expect(result.changed).toEqual([]);
+    expect(result.eventId).toBe(0);
+    expect(result.version).toBe(before!.version);
+
+    const { rows } = await pool!.query<{ count: number }>(
+      `select count(*)::int as count from order_events where order_id = $1`,
+      [order.id],
+    );
+    expect(rows[0]!.count).toBe(1);
+  });
+
+  it("refuses detail edits after shipping and on a stale version", async () => {
+    const shipped = await seedOrder(ids.detailsStale);
+    await transition(shipped.id, "pending", "confirmed", manager);
+    await transition(shipped.id, "confirmed", "ready", manager);
+    await transition(shipped.id, "ready", "shipped", manager, {
+      courierName: "Pathao",
+    });
+
+    const afterShip = await getOrderAdmin(shipped.id, owner);
+    await expect(
+      updateOrderCustomerDetails({
+        orderId: shipped.id,
+        actor: manager,
+        values: detailsInput({ version: afterShip!.version }),
+      }),
+    ).rejects.toMatchObject({ code: "ORDER_NOT_EDITABLE", status: 409 });
+
+    const stale = await seedOrder(ids.detailsAddress);
+    const current = await getOrderAdmin(stale.id, owner);
+    await expect(
+      updateOrderCustomerDetails({
+        orderId: stale.id,
+        actor: manager,
+        values: detailsInput({ version: current!.version + 5 }),
+      }),
+    ).rejects.toMatchObject({ code: "STALE_STATUS", status: 409 });
+  });
+
+  it("rejects an invalid phone and a mismatched address chain", async () => {
+    const order = await seedOrder(ids.detailsInvalid);
+    const before = await getOrderAdmin(order.id, owner);
+
+    await expect(
+      updateOrderCustomerDetails({
+        orderId: order.id,
+        actor: manager,
+        values: detailsInput({ version: before!.version, customerPhone: "123" }),
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_PHONE", status: 400 });
+
+    await expect(
+      updateOrderCustomerDetails({
+        orderId: order.id,
+        actor: manager,
+        values: detailsInput({
+          version: before!.version,
+          districtId: ids.district2,
+          upazilaId: ids.upazila,
+        }),
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_ADDRESS", status: 400 });
   });
 });

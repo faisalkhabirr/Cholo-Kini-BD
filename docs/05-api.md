@@ -175,11 +175,22 @@ SSE: `text/event-stream`, heartbeat 25 s, `Last-Event-ID` reconnect (up to 100 e
 |---|---|---|---|
 | `GET` | `/api/v1/admin/orders` | Orders view (Worker scoped) | `status`, `q`, `page`, `pageSize` |
 | `GET` | `/api/v1/admin/orders/{id}` | Orders view (Worker scoped) | Detail + items + events + notes |
+| `PATCH` | `/api/v1/admin/orders/{id}` | `orders.edit_customer` | Correct name, phone, email, and address before shipping; recomputes the delivery fee |
 | `POST` | `/api/v1/admin/orders/{id}/transitions` | Per state matrix | CAS status transition |
 | `POST` | `/api/v1/admin/orders/{id}/notes` | Orders notes | Add note |
 | `POST` | `/api/v1/admin/orders/{id}/extend-ship-by` | Owner/Manager | One 24 h extension, reason required |
 
 Customer edits, resend-email, CSV export, and a dedicated packing-slip endpoint are deferred to later work packages. The detail page has a browser print action.
+
+**Customer-detail correction:** `PATCH /api/v1/admin/orders/{id}` accepts
+`version` (the value rendered on the page), the customer fields, the
+division/district/thana IDs, and a required `reason`. It is refused once the
+order is `shipped` or later, and it uses the version as a compare-and-swap so a
+concurrent transition cannot be overwritten. The delivery fee is recomputed
+server-side from the new district (including the free-delivery threshold), so
+the client never sends money. Each accepted change writes an `order_events`
+row (`kind: customer_details_updated`) and an `audit_log` row with the before
+and after values.
 
 **Transition request:**
 
