@@ -184,12 +184,25 @@ image is gone.
 | Admin browser checks: second variant image, reorder, set primary, alt text | Needs an Owner/Manager session with TOTP |
 | SSE: `/api/v1/admin/events` stays open, heartbeats, reconnects with `Last-Event-ID` | Same |
 | COD order → `/admin/emails` shows `sent` | Needs Resend on staging and a real inbox |
-| Worker restart and the four pg-boss schedules | Needs Coolify shell |
 | 2,000-VU spike, 1,000 products / 10,000 orders | Staging catalogue is 8 products |
-| Restore drill, Sentry, UptimeRobot | WP19 |
+| Sentry DSN and UptimeRobot monitors | WP19 owner-side; the host restore drill has passed (`docs/ops/backups.md`) |
 | Real-device screen reader | Hardware |
 | `cdn.cholokinibd.shop` | Must be active before the first **production** upload, because `base_url` is frozen into `product_images` at upload time |
-| Origin is reachable by IP | `https://144.79.218.147/` with a `Host` header returns `200`, so Cloudflare is not yet the only path in. Allow only Cloudflare ranges on 80/443 (or Authenticated Origin Pulls) before production |
+
+Resolved 2026-12-07:
+
+- **Origin lock.** The origin is no longer reachable by IP. `DOCKER-USER` now
+  allows only Cloudflare ranges to 80/443 and drops all other inbound traffic
+  to 80/443/8000/8080/6001/6002. A direct `curl` to `https://144.79.218.147/`
+  with the staging `Host` header times out, while the self-test through
+  `127.0.0.1` returns `200`.
+- **Worker restart.** `docker restart` stopped the worker cleanly with
+  `SIGTERM` and it came back in under 10 s; the restart policy is
+  `unless-stopped`.
+- **Schedules.** `pgboss.schedule` holds all four: `emails.send` every minute,
+  `orders.expire-due` every 5 minutes, `orders.ship-deadline-alerts` every 15
+  minutes, and `inventory.reconcile` at 20:00 UTC (02:00 Asia/Dhaka).
+- **TLS.** Staging certificate is valid until 2027-03-07.
 
 ## Follow-ups filed
 

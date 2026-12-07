@@ -1,7 +1,9 @@
 # Monitoring and alerts
 
-Status: UptimeRobot checks are not created yet. Sentry is **not wired** — the
-SDK is not a dependency, and adding one needs an ADR under `AGENTS.md`.
+Status (2026-12-07): UptimeRobot checks are not created yet. Sentry is wired
+(ADR-0011) but has no project or DSN, so the SDK stays disabled; `/api/health`
+reports `"sentry":"disabled"` until `SENTRY_DSN` is set. The backup heartbeat
+exists on the VPS but no healthchecks.io ping URL has been created.
 
 ## UptimeRobot
 
@@ -67,8 +69,10 @@ What is in place:
 3. Redeploy. Confirm the DSN reached the container:
 
 ```bash
-curl -sS https://cholokinibd.shop/api/health
+curl -sS https://staging.cholokinibd.shop/api/health
 # look for "sentry":"configured"; "disabled" means the env did not reach it
+BASE_URL=https://staging.cholokinibd.shop EXPECT_NOINDEX=1 \
+  EXPECT_SENTRY=configured bash scripts/verify-deployment.sh
 ```
 
    Then verify outbound egress from the VPS with a one-off event:

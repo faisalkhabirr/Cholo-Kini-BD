@@ -71,6 +71,7 @@ Everything else should be **runtime only**:
 | `SITE_NOINDEX` | `true` |
 | `TOTP_ISSUER` | `Cholo Kini` |
 | `R2_*` | Staging bucket and credentials |
+| `R2_PUBLIC_BASE_URL` | `r2.dev` public URL on staging; `https://cdn.cholokinibd.shop` in production. It is written into `product_images.base_url` at upload time, so set it before the first production upload |
 | `TURNSTILE_SECRET_KEY` | Staging key, or Cloudflare's always-pass test key |
 | `EMAIL_FROM`, `RESEND_API_KEY`, `BREVO_API_KEY`, `RESEND_WEBHOOK_SECRET` | Staging email configuration |
 | `GA4_*`, `META_*` | Leave empty on staging unless analytics is being tested |

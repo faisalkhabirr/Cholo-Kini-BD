@@ -1,8 +1,11 @@
 # Production launch runbook (WP21)
 
-Status: **not started.** Staging is live; production has no Coolify
-application, no database, and no domain cutover yet. This is the order of
-operations, the go/no-go gate, and the first 14 days.
+Status: **production not started.** Staging is live; production has no Coolify
+application, no database, and no domain cutover yet. Staging itself is now
+Cloudflare-only: the origin firewall allows Cloudflare ranges on 80/443 and
+drops the Coolify/admin ports. The backup host install is complete except the
+R2 bucket/token and the external monitors. This is the order of operations,
+the go/no-go gate, and the first 14 days.
 
 Owner: the business owner. Everything marked **[you]** needs a dashboard or a
 credential; everything else can be run from the repository.
@@ -14,7 +17,7 @@ credential; everything else can be run from the repository.
 | # | Item | Where | Done when |
 |---|---|---|---|
 | 1 | Production R2 media bucket, separate from staging | Cloudflare R2 | Bucket exists, scoped token saved in Coolify only |
-| 2 | `cholokini-backups` bucket + bucket-scoped token | Cloudflare R2 | `backup-db.sh --check` succeeds on the VPS |
+| 2 | `cholokini-backups` bucket + bucket-scoped token | Cloudflare R2 | `backup-db.sh --check` succeeds on the VPS. Host role, age key, and scripts are already installed; the bucket, token, and `rclone.conf` are still missing |
 | 3 | `cdn.cholokinibd.shop` custom domain on the **production media** bucket | R2 → bucket → Settings → Custom domains | `https://cdn.cholokinibd.shop/<key>-800.webp` returns 200 |
 | 4 | Resend domain verified (SPF, DKIM, DMARC) | Resend | `mail-tester.com` score ≥ 9/10 |
 | 5 | Turnstile production keys | Cloudflare Turnstile | Widget loads on the production checkout |
@@ -105,7 +108,9 @@ unset OWNER_PASSWORD
   enabled with `max-age=31536000; includeSubDomains`.
 - Origin locked to Cloudflare: Authenticated Origin Pulls, or a firewall rule
   that only allows Cloudflare IP ranges on 80/443. Never expose Coolify's
-  admin port.
+  admin port. **Staging is done:** `DOCKER-USER` allows only Cloudflare ranges
+  on 80/443 and drops 8000/8080/6001/6002; the same rule set must be applied to
+  the production host.
 - WAF managed rules on. Do not enable a challenge on `/api/*` or checkout —
   Turnstile already covers order creation.
 - Cache rules: bypass `/admin`, `/api`, `/checkout`, `/cart`, `/order`; cache

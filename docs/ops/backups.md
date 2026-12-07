@@ -1,8 +1,29 @@
 # Backups and restore
 
-Status: scripts and units are in the repository; **not installed on the VPS
-yet**. The R2 bucket, the age key, and the rclone remote are one-time manual
-steps (see *Setup*). Until they exist, staging has no database backup.
+Status (2026-12-07): the host side is installed on the staging VPS — `age`,
+`rclone`, the `cholokini_backup` role, `/etc/cholokini/backup.env`, the age
+keypair, the scripts under `/opt/cholokini`, and the systemd timer (enabled).
+A dry-run dump/encrypt passed, and a full restore drill passed in **8 s**
+against a 1.2 MB dump (6 migrations, 8 products, 7 ledger rows, 19 MB
+restored). The drill used a local rclone target because the
+`cholokini-backups` bucket and its scoped token do not exist yet. Until they
+exist, the nightly timer has no remote and will fail.
+
+Outstanding: the R2 bucket and bucket-scoped token, `rclone.conf`, the
+healthchecks.io ping URL, the first real upload, and a restore drill from R2.
+
+Installed state (2026-12-07):
+
+| Component | State |
+|---|---|
+| `age`, `rclone` | installed on the host |
+| `cholokini_backup` role | exists, `login`, granted `pg_read_all_data` |
+| age keypair | generated; public key in `backup.env`, private key held offline (not on the VPS) |
+| `/etc/cholokini/backup.env` | root-owned, mode `0600` |
+| `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` enabled |
+| `/etc/cholokini/rclone.conf` | **missing** until the backup token exists |
+| `cholokini-backups` bucket | **missing** |
+| `BACKUP_PING_URL` | **missing** |
 
 ## What runs
 
@@ -69,14 +90,23 @@ private key, the backups cannot be restored by anyone, including you.
 
 ### 4. rclone remote
 
+Run this on the VPS so the secret never enters shell history or a command line:
+
 ```bash
-rclone config create r2 s3 \
-  provider=Cloudflare \
-  access_key_id=<R2 access key> \
-  secret_access_key=<R2 secret> \
-  endpoint=https://<ACCOUNT_ID>.r2.cloudflarestorage.com \
-  no_check_bucket=true
-mv ~/.config/rclone/rclone.conf /etc/cholokini/rclone.conf
+read -rp 'R2 account ID: ' R2_ACCOUNT_ID
+read -rsp 'R2 access key ID: ' R2_ACCESS_KEY_ID; echo
+read -rsp 'R2 secret access key: ' R2_SECRET_ACCESS_KEY; echo
+umask 077
+cat > /etc/cholokini/rclone.conf <<EOF
+[r2]
+type = s3
+provider = Cloudflare
+access_key_id = $R2_ACCESS_KEY_ID
+secret_access_key = $R2_SECRET_ACCESS_KEY
+endpoint = https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com
+no_check_bucket = true
+EOF
+unset R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY
 chmod 600 /etc/cholokini/rclone.conf
 ```
 
@@ -142,13 +172,16 @@ drill monthly and before launch.
 docker ps --format '{{.Names}}' | grep -i postgres
 docker exec -it <postgres-container> createdb -U <owner> cholokini_restore
 
-# 2. Restore the newest backup and run assertions.
+# 2. Copy the age identity from offline storage, restore the newest backup,
+#    then shred the copy.
+install -m 0600 /path/from/offline/age.key /root/cholokini-age.key
 TARGET='postgresql://<owner>:<password>@<db-host>:5432/cholokini_restore'
 BACKUP_ENV_FILE=/etc/cholokini/backup.env \
   /opt/cholokini/scripts/restore-db.sh \
   --latest \
-  --identity /etc/cholokini/age.key \
+  --identity /root/cholokini-age.key \
   --target "$TARGET"
+shred -u /root/cholokini-age.key
 ```
 
 The script refuses a target whose name does not contain `restore`, `scratch`,
@@ -161,7 +194,7 @@ Record each drill:
 
 | Date | Object | Size | RTO | Counts | Result |
 |---|---|---|---|---|---|
-| — | — | — | — | — | not run |
+| 2026-12-07 | local-remote drill dump (R2 pending) | 1.2 MB encrypted | 8 s | migrations 6, products 8, orders 0, ledger 7, 19 MB | pass — pipeline only, not an R2 drill |
 
 Drop the scratch database afterwards:
 
