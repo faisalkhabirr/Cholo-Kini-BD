@@ -5,7 +5,10 @@ Status (2026-12-08 Asia/Dhaka): the staging VPS backup path is live end to end.
 `/etc/cholokini/rclone.conf` is root `0600`, the healthchecks.io ping URL is
 configured, and the first real upload and a restore **from R2** passed. The
 drill restored the `20:09:47Z` object in **9 s**: 6 migrations, 8 products, 7
-ledger rows, 1 user, 20 MB.
+ledger rows, 1 user, 20 MB. The first unattended timer run fired at
+`20:34:32Z` on 2026-12-07 and passed in **7 s**, producing
+`cholokini-20261207T203434Z.dump.age`, updating the heartbeat, and pinging
+healthchecks.
 
 > **Key custody warning.** The usable age key is the one created
 > `2026-12-07T02:27:45Z` (public key `age1wua…`). As of 2026-12-08 its only copy

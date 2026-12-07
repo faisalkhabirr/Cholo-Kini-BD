@@ -96,8 +96,9 @@ the email outbox. Extending it is a small follow-up.
 
 ## Other signals
 
-- **Backups:** healthchecks.io ping from `backup-db.sh`; alert when the ping is
-  missing for 26 hours. See `docs/ops/backups.md`.
+- **Backups:** the healthchecks.io check is configured and pings after each
+  verified upload; alert when the ping is missing for 26 hours. See
+  `docs/ops/backups.md`.
 - **Disk:** Coolify shows host metrics; alert above 80%. The 150 GB disk holds
   images, PostgreSQL, and Docker layers.
 - **Email:** Resend webhooks and the `email_outbox` failure count; a bounce rate
