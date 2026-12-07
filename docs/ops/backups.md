@@ -3,11 +3,12 @@
 Status (2026-12-07): the host side is installed on the staging VPS — `age`,
 `rclone`, the `cholokini_backup` role, `/etc/cholokini/backup.env`, the age
 keypair, the scripts under `/opt/cholokini`, and the systemd timer (enabled).
-A dry-run dump/encrypt passed, and a full restore drill passed in **8 s**
-against a 1.2 MB dump (6 migrations, 8 products, 7 ledger rows, 19 MB
-restored). The drill used a local rclone target because the
-`cholokini-backups` bucket and its scoped token do not exist yet. Until they
-exist, the nightly timer has no remote and will fail.
+A dry-run dump/encrypt passed, a full upload/size-check/heartbeat run passed,
+and a restore drill passed in **8 s** against a 1.2 MB dump (6 migrations, 8
+products, 7 ledger rows, 19 MB restored). Both the upload test and the drill
+used a local rclone target because the `cholokini-backups` bucket and its
+scoped token do not exist yet. Until they exist, the nightly timer has no
+remote and will fail.
 
 Outstanding: the R2 bucket and bucket-scoped token, `rclone.conf`, the
 healthchecks.io ping URL, the first real upload, and a restore drill from R2.
