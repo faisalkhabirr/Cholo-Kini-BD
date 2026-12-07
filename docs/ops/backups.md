@@ -1,31 +1,37 @@
 # Backups and restore
 
-Status (2026-12-07): the host side is installed on the staging VPS — `age`,
-`rclone`, the `cholokini_backup` role, `/etc/cholokini/backup.env`, the age
-keypair, the scripts under `/opt/cholokini`, and the systemd timer (enabled and
-started; next run 02:30 Asia/Dhaka).
-A dry-run dump/encrypt passed, a full upload/size-check/heartbeat run passed,
-and a restore drill passed in **8 s** against a 1.2 MB dump (6 migrations, 8
-products, 7 ledger rows, 19 MB restored). Both the upload test and the drill
-used a local rclone target because the `cholokini-backups` bucket and its
-scoped token do not exist yet. Until they exist, the nightly timer has no
-remote and will fail.
+Status (2026-12-08 Asia/Dhaka): the staging VPS backup path is live end to end.
+`cholokini-backups` is a private bucket with a bucket-scoped token,
+`/etc/cholokini/rclone.conf` is root `0600`, the healthchecks.io ping URL is
+configured, and the first real upload and a restore **from R2** passed. The
+drill restored the `20:09:47Z` object in **9 s**: 6 migrations, 8 products, 7
+ledger rows, 1 user, 20 MB.
 
-Outstanding: the R2 bucket and bucket-scoped token, `rclone.conf`, the
-healthchecks.io ping URL, the first real upload, and a restore drill from R2.
+> **Key custody warning.** The usable age key is the one created
+> `2026-12-07T02:27:45Z` (public key `age1wua…`). As of 2026-12-08 its only copy
+> is `~/.config/cholokini/age.key` on the owner's machine. Move it to offline
+> storage and keep a second copy; without it the backups cannot be restored.
 
-Installed state (2026-12-07):
+The five objects uploaded before `20:07Z` on 2026-12-07 were encrypted to an
+earlier age recipient whose private key was not retained. They are
+unrecoverable and will age out under the 30-day retention; do not use them for
+a drill. The `20:07:28Z` and later objects use the offline key above.
+
+Outstanding: UptimeRobot monitors and the Sentry DSN (see
+`docs/ops/monitoring.md`).
+
+Installed state (2026-12-08):
 
 | Component | State |
 |---|---|
-| `age`, `rclone` | installed on the host |
+| `age`, `rclone` | installed on the host (`rclone` 1.60.1) |
 | `cholokini_backup` role | exists, `login`, granted `pg_read_all_data` |
-| age keypair | generated; public key in `backup.env`, private key held offline (not on the VPS) |
-| `/etc/cholokini/backup.env` | root-owned, mode `0600` |
+| age keypair | public key in `backup.env`; private key held offline, currently only at `~/.config/cholokini/age.key` |
+| `/etc/cholokini/backup.env` | root-owned, mode `0600`; one `BACKUP_PING_URL` |
 | `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` enabled and started |
-| `/etc/cholokini/rclone.conf` | **missing** until the backup token exists |
-| `cholokini-backups` bucket | **missing** |
-| `BACKUP_PING_URL` | **missing** |
+| `/etc/cholokini/rclone.conf` | present, root-owned, mode `0600` |
+| `cholokini-backups` bucket | private; bucket-scoped token with Object Read & Write |
+| `BACKUP_PING_URL` | configured; ping follows a verified upload |
 
 ## What runs
 
@@ -37,11 +43,15 @@ Installed state (2026-12-07):
 - The dump is validated with `pg_restore --list`, encrypted with `age` on the
   host, uploaded with `rclone`, and its remote size is compared with the local
   size before the run is considered successful.
+- Uploads pass `--s3-no-head`. Without it, rclone 1.60.1 sends a
+  `HEAD …?versionId=` after the PUT; R2 answers `501 Not Implemented` and
+  rclone retries the upload. The size check after the upload is the integrity
+  check.
 - Objects: `db/daily/cholokini-<UTC timestamp>.dump.age`, plus a Sunday copy
   under `db/weekly/`. Daily copies are kept 30 days, weekly copies 84 days
   (30 daily + 12 weekly).
-- A heartbeat file and an optional healthchecks.io ping are updated only after
-  a verified upload.
+- The heartbeat file and the healthchecks.io ping are updated only after a
+  verified upload.
 
 Why systemd and not pg-boss: the backup must still run when the app, the
 worker, or pg-boss is down. This is the same reason it does not live in
@@ -88,7 +98,9 @@ age-keygen -y /etc/cholokini/age.key   # prints the public key
 
 Copy `/etc/cholokini/age.key` to offline storage (password manager or an
 encrypted USB stick) and keep the public key in the env file. Without the
-private key, the backups cannot be restored by anyone, including you.
+private key, the backups cannot be restored by anyone, including you. Before
+the first backup, confirm that `age-keygen -y /etc/cholokini/age.key` prints
+exactly the value in `BACKUP_AGE_RECIPIENT`.
 
 ### 4. rclone remote
 
@@ -170,14 +182,19 @@ Gate 2 requires a restore into a scratch database in under two hours. Run the
 drill monthly and before launch.
 
 ```bash
-# 1. Create an empty scratch database on the same PostgreSQL instance.
+# 1. Recreate an empty scratch database owned by the restoring role. Do this
+#    before every drill: pg_restore --clean cannot clean a previously restored
+#    pg-boss partition set. Never run these drops against the app database.
 docker ps --format '{{.Names}}' | grep -i postgres
-docker exec -it <postgres-container> createdb -U <owner> cholokini_restore
+docker exec -it <postgres-container> psql -U postgres \
+  -c 'DROP DATABASE IF EXISTS cholokini_restore WITH (FORCE)'
+docker exec -it <postgres-container> psql -U postgres \
+  -c 'CREATE DATABASE cholokini_restore OWNER <restore-role>'
 
 # 2. Copy the age identity from offline storage, restore the newest backup,
 #    then shred the copy.
 install -m 0600 /path/from/offline/age.key /root/cholokini-age.key
-TARGET='postgresql://<owner>:<password>@<db-host>:5432/cholokini_restore'
+TARGET='postgresql://<restore-role>:<password>@<db-host>:5432/cholokini_restore'
 BACKUP_ENV_FILE=/etc/cholokini/backup.env \
   /opt/cholokini/scripts/restore-db.sh \
   --latest \
@@ -186,17 +203,33 @@ BACKUP_ENV_FILE=/etc/cholokini/backup.env \
 shred -u /root/cholokini-age.key
 ```
 
-The script refuses a target whose name does not contain `restore`, `scratch`,
-or `drill` unless `--force` is passed, restores with `--exit-on-error`, and
-prints migration/product/order/ledger counts plus the elapsed RTO. It fails if
-migrations are missing, if products are empty (override with `--allow-empty`
-for a schema-only drill), or if the RTO exceeds 7200 seconds.
+The scratch database must be owned by the role in the target URL, or that role
+needs `CREATE` on the database; otherwise `pg_restore` fails with
+`permission denied for database`. The script refuses a target whose name does
+not contain `restore`, `scratch`, or `drill` unless `--force` is passed,
+restores with `--exit-on-error`, and prints migration/product/order/ledger
+counts plus the elapsed RTO. It fails if migrations are missing, if products
+are empty (override with `--allow-empty` for a schema-only drill), or if the
+RTO exceeds 7200 seconds.
 
 Record each drill:
 
 | Date | Object | Size | RTO | Counts | Result |
 |---|---|---|---|---|---|
 | 2026-12-07 | local-remote drill dump (R2 pending) | 1.2 MB encrypted | 8 s | migrations 6, products 8, orders 0, ledger 7, 19 MB | pass — pipeline only, not an R2 drill |
+| 2026-12-08 | `db/daily/cholokini-20261207T200947Z.dump.age` | 1.4 MB encrypted | 9 s | migrations 6, products 8, orders 0, ledger 7, users 1, 20 MB | **pass — real R2 download, decrypt, and restore** |
+
+Drill notes (2026-12-08):
+
+- The first R2 attempt failed with `age: error: no identity matched any of the
+  recipients`. The env had an earlier recipient whose private key was not
+  retained. It was changed to the key we hold, and a fresh backup was taken
+  before the successful drill.
+- The second attempt failed with `permission denied for database`: the scratch
+  DB was owned by `postgres` while the target role was `cholokini_backup`.
+  Recreating it with the correct owner fixed it.
+- The VPS copy of the key was shredded after the drill; `shred -u` is not a
+  guarantee on every filesystem, so treat the host as having held the key.
 
 Drop the scratch database afterwards:
 
@@ -209,9 +242,9 @@ identity must be retrieved from offline storage first.
 
 ## Monitoring
 
-- `BACKUP_PING_URL` (healthchecks.io or similar) is pinged only after the
-  upload size check passes. Configure the check with a 26-hour period so a
-  missing nightly run alerts.
+- `BACKUP_PING_URL` (healthchecks.io) is pinged only after the upload size
+  check passes. The check is configured for a 26-hour period so a missing
+  nightly run alerts.
 - The heartbeat file is `/var/lib/cholokini-backup/last-success`. Anything
   older than 26 hours means the last run failed.
 - Journal: `journalctl -u cholokini-backup.service --since -7d`.
@@ -232,13 +265,18 @@ rclone lsl r2:cholokini-backups/db/daily | sort -k2 | tail -3
 | `dump is not a readable pg_dump archive` | truncated dump or disk full | check `df -h /tmp`, re-run manually |
 | `upload size mismatch` | interrupted upload | re-run; check R2 bucket permissions |
 | `WARN: could not prune` | token lacks delete permission | token needs Object Read & Write |
+| `501 Not Implemented` after upload | rclone versioned HEAD on R2 | keep `--s3-no-head`; upgrade rclone if it returns |
+| `age: error: no identity matched any of the recipients` | `BACKUP_AGE_RECIPIENT` does not match the identity | use the key whose public key is in `backup.env`; re-run a drill after any key change |
+| `permission denied for database` during restore | scratch DB owner is not the restore role | recreate with `OWNER <restore-role>` or `ALTER DATABASE … OWNER TO` |
 
 ## Security
 
 - Backups contain customer names, phones, addresses, and order history. The
   bucket is private; objects are encrypted with age before they leave the VPS.
 - `/etc/cholokini/backup.env` and `rclone.conf` are `0600` root-only. The age
-  private key is kept offline; only the public key is on the server.
+  private key is kept offline; only the public key is on the server. The current
+  only copy is `~/.config/cholokini/age.key` on the owner's machine — move it to
+  offline storage and keep a second copy.
 - The R2 token is scoped to the backup bucket only. Rotate it if the VPS is
   rebuilt.
 - The script never prints `DATABASE_URL`, the age key, or the R2 secret.

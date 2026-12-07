@@ -185,7 +185,7 @@ image is gone.
 | SSE: `/api/v1/admin/events` stays open, heartbeats, reconnects with `Last-Event-ID` | Same |
 | COD order → `/admin/emails` shows `sent` | Needs Resend on staging and a real inbox |
 | 2,000-VU spike, 1,000 products / 10,000 orders | Staging catalogue is 8 products |
-| Sentry DSN and UptimeRobot monitors | WP19 owner-side; the host restore drill has passed (`docs/ops/backups.md`) |
+| Sentry DSN and UptimeRobot monitors | WP19 owner-side; the real R2 restore drill passed in 9 s on 2026-12-08 (`docs/ops/backups.md`) |
 | Real-device screen reader | Hardware |
 | `cdn.cholokinibd.shop` | Must be active before the first **production** upload, because `base_url` is frozen into `product_images` at upload time |
 

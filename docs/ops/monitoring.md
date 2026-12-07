@@ -1,9 +1,10 @@
 # Monitoring and alerts
 
-Status (2026-12-07): UptimeRobot checks are not created yet. Sentry is wired
+Status (2026-12-08): the healthchecks.io backup check is configured and pings
+after a verified upload; the first real run and a 9 s restore from R2 passed
+(`docs/ops/backups.md`). UptimeRobot checks are not created yet. Sentry is wired
 (ADR-0011) but has no project or DSN, so the SDK stays disabled; `/api/health`
-reports `"sentry":"disabled"` until `SENTRY_DSN` is set. The backup heartbeat
-exists on the VPS but no healthchecks.io ping URL has been created.
+reports `"sentry":"disabled"` until `SENTRY_DSN` is set.
 
 ## UptimeRobot
 

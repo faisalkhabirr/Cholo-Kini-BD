@@ -189,8 +189,10 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 name="cholokini-${timestamp}.dump.age"
 daily="$RCLONE_REMOTE:$R2_BUCKET/$BACKUP_PREFIX/daily/$name"
 
+# --s3-no-head avoids rclone's post-upload HEAD with ?versionId, which R2
+# answers with 501; the size check below is the integrity check.
 log "uploading $daily"
-rclone_cmd copyto "$encrypted" "$daily" --immutable
+rclone_cmd copyto "$encrypted" "$daily" --immutable --s3-no-head
 
 remote_bytes="$(rclone_cmd lsl "$daily" | awk 'NR == 1 { print $1 }')"
 [[ "$remote_bytes" == "$plain_bytes" ]] ||
@@ -199,7 +201,7 @@ remote_bytes="$(rclone_cmd lsl "$daily" | awk 'NR == 1 { print $1 }')"
 if [[ "$(date -u +%u)" == "7" ]]; then
   weekly="$RCLONE_REMOTE:$R2_BUCKET/$BACKUP_PREFIX/weekly/$name"
   log "uploading weekly copy $weekly"
-  if ! rclone_cmd copyto "$encrypted" "$weekly" --immutable; then
+  if ! rclone_cmd copyto "$encrypted" "$weekly" --immutable --s3-no-head; then
     log "WARN: weekly copy failed; the daily copy is still valid"
   fi
 fi
