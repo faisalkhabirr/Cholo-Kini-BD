@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+#
+# Forced SSH command for the GitHub Actions deploy key.
+#
+# The origin firewall accepts only Cloudflare ranges on 80/443, so GitHub
+# runners cannot call Coolify's public deploy webhook. The deploy job connects
+# to the restricted `deploy` key instead; sshd runs this script as root through
+# sudo. The Coolify API token arrives on stdin, is used once, and is never
+# written to disk or exposed on a command line.
+#
+# Install:
+#   install -m 0755 deploy/bin/cholokini-trigger-deploy \
+#     /usr/local/sbin/cholokini-trigger-deploy
+#   printf '%s\n' "http://127.0.0.1:8000/api/v1/deploy?uuid=<app-uuid>" \
+#     > /etc/cholokini/coolify-deploy.url
+#   chmod 600 /etc/cholokini/coolify-deploy.url
+#
+# authorized_keys:
+#   command="sudo /usr/local/sbin/cholokini-trigger-deploy",restrict \
+#     ssh-ed25519 AAAA... github-actions-deploy
+set -euo pipefail
+umask 077
+
+read -r TOKEN || true
+if [ -z "${TOKEN:-}" ]; then
+  echo "deploy: no token on stdin" >&2
+  exit 1
+fi
+
+URL_FILE=/etc/cholokini/coolify-deploy.url
+if [ ! -r "$URL_FILE" ]; then
+  echo "deploy: missing $URL_FILE" >&2
+  exit 1
+fi
+URL=$(cat "$URL_FILE")
+
+body=$(mktemp)
+trap 'rm -f "$body"' EXIT
+status=$(curl -sS --max-time 120 -o "$body" -w '%{http_code}' \
+  --request POST \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "Accept: application/json" \
+  "$URL") || status=000
+
+echo "coolify HTTP $status"
+head -c 400 "$body"
+echo
+echo "$(date -Is) status=$status" >>/var/log/cholokini-deploy.log
+
+case "$status" in
+  2*) exit 0 ;;
+  401) echo "deploy: Coolify rejected the API token (401)" >&2; exit 1 ;;
+  403) echo "deploy: Coolify refused the request (403)" >&2; exit 1 ;;
+  404) echo "deploy: Coolify resource not found (404)" >&2; exit 1 ;;
+  *) echo "deploy: unexpected HTTP $status" >&2; exit 1 ;;
+esac

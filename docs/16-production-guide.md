@@ -105,22 +105,39 @@ before retrying. Never use `drizzle-kit push` to recover.
 ### Automatic staging deploys from CI
 
 `.github/workflows/ci.yml` deploys staging after `pnpm lint`, `typecheck`, the
-database seeds, unit tests, and `build` all pass on a push to `main`. Two
+database seeds, unit tests, and `build` all pass on a push to `main`. Three
 repository secrets are required:
 
 | Secret | Where to get it |
 |---|---|
-| `COOLIFY_STAGING_WEBHOOK` | Coolify → application → **Webhooks** → *Deploy webhook URL* |
+| `DEPLOY_SSH_KEY` | Private key of the restricted `github-actions-deploy` key in `/home/deploy/.ssh/authorized_keys` |
+| `DEPLOY_KNOWN_HOSTS` | `ssh-keyscan -t ed25519 144.79.218.147` — pins the host key |
 | `COOLIFY_API_TOKEN` | Coolify → **Keys & Tokens** → **API Tokens** → new token with the **deploy** permission only |
 
-The webhook is `POST /api/v1/deploy` and authenticates with
-`Authorization: Bearer <token>`; the URL alone returns 401. Self-hosted Coolify
-must also have **API access** enabled under *Settings → Advanced*. If the token
-is restricted by **Allowed IPs**, leave it empty for GitHub-hosted runners,
-whose addresses are not fixed.
+The origin firewall accepts only Cloudflare ranges on 80/443, so a GitHub
+runner cannot call Coolify's deploy webhook directly. The job instead connects
+to `deploy@144.79.218.147` on port 22 with a key restricted to
+`command="sudo /usr/local/sbin/cholokini-trigger-deploy",restrict`. That script
+POSTs the token from stdin to `http://127.0.0.1:8000/api/v1/deploy?uuid=...`
+and logs the HTTP status to `/var/log/cholokini-deploy.log`. The token is never
+written to disk or exposed on a command line. `COOLIFY_STAGING_WEBHOOK` is no
+longer used and can be deleted.
 
-When either secret is missing, the job logs a warning annotation and skips the
-deploy instead of failing the build. The run is green, so check the
+One-time host setup (the script is in the repository):
+
+```bash
+install -m 0755 deploy/bin/cholokini-trigger-deploy \
+  /usr/local/sbin/cholokini-trigger-deploy
+install -d -m 0700 /etc/cholokini
+printf '%s\n' 'http://127.0.0.1:8000/api/v1/deploy?uuid=<app-uuid>' \
+  > /etc/cholokini/coolify-deploy.url
+chmod 600 /etc/cholokini/coolify-deploy.url
+# Append the public key with:
+# command="sudo /usr/local/sbin/cholokini-trigger-deploy",restrict ssh-ed25519 ...
+```
+
+When any of the three secrets is missing, the job logs a warning annotation and
+skips the deploy instead of failing the build. The run is green, so check the
 `deploy-staging` job before assuming a push reached staging. To deploy without
 a new commit, run the workflow from the Actions tab (**Run workflow**); the
 deploy job still waits for every `ci` step to pass.
