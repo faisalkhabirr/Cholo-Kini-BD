@@ -2,7 +2,8 @@
 
 Status (2026-12-07): the host side is installed on the staging VPS — `age`,
 `rclone`, the `cholokini_backup` role, `/etc/cholokini/backup.env`, the age
-keypair, the scripts under `/opt/cholokini`, and the systemd timer (enabled).
+keypair, the scripts under `/opt/cholokini`, and the systemd timer (enabled and
+started; next run 02:30 Asia/Dhaka).
 A dry-run dump/encrypt passed, a full upload/size-check/heartbeat run passed,
 and a restore drill passed in **8 s** against a 1.2 MB dump (6 migrations, 8
 products, 7 ledger rows, 19 MB restored). Both the upload test and the drill
@@ -21,7 +22,7 @@ Installed state (2026-12-07):
 | `cholokini_backup` role | exists, `login`, granted `pg_read_all_data` |
 | age keypair | generated; public key in `backup.env`, private key held offline (not on the VPS) |
 | `/etc/cholokini/backup.env` | root-owned, mode `0600` |
-| `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` enabled |
+| `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` enabled and started |
 | `/etc/cholokini/rclone.conf` | **missing** until the backup token exists |
 | `cholokini-backups` bucket | **missing** |
 | `BACKUP_PING_URL` | **missing** |

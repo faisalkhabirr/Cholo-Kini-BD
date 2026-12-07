@@ -203,6 +203,11 @@ Resolved 2026-12-07:
   `orders.expire-due` every 5 minutes, `orders.ship-deadline-alerts` every 15
   minutes, and `inventory.reconcile` at 20:00 UTC (02:00 Asia/Dhaka).
 - **TLS.** Staging certificate is valid until 2027-03-07.
+- **CI deploy path.** The direct Coolify webhook from GitHub timed out after
+  the origin lock (`curl` exit 28). The `deploy-staging` job now connects over
+  SSH with a key restricted to one forced command; the Coolify token arrives on
+  stdin. The next run deployed successfully and `uptimeSeconds` reset, proving
+  the new container. See `docs/16-production-guide.md`.
 
 ## Follow-ups filed
 
