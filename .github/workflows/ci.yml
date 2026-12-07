@@ -63,11 +63,16 @@ jobs:
 
   # Gate 2 requires staging to deploy through CI, not by hand. This job runs
   # only after every check above passes: on a push to main, or when an operator
-  # re-runs the workflow from the Actions tab. It needs two repository secrets:
-  #   COOLIFY_STAGING_WEBHOOK - the resource's "Deploy webhook URL"
-  #   COOLIFY_API_TOKEN       - a Coolify API token with the "deploy" permission
-  # The endpoint is POST /api/v1/deploy and requires a Bearer token; the URL
-  # alone is not enough. Self-hosted Coolify also needs API access enabled.
+  # re-runs the workflow from the Actions tab. It needs three repository
+  # secrets:
+  #   DEPLOY_SSH_KEY       - private key for the restricted github-actions-deploy
+  #                          key on the VPS
+  #   DEPLOY_KNOWN_HOSTS   - pinned host key for 144.79.218.147
+  #   COOLIFY_API_TOKEN    - a Coolify API token with the "deploy" permission
+  # The origin firewall only accepts Cloudflare ranges on 80/443, so a GitHub
+  # runner cannot call the Coolify webhook directly. Port 22 is open to the
+  # restricted deploy key; its forced command POSTs to Coolify on 127.0.0.1.
+  # The token is sent on stdin over SSH — never in an argument, file, or log.
   deploy-staging:
     needs: ci
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
@@ -88,34 +93,26 @@ jobs:
       - name: Trigger Coolify deploy
         id: deploy
         env:
-          WEBHOOK: ${{ secrets.COOLIFY_STAGING_WEBHOOK }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
         run: |
-          if [ -z "$WEBHOOK" ] || [ -z "$TOKEN" ]; then
-            echo "::warning::Coolify deploy secrets are incomplete (need COOLIFY_STAGING_WEBHOOK and COOLIFY_API_TOKEN); staging was not deployed."
+          if [ -z "$SSH_KEY" ] || [ -z "$KNOWN_HOSTS" ] || [ -z "$TOKEN" ]; then
+            echo "::warning::Deploy secrets are incomplete (need DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, COOLIFY_API_TOKEN); staging was not deployed."
             echo "deployed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          body=$(mktemp)
-          status=$(curl -sS --max-time 30 -o "$body" -w '%{http_code}' \
-            --request POST \
-            --header "Authorization: Bearer $TOKEN" \
-            --header "Accept: application/json" \
-            "$WEBHOOK")
-          echo "Coolify responded with HTTP $status"
-          head -c 400 "$body" | tr '\n' ' '
-          echo
-          if [ -z "$status" ] || [ "$status" = "000" ]; then
-            echo "::error::Could not reach the Coolify deploy webhook; check that the URL is public and the DNS resolves from GitHub runners."
-            exit 1
-          fi
-          case "$status" in
-            2*) ;;
-            401) echo "::error::Coolify rejected the API token (401). Recreate COOLIFY_API_TOKEN with the 'deploy' permission."; exit 1 ;;
-            403) echo "::error::Coolify refused the request (403). Enable API access in Settings > Advanced, or allow GitHub's runners in Allowed IPs."; exit 1 ;;
-            404) echo "::error::Coolify could not find the resource (404). COOLIFY_STAGING_WEBHOOK must be the application's Deploy webhook URL, including its uuid."; exit 1 ;;
-            *) echo "::error::Coolify rejected the deploy webhook with HTTP $status."; exit 1 ;;
-          esac
+          key="$RUNNER_TEMP/deploy_key"
+          install -m 600 /dev/null "$key"
+          printf '%s\n' "$SSH_KEY" > "$key"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          printf '%s' "$TOKEN" | ssh -T -i "$key" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 \
+            deploy@144.79.218.147
           echo "deployed=true" >> "$GITHUB_OUTPUT"
 
       # The webhook returns before the new container ships, and Coolify keeps
