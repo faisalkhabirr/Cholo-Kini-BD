@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { handleApiError } from "@/lib/api-problem";
+import { handleApiError, problem } from "@/lib/api-problem";
 import { assertSameOrigin, requireRequestPermission } from "@/modules/auth/guard";
 import { uploadProductImages } from "@/modules/catalog/service";
 
@@ -18,16 +18,7 @@ export async function POST(
     const form = await request.formData();
     const files = form.getAll("files");
     if (files.length === 0) {
-      return NextResponse.json(
-        {
-          type: "https://cholokinibd.shop/problems/no-files",
-          title: "NO_FILES",
-          status: 400,
-          detail: "Choose at least one image.",
-          code: "NO_FILES",
-        },
-        { status: 400, headers: { "content-type": "application/problem+json" } },
-      );
+      return problem(400, "NO_FILES", "NO_FILES", "Choose at least one image.");
     }
 
     const buffers: Buffer[] = [];
@@ -36,15 +27,11 @@ export async function POST(
         continue;
       }
       if (entry.size > MAX_FILE_BYTES) {
-        return NextResponse.json(
-          {
-            type: "https://cholokinibd.shop/problems/file-too-large",
-            title: "FILE_TOO_LARGE",
-            status: 400,
-            detail: `${entry.name} is larger than 8 MB.`,
-            code: "FILE_TOO_LARGE",
-          },
-          { status: 400, headers: { "content-type": "application/problem+json" } },
+        return problem(
+          400,
+          "FILE_TOO_LARGE",
+          "FILE_TOO_LARGE",
+          `${entry.name} is larger than 8 MB.`,
         );
       }
       buffers.push(Buffer.from(await entry.arrayBuffer()));

@@ -1,3 +1,5 @@
+import { SUPPORT_EMAIL } from "@/lib/contact";
+
 export type PolicySection = {
   heading: string;
   paragraphs?: string[];
@@ -89,7 +91,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Contact",
         paragraphs: [
-          "Questions about privacy can be sent to support@cholokinibd.shop. We aim to reply within one business day.",
+          `Questions about privacy can be sent to ${SUPPORT_EMAIL}. We aim to reply within one business day.`,
         ],
       },
     ],
@@ -159,7 +161,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Contact",
         paragraphs: [
-          "Questions about these terms can be sent to support@cholokinibd.shop. We aim to reply within one business day.",
+          `Questions about these terms can be sent to ${SUPPORT_EMAIL}. We aim to reply within one business day.`,
         ],
       },
     ],
@@ -204,7 +206,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "How to start a return",
         paragraphs: [
-          "Email support@cholokinibd.shop with your order number, the phone number used at checkout, what is wrong, and a photo if the item is damaged or defective. We will confirm whether the return is approved and give you the next steps.",
+          `Email ${SUPPORT_EMAIL} with your order number, the phone number used at checkout, what is wrong, and a photo if the item is damaged or defective. We will confirm whether the return is approved and give you the next steps.`,
         ],
       },
       {
@@ -216,7 +218,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Contact",
         paragraphs: [
-          "Returns questions can be sent to support@cholokinibd.shop. Include the order number so we can find the order quickly.",
+          `Returns questions can be sent to ${SUPPORT_EMAIL}. Include the order number so we can find the order quickly.`,
         ],
       },
     ],
@@ -275,7 +277,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Contact",
         paragraphs: [
-          "Delivery questions can be sent to support@cholokinibd.shop. Include the order number and the phone number used at checkout.",
+          `Delivery questions can be sent to ${SUPPORT_EMAIL}. Include the order number and the phone number used at checkout.`,
         ],
       },
     ],

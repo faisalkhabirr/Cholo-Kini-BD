@@ -1,4 +1,6 @@
-export const SUPPORT_EMAIL = "support@cholokinibd.shop";
+import { env } from "@/lib/env";
+
+export const SUPPORT_EMAIL = env.SUPPORT_EMAIL;
 
 /**
  * Business contact numbers. Leave empty until the real numbers are ready;

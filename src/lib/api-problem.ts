@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { env } from "@/lib/env";
 import { AuthError } from "@/modules/auth/errors";
 import { CatalogError } from "@/modules/catalog/errors";
 import { CheckoutError } from "@/modules/checkout/errors";
@@ -8,7 +9,12 @@ import { MediaError } from "@/modules/media/errors";
 import { EmailError } from "@/modules/notifications/types";
 import { OrderError } from "@/modules/orders/errors";
 
-const BASE = "https://cholokinibd.shop/problems";
+const BASE = new URL("/problems", env.APP_URL).toString().replace(/\/+$/, "");
+
+/** Absolute RFC 7807 `type` URI for a problem code. */
+export function problemType(code: string): string {
+  return `${BASE}/${code.toLowerCase()}`;
+}
 
 export function problem(
   status: number,
@@ -19,7 +25,7 @@ export function problem(
 ) {
   return NextResponse.json(
     {
-      type: `${BASE}/${code.toLowerCase()}`,
+      type: problemType(code),
       title,
       status,
       detail,

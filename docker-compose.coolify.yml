@@ -9,7 +9,7 @@
 #   Base Directory:  /
 #   Compose file:    /docker-compose.coolify.yml
 #   Advanced:        Connect to predefined network (so DATABASE_URL resolves)
-#   Domain:          https://staging.cholokinibd.shop -> service "web", port 3000
+#   Domain:          https://staging.threecartbd.shop -> service "web", port 3000
 #   Indexing:        Noindex
 #
 # Environment variables referenced below are created in Coolify. Keep secrets
@@ -21,7 +21,8 @@ x-app-environment: &app-environment
   NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?}
   SITE_NOINDEX: ${SITE_NOINDEX:-false}
   AUTH_ENCRYPTION_KEY: ${AUTH_ENCRYPTION_KEY:?}
-  TOTP_ISSUER: "${TOTP_ISSUER:-Cholo Kini}"
+  TOTP_ISSUER: "${TOTP_ISSUER:-ThreeCart}"
+  SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
 
   DATABASE_URL: ${DATABASE_URL:?}
 
