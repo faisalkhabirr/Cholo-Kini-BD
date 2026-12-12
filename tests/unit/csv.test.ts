@@ -18,7 +18,7 @@ describe("csvCell", () => {
   });
 
   it("leaves ordinary values alone", () => {
-    expect(csvCell("CK-20261126-0001")).toBe("CK-20261126-0001");
+    expect(csvCell("TC-20261126-0001")).toBe("TC-20261126-0001");
     expect(csvCell(42)).toBe("42");
     expect(csvCell(null)).toBe("");
   });

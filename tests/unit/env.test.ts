@@ -8,7 +8,7 @@ describe("envSchema", () => {
       DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
       APP_URL: "http://localhost:3000",
       AUTH_ENCRYPTION_KEY: "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
-      TOTP_ISSUER: "Cholo Kini",
+      TOTP_ISSUER: "ThreeCart",
     });
 
     expect(result.success).toBe(true);

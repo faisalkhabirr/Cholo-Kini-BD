@@ -1,9 +1,9 @@
-# Cholo Kini — master plan
+# ThreeCart — master plan
 
 **Status:** WP0–WP16 complete locally; WP17 next.
 **Scope:** Public storefront + staff admin portal for an imported-accessories business in Bangladesh. COD orders, phone confirmation, one warehouse, one Singapore/Dhaka VPS.
-**Working brand:** Cholo Kini BD.
-**Domain:** `cholokinibd.shop` (optional until staging; verify price/renewal and own it in the company name).
+**Working brand:** ThreeCart.
+**Domain:** `threecartbd.shop` (optional until staging; verify price/renewal and own it in the company name).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB / 4 CPU / 150 GB / 3 TB — ৳2,800/month, monthly. No remote backup; R2 backup is mandatory.
 **Database:** PostgreSQL 16 on the VPS.
 
@@ -93,7 +93,7 @@ Core tables:
 - unique outbox dedupe key
 - last active owner cannot be removed/demoted
 
-**Order number:** `CK-YYYYMMDD-####` from a sequence. Confirmation uses an unguessable access key, not the order number alone.
+**Order number:** `TC-YYYYMMDD-####` from a sequence. Confirmation uses an unguessable access key, not the order number alone.
 
 ---
 

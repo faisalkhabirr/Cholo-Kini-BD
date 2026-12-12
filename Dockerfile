@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Cholo Kini deployment image. Build targets:
+# ThreeCart deployment image. Build targets:
 #   web      - Next.js standalone server
 #   worker   - pg-boss worker (tsx runtime)
 #   migrator - one-shot Drizzle migration runner

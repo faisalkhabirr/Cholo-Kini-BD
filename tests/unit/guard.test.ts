@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { assertSameOrigin } from "@/modules/auth/guard";
 
 function request(headers: Record<string, string>) {
-  return new NextRequest("https://cholokinibd.shop/api/v1/admin/orders", {
+  return new NextRequest("https://threecartbd.shop/api/v1/admin/orders", {
     method: "POST",
     headers,
   });
@@ -13,7 +13,7 @@ describe("assertSameOrigin", () => {
   it("accepts a matching Origin", () => {
     expect(() =>
       assertSameOrigin(
-        request({ origin: "https://cholokinibd.shop", host: "cholokinibd.shop" }),
+        request({ origin: "https://threecartbd.shop", host: "threecartbd.shop" }),
       ),
     ).not.toThrow();
   });
@@ -21,7 +21,7 @@ describe("assertSameOrigin", () => {
   it("accepts same-origin Sec-Fetch-Site without Origin", () => {
     expect(() =>
       assertSameOrigin(
-        request({ "sec-fetch-site": "same-origin", host: "cholokinibd.shop" }),
+        request({ "sec-fetch-site": "same-origin", host: "threecartbd.shop" }),
       ),
     ).not.toThrow();
   });
@@ -29,20 +29,20 @@ describe("assertSameOrigin", () => {
   it("rejects cross-site requests", () => {
     expect(() =>
       assertSameOrigin(
-        request({ origin: "https://evil.example", host: "cholokinibd.shop" }),
+        request({ origin: "https://evil.example", host: "threecartbd.shop" }),
       ),
     ).toThrowError(/Cross-origin/);
 
     expect(() =>
       assertSameOrigin(
-        request({ "sec-fetch-site": "cross-site", host: "cholokinibd.shop" }),
+        request({ "sec-fetch-site": "cross-site", host: "threecartbd.shop" }),
       ),
     ).toThrowError(/Cross-origin/);
   });
 
   it("rejects browser requests with no origin or fetch-site signal", () => {
     expect(() =>
-      assertSameOrigin(request({ host: "cholokinibd.shop" })),
+      assertSameOrigin(request({ host: "threecartbd.shop" })),
     ).toThrowError(/Origin or Sec-Fetch-Site/);
   });
 });

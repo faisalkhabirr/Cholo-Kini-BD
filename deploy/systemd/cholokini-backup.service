@@ -1,5 +1,5 @@
 [Unit]
-Description=Cholo Kini encrypted PostgreSQL backup to R2
+Description=ThreeCart encrypted PostgreSQL backup to R2
 Documentation=file:/opt/cholokini/docs/ops/backups.md
 Wants=network-online.target
 After=network-online.target docker.service

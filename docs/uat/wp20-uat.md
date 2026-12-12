@@ -4,7 +4,7 @@ Purpose: prove that staff can run the store without a developer. This is the
 Gate 2 UAT sign-off, not a second round of engineering QA — `pnpm test`,
 k6, Lighthouse, and the security checks already happened in WP16–WP18.
 
-Environment: `https://staging.cholokinibd.shop` (noindex). **Never** do UAT
+Environment: `https://staging.threecartbd.shop` (noindex). **Never** do UAT
 against production, and never use a real customer's name, phone, or address.
 
 Who: one **Manager** drives. The **Owner** observes and fixes access problems.
@@ -144,7 +144,7 @@ extension). To see it live on staging, in the Coolify PostgreSQL terminal:
 
 ```sql
 update orders set ship_by = now() - interval '1 minute'
-where status = 'confirmed' and order_number = 'CK-...';
+where status = 'confirmed' and order_number = 'TC-...';
 ```
 
 Within 5 minutes the worker expires it, releases the reservation, and writes

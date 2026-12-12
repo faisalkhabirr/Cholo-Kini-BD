@@ -1,5 +1,5 @@
 [Unit]
-Description=Nightly Cholo Kini PostgreSQL backup
+Description=Nightly ThreeCart PostgreSQL backup
 Documentation=file:/opt/cholokini/docs/ops/backups.md
 
 [Timer]

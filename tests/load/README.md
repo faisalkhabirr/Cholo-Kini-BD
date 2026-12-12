@@ -47,7 +47,7 @@ Staging is a single Node process on 4 vCPU. It is for correctness and
 reachability, not capacity proof. Use a small run:
 
 ```bash
-BASE_URL=https://staging.cholokinibd.shop \
+BASE_URL=https://staging.threecartbd.shop \
 PDP_SLUG=baby-nail-trimmer \
 VUS=50 DURATION=3m RAMP=30 \
 k6 run tests/load/browse.js

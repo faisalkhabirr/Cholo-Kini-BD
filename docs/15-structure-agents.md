@@ -3,7 +3,7 @@
 ## 1. Repository structure
 
 ```text
-cholo-kini/
+threecart/
 ├─ AGENTS.md
 ├─ plan.md
 ├─ README.md

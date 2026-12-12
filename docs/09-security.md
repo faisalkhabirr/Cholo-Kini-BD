@@ -151,7 +151,7 @@ Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 X-Frame-Options: DENY
 Content-Security-Policy: default-src 'self';
-  img-src 'self' data: https://cdn.cholokinibd.shop https://www.facebook.com;
+  img-src 'self' data: https://cdn.threecartbd.shop https://www.facebook.com;
   script-src 'self' 'nonce-...' https://connect.facebook.net;
   connect-src 'self' https://graph.facebook.com https://www.google-analytics.com;
   frame-src https://www.facebook.com;

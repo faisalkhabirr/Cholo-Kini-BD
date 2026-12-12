@@ -31,7 +31,7 @@ jobs:
       APP_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       AUTH_ENCRYPTION_KEY: BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=
-      TOTP_ISSUER: Cholo Kini
+      TOTP_ISSUER: ThreeCart
       RUN_INTEGRATION: "1"
 
     steps:

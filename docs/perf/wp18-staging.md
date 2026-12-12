@@ -1,6 +1,6 @@
 # WP18 staging acceptance — 2026-12-05
 
-Staging is live at <https://staging.cholokinibd.shop>. It runs the same
+Staging is live at <https://staging.threecartbd.shop>. It runs the same
 `docker-compose.coolify.yml` stack that production will use, on the ExonHost
 BDIX-VPS 4, behind Cloudflare, deployed by Coolify. This record covers what
 was proven on that host, what was only proven locally, and what remains open.
@@ -56,7 +56,7 @@ custom CDN domain (see *Open*).
 
 ## k6 staging smoke
 
-`BASE_URL=https://staging.cholokinibd.shop PDP_SLUG=baby-nail-trimmer VUS=50
+`BASE_URL=https://staging.threecartbd.shop PDP_SLUG=baby-nail-trimmer VUS=50
 DURATION=3m RAMP=30 k6 run tests/load/browse.js`
 
 | Metric | Result | Budget |
@@ -128,7 +128,7 @@ duration from 266 ms to ~250 ms and the median simulated LCP from 2.75 s to
 2.69 s — real but small. Closing the remaining lab gap means moving bytes off
 the critical path (smaller JS, AVIF), not another hint. That is deliberately
 not done here: the staging image host is `r2.dev` over HTTP/1.1, production
-serves the same objects from `cdn.cholokinibd.shop` through Cloudflare, and the
+serves the same objects from `cdn.threecartbd.shop` through Cloudflare, and the
 actual acceptance metric is p75 **field** LCP. It will be measured with RUM in
 WP20; the staging lab record is what it is.
 
@@ -187,7 +187,7 @@ image is gone.
 | 2,000-VU spike, 1,000 products / 10,000 orders | Staging catalogue is 8 products |
 | Sentry DSN and UptimeRobot monitors | WP19 owner-side; the real R2 restore drill passed in 9 s on 2026-12-08 (`docs/ops/backups.md`) |
 | Real-device screen reader | Hardware |
-| `cdn.cholokinibd.shop` | Must be active before the first **production** upload, because `base_url` is frozen into `product_images` at upload time |
+| `cdn.threecartbd.shop` | Must be active before the first **production** upload, because `base_url` is frozen into `product_images` at upload time |
 
 Resolved 2026-12-07:
 

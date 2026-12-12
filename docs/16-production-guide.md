@@ -1,7 +1,7 @@
 # 16. Production guide — staging first (WP18)
 
 This guide covers the Coolify staging deployment for
-`https://staging.cholokinibd.shop`. Production remains untouched until WP19–WP21.
+`https://staging.threecartbd.shop`. Production remains untouched until WP19–WP21.
 
 ## 1. What runs where
 
@@ -23,7 +23,7 @@ database service.
 
 ## 2. Prerequisites
 
-- `staging.cholokinibd.shop` points at `144.79.218.147`.
+- `staging.threecartbd.shop` points at `144.79.218.147`.
 - Cloudflare TLS mode is **Full (strict)**. If the proxy is enabled before the
   origin certificate exists, either issue the certificate with the record set
   to DNS-only first, or confirm the HTTP challenge path is reachable.
@@ -39,14 +39,14 @@ database service.
 1. Open the staging project/environment in Coolify.
 2. Choose **+ New → Git repository → Docker Compose**.
 3. Set:
-   - Repository: `faisalkhabirr/Cholo-Kini-BD`
+   - Repository: `faisalkhabirr/threecart`
    - Branch: `main`
    - Base Directory: `/`
    - Docker Compose Location: `/docker-compose.coolify.yml`
 4. Under **Advanced → Docker Compose**, enable **Connect to predefined
    network** so the containers can resolve the existing PostgreSQL service.
 5. Add the domain:
-   - URL: `https://staging.cholokinibd.shop`
+   - URL: `https://staging.threecartbd.shop`
    - Service: `web`
    - Port: `3000`
    - Search engine indexing: **Noindex**
@@ -69,9 +69,9 @@ Everything else should be **runtime only**:
 | `DATABASE_URL` | Internal Coolify PostgreSQL URL |
 | `AUTH_ENCRYPTION_KEY` | Staging-only `openssl rand -base64 32` |
 | `SITE_NOINDEX` | `true` |
-| `TOTP_ISSUER` | `Cholo Kini` |
+| `TOTP_ISSUER` | `ThreeCart` |
 | `R2_*` | Staging bucket and credentials |
-| `R2_PUBLIC_BASE_URL` | `r2.dev` public URL on staging; `https://cdn.cholokinibd.shop` in production. It is written into `product_images.base_url` at upload time, so set it before the first production upload |
+| `R2_PUBLIC_BASE_URL` | `r2.dev` public URL on staging; `https://cdn.threecartbd.shop` in production. It is written into `product_images.base_url` at upload time, so set it before the first production upload |
 | `TURNSTILE_SECRET_KEY` | Staging key, or Cloudflare's always-pass test key |
 | `EMAIL_FROM`, `RESEND_API_KEY`, `BREVO_API_KEY`, `RESEND_WEBHOOK_SECRET` | Staging email configuration |
 | `GA4_*`, `META_*` | Leave empty on staging unless analytics is being tested |
@@ -172,24 +172,24 @@ Run the deployment verifier first; it checks pages, security headers, noindex,
 the admin gate, and the order-detail PATCH route:
 
 ```bash
-BASE_URL=https://staging.cholokinibd.shop EXPECT_NOINDEX=1 \
+BASE_URL=https://staging.threecartbd.shop EXPECT_NOINDEX=1 \
   bash scripts/verify-deployment.sh
 ```
 
 Then check the individual signals:
 
 ```bash
-curl -s https://staging.cholokinibd.shop/api/health
+curl -s https://staging.threecartbd.shop/api/health
 # {"status":"ok","db":"ok",...}
 
-curl -sI https://staging.cholokinibd.shop | grep -i x-robots-tag
+curl -sI https://staging.threecartbd.shop | grep -i x-robots-tag
 # x-robots-tag: noindex, nofollow
 
-curl -s https://staging.cholokinibd.shop/robots.txt
+curl -s https://staging.threecartbd.shop/robots.txt
 # User-Agent: *
 # Disallow: /
 
-curl -s https://staging.cholokinibd.shop/ | grep -o 'name="robots"[^>]*'
+curl -s https://staging.threecartbd.shop/ | grep -o 'name="robots"[^>]*'
 # name="robots" content="noindex, nofollow"
 ```
 

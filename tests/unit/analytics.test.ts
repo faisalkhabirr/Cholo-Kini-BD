@@ -11,7 +11,7 @@ import { parseConsent } from "@/lib/consent";
 
 const order: AnalyticsOrder = {
   id: "11111111-1111-4111-8111-111111111111",
-  orderNumber: "CK-20261126-0001",
+  orderNumber: "TC-20261126-0001",
   totalMinor: 208000,
   customerEmail: "Buyer@Example.com",
   customerPhone: "+8801812345678",
@@ -33,7 +33,7 @@ describe("purchase analytics payloads", () => {
     const payload = buildMetaPurchasePayload(
       order,
       items,
-      "https://cholokinibd.shop",
+      "https://threecartbd.shop",
       1_700_000_000,
     );
     const serialized = JSON.stringify(payload);
@@ -45,7 +45,7 @@ describe("purchase analytics payloads", () => {
     expect(payload.custom_data).toMatchObject({
       currency: "BDT",
       value: 2080,
-      order_id: "CK-20261126-0001",
+      order_id: "TC-20261126-0001",
       num_items: 2,
       content_ids: ["SKU-1"],
     });
@@ -59,7 +59,7 @@ describe("purchase analytics payloads", () => {
     const serialized = JSON.stringify(payload);
 
     expect(payload.events[0]?.name).toBe("purchase");
-    expect(payload.events[0]?.params.transaction_id).toBe("CK-20261126-0001");
+    expect(payload.events[0]?.params.transaction_id).toBe("TC-20261126-0001");
     expect(payload.client_id).toBe(sha256(order.id).slice(0, 32));
     expect(serialized).not.toContain("buyer@example.com");
     expect(serialized).not.toContain("+8801812345678");

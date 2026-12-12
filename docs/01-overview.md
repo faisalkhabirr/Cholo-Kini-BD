@@ -1,8 +1,8 @@
 # 01. Overview, decisions, and scope
 
 **Status:** WP0–WP15 complete; WP16 performance/accessibility complete locally, pending review.
-**Working brand:** Cholo Kini BD.
-**Domain:** `cholokinibd.shop` (buy before staging; verify renewal and company ownership).
+**Working brand:** ThreeCart.
+**Domain:** `threecartbd.shop` (buy before staging; verify renewal and company ownership).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly.
 **Database:** PostgreSQL 16 on the VPS.
 
@@ -47,7 +47,7 @@ Defaults are already reflected in the design. Confirm or override before the rel
 
 | # | Question | Default |
 |---|---|---|
-| 1 | Brand spelling | `Cholo Kini BD`; domain `cholokinibd.shop` |
+| 1 | Brand spelling | `ThreeCart`; domain `threecartbd.shop` |
 | 2 | Catalogue size | 100–300 SKUs, 1–5 images, <3 variants |
 | 3 | Variants | Color/size supported; every product has at least one variant |
 | 4 | Staff | 1 Owner, 1 Manager, 2 Moderators, 2–3 Workers |

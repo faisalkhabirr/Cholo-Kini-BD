@@ -300,7 +300,7 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
       return new Response("{}", { status: 200 });
     }) as unknown as typeof fetch;
     const analyticsConfig = {
-      appUrl: "https://cholokinibd.shop",
+      appUrl: "https://threecartbd.shop",
       metaPixelId: "pixel-test",
       metaAccessToken: "meta-token",
       ga4MeasurementId: "G-TEST",

@@ -33,7 +33,7 @@ with the required constraints.
    lookup for in-flight orders but not already-issued confirmation links, which
    are verified against the stored hash.
 6. **Order numbers.** A global PostgreSQL sequence (`order_number_seq`) plus the
-   Asia/Dhaka date produces `CK-YYYYMMDD-####`. Rollbacks consume sequence
+   Asia/Dhaka date produces `TC-YYYYMMDD-####`. Rollbacks consume sequence
    values, so gaps are expected.
 7. **Turnstile fails closed.** Missing secret, failed API call, invalid token,
    or expired token all block order creation. Local testing uses Cloudflare's

@@ -1,10 +1,10 @@
-# AGENTS.md — Cholo Kini
+# AGENTS.md — ThreeCart
 
 This file is the binding contract for every human or AI agent working in this repository. Read it before changing code. If a request conflicts with it, stop and ask; do not silently choose a different architecture.
 
 ## 1. Project
 
-**Cholo Kini** is a mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers arrive mainly from Facebook, order Cash on Delivery (COD), and are confirmed by phone. The admin portal is staff-only.
+**ThreeCart** is a mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers arrive mainly from Facebook, order Cash on Delivery (COD), and are confirmed by phone. The admin portal is staff-only.
 
 Plan: `plan.md` and `docs/`. Master roadmap: `docs/13-roadmap.md`.
 
@@ -66,7 +66,7 @@ Never run `drizzle-kit push`. Never run destructive SQL against staging/producti
 - **Transactions:** order + items + `order_events` + `stock_ledger` + `email_outbox` commit together. Do not call email/R2/Meta inside a DB transaction.
 - **Migrations are expand-only:** add tables/columns/indexes; backfill; switch reads; drop old columns only in a later migration after approval. Never rewrite a deployed migration.
 - **Soft-delete** products/variants referenced by orders. Never hard-delete orders, order events, stock ledger, or audit rows.
-- **Order numbers:** `CK-YYYYMMDD-####` from a sequence. Confirmation uses a random access key, never the order number alone.
+- **Order numbers:** `TC-YYYYMMDD-####` from a sequence. Confirmation uses a random access key, never the order number alone.
 
 ## 6. Inventory and order rules (critical)
 

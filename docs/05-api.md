@@ -25,7 +25,7 @@ REST under `/api/v1`, JSON, Zod contracts. No tRPC/GraphQL: the storefront is se
 
 ```json
 {
-  "type": "https://cholokinibd.shop/problems/out-of-stock",
+  "type": "https://threecartbd.shop/problems/out-of-stock",
   "title": "Out of stock",
   "status": 409,
   "detail": "One or more items are no longer available.",
@@ -135,7 +135,7 @@ Response `201` (or `200` for existing key):
 ```json
 {
   "data": {
-    "orderNumber": "CK-20261125-0007",
+    "orderNumber": "TC-20261125-0007",
     "accessKey": "random-url-safe-key",
     "status": "pending",
     "totalMinor": 259800,
@@ -153,7 +153,7 @@ The `accessKey` is returned only here and in the redirect. Never log it or send 
 `POST /api/v1/orders/track` (POST to keep the phone out of URLs):
 
 ```json
-{ "orderNumber": "CK-20261125-0007", "phone": "01812345678" }
+{ "orderNumber": "TC-20261125-0007", "phone": "01812345678" }
 ```
 
 Returns status timeline, items, and masked address. No stock counts.

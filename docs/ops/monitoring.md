@@ -13,10 +13,10 @@ of them use a 5-minute interval and alert after two consecutive failures.
 
 | Monitor | URL | Type | Pass condition |
 |---|---|---|---|
-| API health | `https://staging.cholokinibd.shop/api/health` | HTTP(s) — keyword | `200` and body contains `"status":"ok"` |
-| Storefront | `https://staging.cholokinibd.shop/` | HTTP(s) | `200` |
-| Admin login | `https://staging.cholokinibd.shop/admin/login` | HTTP(s) | `200` (not `/admin`, which redirects) |
-| TLS expiry | `staging.cholokinibd.shop` | SSL/Domain | more than 14 days left |
+| API health | `https://staging.threecartbd.shop/api/health` | HTTP(s) — keyword | `200` and body contains `"status":"ok"` |
+| Storefront | `https://staging.threecartbd.shop/` | HTTP(s) | `200` |
+| Admin login | `https://staging.threecartbd.shop/admin/login` | HTTP(s) | `200` (not `/admin`, which redirects) |
+| TLS expiry | `staging.threecartbd.shop` | SSL/Domain | more than 14 days left |
 
 `/api/health` returns `{"status":"ok","db":"ok",...}` and a non-200 when the
 database ping fails, so the keyword check covers both the process and the DB.
@@ -70,9 +70,9 @@ What is in place:
 3. Redeploy. Confirm the DSN reached the container:
 
 ```bash
-curl -sS https://staging.cholokinibd.shop/api/health
+curl -sS https://staging.threecartbd.shop/api/health
 # look for "sentry":"configured"; "disabled" means the env did not reach it
-BASE_URL=https://staging.cholokinibd.shop EXPECT_NOINDEX=1 \
+BASE_URL=https://staging.threecartbd.shop EXPECT_NOINDEX=1 \
   EXPECT_SENTRY=configured bash scripts/verify-deployment.sh
 ```
 

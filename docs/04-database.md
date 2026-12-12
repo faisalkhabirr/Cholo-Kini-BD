@@ -286,7 +286,7 @@ The ledger is the audit trail. `inventory` is the projection. Nightly reconcilia
 | Column | Type | Constraints |
 |---|---|---|
 | `id` | `uuid` | PK |
-| `order_number` | `text` | not null, unique, `CK-YYYYMMDD-####` |
+| `order_number` | `text` | not null, unique, `TC-YYYYMMDD-####` |
 | `status` | `order_status` | not null default `'pending'` |
 | `payment_method` | `payment_method` | not null default `'cod'` |
 | `payment_status` | `payment_status` | not null default `'cod_pending'` |
@@ -481,7 +481,7 @@ erDiagram
 
 ## 10. Order number and access key
 
-- `order_number`: `CK-YYYYMMDD-####` from a PostgreSQL sequence, formatted in Asia/Dhaka.
+- `order_number`: `TC-YYYYMMDD-####` from a PostgreSQL sequence, formatted in Asia/Dhaka.
 - `idempotency_key`: generated once per checkout; unique index.
 - `access_key_hash`: SHA-256 of a 32-byte random key returned only in the confirmation redirect. The raw key is never stored or logged.
 - Confirmation URL: `/order/{orderNumber}?key={accessKey}`. Tracking requires order number + phone.

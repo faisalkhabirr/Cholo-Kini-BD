@@ -15,9 +15,9 @@ describe("Sentry event scrubbing", () => {
   it("drops the user and reduces the request to path and method", () => {
     const scrubbed = scrubSentryEvent(
       event({
-        user: { id: "staff-1", email: "owner@cholokinibd.shop" },
+        user: { id: "staff-1", email: "owner@threecartbd.shop" },
         request: {
-          url: "https://staging.cholokinibd.shop/api/v1/checkout/order?phone=01711111111",
+          url: "https://staging.threecartbd.shop/api/v1/checkout/order?phone=01711111111",
           method: "POST",
           headers: { Cookie: "tc_session=secret" },
           data: { customerPhone: "01711111111" },
@@ -27,7 +27,7 @@ describe("Sentry event scrubbing", () => {
 
     expect(scrubbed.user).toBeUndefined();
     expect(scrubbed.request).toEqual({
-      url: "https://staging.cholokinibd.shop/api/v1/checkout/order",
+      url: "https://staging.threecartbd.shop/api/v1/checkout/order",
       method: "POST",
     });
   });
@@ -113,14 +113,14 @@ describe("Sentry event scrubbing", () => {
       event({
         contexts: {
           session: { cookie: "tc_session=secret" },
-          order: { orderNumber: "CK-20261207-0001", phone: "01711111111" },
+          order: { orderNumber: "TC-20261207-0001", phone: "01711111111" },
         },
       }),
     );
 
     expect(scrubbed.contexts!.session).toEqual({ filtered: true });
     expect(scrubbed.contexts!.order).toEqual({
-      orderNumber: "CK-20261207-0001",
+      orderNumber: "TC-20261207-0001",
       phone: "[Filtered]",
     });
   });

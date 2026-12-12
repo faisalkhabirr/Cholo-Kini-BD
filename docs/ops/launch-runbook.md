@@ -18,7 +18,7 @@ credential; everything else can be run from the repository.
 |---|---|---|---|
 | 1 | Production R2 media bucket, separate from staging | Cloudflare R2 | Bucket exists, scoped token saved in Coolify only |
 | 2 | `cholokini-backups` bucket + bucket-scoped token | Cloudflare R2 | Done on staging: `backup-db.sh --check` succeeds, the nightly upload and heartbeat pass, and a 9 s restore from R2 passed on 2026-12-08. Reproduce the same setup for production |
-| 3 | `cdn.cholokinibd.shop` custom domain on the **production media** bucket | R2 → bucket → Settings → Custom domains | `https://cdn.cholokinibd.shop/<key>-800.webp` returns 200 |
+| 3 | `cdn.threecartbd.shop` custom domain on the **production media** bucket | R2 → bucket → Settings → Custom domains | `https://cdn.threecartbd.shop/<key>-800.webp` returns 200 |
 | 4 | Resend domain verified (SPF, DKIM, DMARC) | Resend | `mail-tester.com` score ≥ 9/10 |
 | 5 | Turnstile production keys | Cloudflare Turnstile | Widget loads on the production checkout |
 | 6 | GA4 property + Meta pixel/CAPI production values | GA4, Meta Events Manager | Test event visible in both |
@@ -48,12 +48,12 @@ Start from `docs/16-production-guide.md` §4 and change only these values:
 
 | Variable | Production value | Why |
 |---|---|---|
-| `APP_URL`, `NEXT_PUBLIC_APP_URL` | `https://cholokinibd.shop` | Canonical host, cookies, absolute URLs |
+| `APP_URL`, `NEXT_PUBLIC_APP_URL` | `https://threecartbd.shop` | Canonical host, cookies, absolute URLs |
 | `AUTH_ENCRYPTION_KEY` | **newly generated** 32-byte base64 | Never share staging secrets; rotating later logs everyone out |
 | `SITE_NOINDEX` | **removed or `false`** | Staging-only |
 | `R2_BUCKET`, `R2_*` keys | production media bucket | Separate data |
-| `R2_PUBLIC_BASE_URL` | `https://cdn.cholokinibd.shop` | Frozen into image rows |
-| `EMAIL_FROM` | `Cholo Kini <orders@cholokinibd.shop>` | Verified sender |
+| `R2_PUBLIC_BASE_URL` | `https://cdn.threecartbd.shop` | Frozen into image rows |
+| `EMAIL_FROM` | `ThreeCart <orders@threecartbd.shop>` | Verified sender |
 | `RESEND_API_KEY` | production key | Separate quota and suppression list |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | production pair | Staging test keys pass everything |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID`, `GA4_*`, `META_*` | production IDs | Do not mix staging analytics |
@@ -67,9 +67,9 @@ Start from `docs/16-production-guide.md` §4 and change only these values:
 Create the production database with a dedicated owner, not the superuser:
 
 ```sql
-create role cholokini_app login password '<generated>';
-create database cholokini owner cholokini_app;
--- connect to cholokini as cholokini_app, then the migrator creates the schema.
+create role threecart_app login password '<generated>';
+create database threecart owner threecart_app;
+-- connect to threecart as threecart_app, then the migrator creates the schema.
 create role cholokini_backup login password '<generated>';
 grant pg_read_all_data to cholokini_backup;
 ```
@@ -89,7 +89,7 @@ docker exec -it <worker-container> ./node_modules/.bin/tsx src/db/seed.ts
 # the first Owner; pass the password through a shell variable, never history
 read -rsp "Owner password (12+ chars): " OWNER_PASSWORD; echo
 docker exec -it \
-  -e OWNER_EMAIL=owner@cholokinibd.shop \
+  -e OWNER_EMAIL=owner@threecartbd.shop \
   -e OWNER_NAME="Owner" \
   -e OWNER_PASSWORD="$OWNER_PASSWORD" \
   <worker-container> ./node_modules/.bin/tsx scripts/create-owner.ts
@@ -102,7 +102,7 @@ unset OWNER_PASSWORD
 
 ## 3. Cloudflare
 
-- DNS: `cholokinibd.shop` and `www` proxied to the VPS; `www` redirects to the
+- DNS: `threecartbd.shop` and `www` proxied to the VPS; `www` redirects to the
   apex.
 - SSL/TLS mode **Full (strict)**; Always Use HTTPS on; minimum TLS 1.2; HSTS
   enabled with `max-age=31536000; includeSubDomains`.
@@ -114,7 +114,7 @@ unset OWNER_PASSWORD
 - WAF managed rules on. Do not enable a challenge on `/api/*` or checkout —
   Turnstile already covers order creation.
 - Cache rules: bypass `/admin`, `/api`, `/checkout`, `/cart`, `/order`; cache
-  `/_next/static/*` and `cdn.cholokinibd.shop/*` aggressively.
+  `/_next/static/*` and `cdn.threecartbd.shop/*` aggressively.
 - Remove any `X-Robots-Tag: noindex` rule that was added for staging.
 
 ---
@@ -137,28 +137,28 @@ Work in this order. Stop at the first failure.
    `EXPECT_NOINDEX=0`; every check must pass:
 
 ```bash
-BASE_URL=https://cholokinibd.shop EXPECT_NOINDEX=0 EXPECT_SENTRY=configured \
+BASE_URL=https://threecartbd.shop EXPECT_NOINDEX=0 EXPECT_SENTRY=configured \
   bash scripts/verify-deployment.sh
 ```
 
    Then the individual signals:
 
 ```bash
-curl -sS https://cholokinibd.shop/api/health
+curl -sS https://threecartbd.shop/api/health
 # {"status":"ok","db":"ok",...}
 
-curl -sSI https://cholokinibd.shop/ | grep -i x-robots-tag
+curl -sSI https://threecartbd.shop/ | grep -i x-robots-tag
 # nothing: production must be indexable
 
-curl -sS https://cholokinibd.shop/robots.txt
+curl -sS https://threecartbd.shop/robots.txt
 # must NOT contain "Disallow: /"
 
-curl -sS https://cholokinibd.shop/sitemap.xml | grep -c "<url>"
+curl -sS https://threecartbd.shop/sitemap.xml | grep -c "<url>"
 ```
 
 8. **Security smoke:** `/admin` redirects to `/admin/login`; an anonymous
    admin API call is 401; a cookie-less mutation is 403; PostgreSQL is not
-   reachable from outside; `curl -sSI https://cholokinibd.shop/` shows HSTS,
+   reachable from outside; `curl -sSI https://threecartbd.shop/` shows HSTS,
    CSP, nosniff, and `frame-ancestors 'none'`.
 9. **One real order.** Place it yourself with your own phone and the office
    address. Confirm it, ship it, deliver it, and check stock, the timeline,

@@ -9,7 +9,7 @@
 | `.com.bd` | Local trust | Requires Trade License/local registrar; use as redirect if available |
 | `.store`/`.xyz`/`.net` | Avoid | Weaker trust for a new commerce brand |
 
-**Chosen:** `cholokinibd.shop`. Verify availability, first-year and renewal price, and register in the company’s name. If `cholokini.shop` or `cholokini.com` is available and affordable, prefer the shorter version.
+**Chosen:** `threecartbd.shop` — registered at Namecheap, DNS on Cloudflare. `threecart.com` remains the long-term upgrade if it ever becomes available; do not build a migration around it.
 
 Rules:
 - Registrar lock, 2FA, auto-renew, WHOIS privacy, DNSSEC.
@@ -55,9 +55,9 @@ Rules:
 |---|---|
 | Mailboxes | Zoho Mail Free (5 users) or Cloudflare Email Routing |
 | Transactional | Resend (Brevo fallback) |
-| Sending domain | `cholokinibd.shop` |
-| From | `orders@cholokinibd.shop` |
-| Reply-To | `support@cholokinibd.shop` |
+| Sending domain | `threecartbd.shop` |
+| From | `orders@threecartbd.shop` |
+| Reply-To | `support@threecartbd.shop` |
 
 Steps:
 1. Add domain to Resend; publish SPF/DKIM.
@@ -71,7 +71,7 @@ Steps:
 
 | Bucket | Purpose | Access |
 |---|---|---|
-| `cholokini-images` | Product originals + AVIF/WebP variants | Public via `cdn.` custom domain; write via app token |
+| `threecart-images` | Product originals + AVIF/WebP variants | Public via `cdn.` custom domain; write via app token |
 | `cholokini-backups` | Encrypted `pg_dump`, config | Private; write from VPS; read-only restore token offline |
 | `cholokini-staging` | Staging images | Separate token |
 

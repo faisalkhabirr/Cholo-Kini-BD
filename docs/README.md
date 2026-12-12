@@ -1,4 +1,4 @@
-# Cholo Kini documentation
+# ThreeCart documentation
 
 This folder is the source of truth for architecture, operations, and delivery. `AGENTS.md` at the repository root is the binding contract for coding sessions.
 

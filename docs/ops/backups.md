@@ -1,5 +1,11 @@
 # Backups and restore
 
+> **Names are frozen on purpose.** `/etc/cholokini`, `/opt/cholokini`,
+> `cholokini-backup.*`, the `cholokini-backups` bucket and the
+> `cholokini_backup` role kept the pre-rename name after the move to
+> ThreeCart. They are internal only. Do not rename them during the brand
+> migration; a typo here is silent data loss.
+
 Status (2026-12-08 Asia/Dhaka): the staging VPS backup path is live end to end.
 `cholokini-backups` is a private bucket with a bucket-scoped token,
 `/etc/cholokini/rclone.conf` is root `0600`, the healthchecks.io ping URL is
@@ -83,7 +89,7 @@ Run it against the application database, for example:
 
 ```bash
 docker ps --format '{{.Names}}' | grep -i postgres
-docker exec -it <postgres-container> psql -U postgres -d cholokini
+docker exec -it <postgres-container> psql -U postgres -d postgres
 ```
 
 Generate the password with `openssl rand -base64 24`. `pg_read_all_data`
@@ -146,7 +152,7 @@ systemctl daemon-reload
 Create `/etc/cholokini/backup.env`, owned by root with mode `0600`:
 
 ```bash
-DATABASE_URL=postgresql://cholokini_backup:<password>@<db-host>:5432/cholokini
+DATABASE_URL=postgresql://cholokini_backup:<password>@<db-host>:5432/postgres
 BACKUP_AGE_RECIPIENT=age1...
 RCLONE_REMOTE=r2
 R2_BUCKET=cholokini-backups

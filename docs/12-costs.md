@@ -6,7 +6,7 @@
 
 | Item | USD | BDT | Notes |
 |---|---:|---:|---|
-| `cholokinibd.shop` domain (1 year) | $12–24 | ৳1,500–3,000 | `.shop` first-year price varies; **check renewal** |
+| `threecartbd.shop` domain (1 year) | $12–24 | ৳1,500–3,000 | `.shop` first-year price varies; **check renewal** |
 | `.com` defensive domain (optional) | $11 | ৳1,370 | If available; redirect to `.shop` |
 | Logo/brand assets | $0–300 | ৳0–37,500 | DIY/Canva $0; freelancer optional |
 | Product photography | $0–200 | ৳0–25,000 | Phone + lightbox enough at launch |

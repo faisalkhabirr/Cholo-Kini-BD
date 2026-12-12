@@ -1,10 +1,31 @@
-# Cholo Kini
+# ThreeCart
 
 Mobile-first e-commerce storefront and staff admin portal for an imported-accessories business in Bangladesh. Customers order with Cash on Delivery; staff confirm every order by phone.
 
 **Status:** WP17 local test/load work is complete. The WP18 container build and
 Coolify staging stack are implemented locally; the Coolify rollout and staging
 verification are next.
+
+## Legacy identifiers (intentional)
+
+The brand is ThreeCart and the domains are `threecartbd.shop` /
+`staging.threecartbd.shop`. A few infrastructure identifiers still carry the
+old name **on purpose**, because renaming them touches production data or the
+only backup path:
+
+| Still named `cholokini…` | Why |
+|---|---|
+| `/etc/cholokini`, `/opt/cholokini` | Config and scripts the backup timer runs from |
+| `cholokini-backup.service` / `.timer` | The unit that protects the database |
+| `cholokini-backups` R2 bucket | Holds every encrypted dump |
+| `cholokini_backup` PostgreSQL role | Owns the backup grants |
+| `cholokini-trigger-deploy`, `/var/log/cholokini-deploy.log` | CI deploy path and its log |
+
+These are display-neutral: no customer or staff screen shows them. Rename them
+only in a planned maintenance window with a fresh restore drill, never as part
+of a brand change. Names that were never created (the production bucket and
+database) use the new name from day one: `threecart-images`, `threecart_app`,
+`threecart`.
 
 ## Stack
 
@@ -274,7 +295,7 @@ docs/             Plan and runbooks
 - [x] Rollback releases all earlier reservations when any line fails
 - [x] E.164 phone storage (`+8801XXXXXXXXX`), DB check constraint satisfied
 - [x] Turnstile server verification fails closed; IP burst/hourly and phone hourly limits
-- [x] Order number `CK-YYYYMMDD-####` from `order_number_seq` in Asia/Dhaka
+- [x] Order number `TC-YYYYMMDD-####` from `order_number_seq` in Asia/Dhaka
 - [x] Confirmation page and `GET /api/v1/orders/{orderNumber}?key=` with access-key hash
 - [x] No stock numbers in responses; only availability booleans
 - [x] **117 tests** pass (72 unit + 45 integration)
@@ -383,4 +404,4 @@ docs/             Plan and runbooks
 
 ## Repository
 
-https://github.com/faisalkhabirr/Cholo-Kini-BD
+https://github.com/faisalkhabirr/threecart

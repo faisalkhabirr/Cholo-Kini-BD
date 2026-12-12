@@ -4,7 +4,7 @@ import { renderOrderEmail, escapeHtml } from "@/modules/notifications/templates"
 import { verifySvixSignature } from "@/modules/notifications/webhook";
 
 const order = {
-  orderNumber: "CK-20261126-0001",
+  orderNumber: "TC-20261126-0001",
   customerName: "Rahim <script>alert(1)</script>",
   status: "pending",
   subtotalMinor: 100000,
@@ -32,14 +32,14 @@ describe("renderOrderEmail", () => {
       template: "order_confirmation",
       order,
       to: "buyer@example.com",
-      from: "Cholo Kini <orders@example.com>",
-      appUrl: "https://cholokinibd.shop",
+      from: "ThreeCart <orders@example.com>",
+      appUrl: "https://threecartbd.shop",
       accessKey: "abc_DEF-1234567890",
     });
 
-    expect(email.subject).toBe("Order CK-20261126-0001 received — ThreeCart");
+    expect(email.subject).toBe("Order TC-20261126-0001 received — ThreeCart");
     expect(email.to).toBe("buyer@example.com");
-    expect(email.html).toContain("https://cholokinibd.shop/order/CK-20261126-0001?key=abc_DEF-1234567890");
+    expect(email.html).toContain("https://threecartbd.shop/order/TC-20261126-0001?key=abc_DEF-1234567890");
     expect(email.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(email.html).not.toContain("<script>alert(1)</script>");
     expect(email.text).toContain("Total (COD): ৳1,080");
@@ -52,7 +52,7 @@ describe("renderOrderEmail", () => {
       order: { ...order, status: "shipped" },
       to: "buyer@example.com",
       from: "orders@example.com",
-      appUrl: "https://cholokinibd.shop",
+      appUrl: "https://threecartbd.shop",
       accessKey: "secret",
     });
 
@@ -70,7 +70,7 @@ describe("renderOrderEmail", () => {
       },
       to: "buyer@example.com",
       from: "orders@example.com",
-      appUrl: "https://cholokinibd.shop",
+      appUrl: "https://threecartbd.shop",
     });
 
     expect(email.text).toContain("Reason: Customer unreachable");

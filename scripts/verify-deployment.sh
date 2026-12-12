@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Post-deploy verification for a running Cholo Kini instance.
+# Post-deploy verification for a running ThreeCart instance.
 #
 # Checks the things a health endpoint alone cannot prove: the storefront
 # responds, the security headers are present, noindex matches the environment,
 # admin is still gated, and the order-detail PATCH route is deployed.
 #
 # Usage:
-#   BASE_URL=https://staging.cholokinibd.shop EXPECT_NOINDEX=1 \
+#   BASE_URL=https://staging.threecartbd.shop EXPECT_NOINDEX=1 \
 #     bash scripts/verify-deployment.sh
 #
 # BASE_URL must not include a trailing slash. EXPECT_NOINDEX=1 requires
@@ -14,7 +14,7 @@
 # (production). This script only reads public endpoints.
 set -euo pipefail
 
-BASE_URL="${BASE_URL:?Set BASE_URL, for example https://staging.cholokinibd.shop}"
+BASE_URL="${BASE_URL:?Set BASE_URL, for example https://staging.threecartbd.shop}"
 BASE_URL="${BASE_URL%/}"
 EXPECT_NOINDEX="${EXPECT_NOINDEX:-0}"
 EXPECT_SENTRY="${EXPECT_SENTRY:-}"
