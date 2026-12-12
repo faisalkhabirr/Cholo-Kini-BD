@@ -37,7 +37,7 @@ describe("renderOrderEmail", () => {
       accessKey: "abc_DEF-1234567890",
     });
 
-    expect(email.subject).toBe("Order CK-20261126-0001 received — Cholo Kini");
+    expect(email.subject).toBe("Order CK-20261126-0001 received — ThreeCart");
     expect(email.to).toBe("buyer@example.com");
     expect(email.html).toContain("https://cholokinibd.shop/order/CK-20261126-0001?key=abc_DEF-1234567890");
     expect(email.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");

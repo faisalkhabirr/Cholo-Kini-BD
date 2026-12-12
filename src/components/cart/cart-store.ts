@@ -71,7 +71,7 @@ export const useCartStore = create<CartState>()(
       setHasHydrated: (value) => set({ hasHydrated: value }),
     }),
     {
-      name: "ck_cart_v1",
+      name: "tc_cart_v1",
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ items: state.items }),

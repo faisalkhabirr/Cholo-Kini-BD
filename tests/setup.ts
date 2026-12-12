@@ -6,5 +6,5 @@ testEnv.DATABASE_URL ??=
 testEnv.APP_URL ??= "http://localhost:3000";
 testEnv.NEXT_PUBLIC_APP_URL ??= "http://localhost:3000";
 testEnv.AUTH_ENCRYPTION_KEY ??= "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=";
-testEnv.TOTP_ISSUER ??= "Cholo Kini";
-testEnv.EMAIL_FROM ??= "Cholo Kini <orders@test.local>";
+testEnv.TOTP_ISSUER ??= "ThreeCart";
+testEnv.EMAIL_FROM ??= "ThreeCart <orders@test.local>";

@@ -1,4 +1,4 @@
-export const ATTRIBUTION_COOKIE = "ck_attribution";
+export const ATTRIBUTION_COOKIE = "tc_attribution";
 
 export type Attribution = {
   utmSource?: string;

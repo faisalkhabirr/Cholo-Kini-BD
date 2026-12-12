@@ -85,7 +85,7 @@ jobs:
       - name: Read current staging uptime
         id: before
         run: |
-          body=$(curl -fsS --max-time 10 https://staging.cholokinibd.shop/api/health || true)
+          body=$(curl -fsS --max-time 10 https://staging.threecartbd.shop/api/health || true)
           uptime=$(echo "$body" | grep -o '"uptimeSeconds":[0-9]*' | cut -d: -f2 || true)
           echo "uptime=${uptime}" >> "$GITHUB_OUTPUT"
           echo "before: ${body:-unreachable}"
@@ -131,7 +131,7 @@ jobs:
           esac
           for attempt in $(seq 1 38); do
             sleep 30
-            body=$(curl -fsS --max-time 10 https://staging.cholokinibd.shop/api/health || true)
+            body=$(curl -fsS --max-time 10 https://staging.threecartbd.shop/api/health || true)
             after=$(echo "$body" | grep -o '"uptimeSeconds":[0-9]*' | cut -d: -f2 || true)
             if echo "$body" | grep -q '"db":"ok"' && [ -n "$after" ] && [ "$after" -lt "$threshold" ]; then
               echo "staging restarted and healthy: $body"
@@ -148,6 +148,6 @@ jobs:
       - name: Verify staging responses
         if: steps.deploy.outputs.deployed == 'true'
         env:
-          BASE_URL: https://staging.cholokinibd.shop
+          BASE_URL: https://staging.threecartbd.shop
           EXPECT_NOINDEX: "1"
         run: bash scripts/verify-deployment.sh

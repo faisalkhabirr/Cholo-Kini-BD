@@ -20,7 +20,7 @@ test("consent gate blocks analytics scripts", async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   const consent = (await page.context().cookies()).find(
-    (cookie) => cookie.name === "ck_consent",
+    (cookie) => cookie.name === "tc_consent",
   );
   expect(consent).toBeTruthy();
   const parsed = JSON.parse(decodeURIComponent(consent!.value)) as {
@@ -93,8 +93,8 @@ test("COD purchase flows through confirmation, shipping, and delivery", async ({
   const placeOrder = customer.getByRole("button", { name: /Place order/ });
   await expect(placeOrder).toBeEnabled({ timeout: 20_000 });
   await placeOrder.click();
-  await customer.waitForURL(/\/order\/CK-\d{8}-\d+/);
-  const orderNumber = customer.url().match(/\/order\/(CK-[^?]+)/)![1]!;
+  await customer.waitForURL(/\/order\/TC-\d{8}-\d+/);
+  const orderNumber = customer.url().match(/\/order\/(TC-[^?]+)/)![1]!;
   await expect(customer.getByText("Order received")).toBeVisible();
 
   const moderatorContext = await browser.newContext({

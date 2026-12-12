@@ -27,7 +27,7 @@ export async function acceptNecessaryConsent(context: BrowserContext): Promise<v
   };
   await context.addCookies([
     {
-      name: "ck_consent",
+      name: "tc_consent",
       value: encodeURIComponent(JSON.stringify(consent)),
       domain: "localhost",
       path: "/",

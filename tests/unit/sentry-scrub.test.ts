@@ -19,7 +19,7 @@ describe("Sentry event scrubbing", () => {
         request: {
           url: "https://staging.cholokinibd.shop/api/v1/checkout/order?phone=01711111111",
           method: "POST",
-          headers: { Cookie: "ck_session=secret" },
+          headers: { Cookie: "tc_session=secret" },
           data: { customerPhone: "01711111111" },
         },
       }),
@@ -112,7 +112,7 @@ describe("Sentry event scrubbing", () => {
     const scrubbed = scrubSentryEvent(
       event({
         contexts: {
-          session: { cookie: "ck_session=secret" },
+          session: { cookie: "tc_session=secret" },
           order: { orderNumber: "CK-20261207-0001", phone: "01711111111" },
         },
       }),

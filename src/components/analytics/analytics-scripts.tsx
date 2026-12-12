@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getConsent, type Consent } from "@/lib/consent";
+import { CONSENT_EVENT, getConsent, type Consent } from "@/lib/consent";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || null;
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() || null;
@@ -54,8 +54,8 @@ export function AnalyticsScripts() {
     const handler = (event: Event) => {
       setConsent((event as CustomEvent<Consent>).detail);
     };
-    window.addEventListener("ck-consent-change", handler);
-    return () => window.removeEventListener("ck-consent-change", handler);
+    window.addEventListener(CONSENT_EVENT, handler);
+    return () => window.removeEventListener(CONSENT_EVENT, handler);
   }, []);
 
   useEffect(() => {

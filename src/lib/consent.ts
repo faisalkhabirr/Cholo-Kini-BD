@@ -1,6 +1,6 @@
-export const CONSENT_COOKIE = "ck_consent";
-export const CONSENT_EVENT = "ck-consent-change";
-export const CONSENT_OPEN_EVENT = "ck-consent-open";
+export const CONSENT_COOKIE = "tc_consent";
+export const CONSENT_EVENT = "tc-consent-change";
+export const CONSENT_OPEN_EVENT = "tc-consent-open";
 
 export type Consent = {
   necessary: true;

@@ -7,9 +7,9 @@ export const E2E = {
   sku: "E2E-SKU",
   categorySlug: "e2e-test-category",
   password: "E2E-Password-123!",
-  moderatorEmail: "e2e-moderator@cholokini.test",
-  workerEmail: "e2e-worker@cholokini.test",
-  managerEmail: "e2e-manager@cholokini.test",
+  moderatorEmail: "e2e-moderator@threecart.test",
+  workerEmail: "e2e-worker@threecart.test",
+  managerEmail: "e2e-manager@threecart.test",
   phone: "01999999999",
 } as const;
 

@@ -1,5 +1,5 @@
 export const SESSION_COOKIE =
-  process.env.NODE_ENV === "production" ? "__Host-ck_session" : "ck_session";
+  process.env.NODE_ENV === "production" ? "__Host-tc_session" : "tc_session";
 
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 export const PENDING_2FA_TTL_SECONDS = 60 * 10;

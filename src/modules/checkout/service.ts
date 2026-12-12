@@ -289,7 +289,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       const [created] = await tx
         .insert(orders)
         .values({
-          orderNumber: sql`'CK-' || to_char(now() at time zone 'Asia/Dhaka', 'YYYYMMDD') || '-' || lpad(nextval('order_number_seq')::text, 4, '0')`,
+          orderNumber: sql`'TC-' || to_char(now() at time zone 'Asia/Dhaka', 'YYYYMMDD') || '-' || lpad(nextval('order_number_seq')::text, 4, '0')`,
           customerName: input.customer.name,
           customerPhone,
           customerEmail,

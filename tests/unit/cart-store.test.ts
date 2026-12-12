@@ -74,7 +74,7 @@ describe("cart store", () => {
   it("persists only cart items under a versioned key", () => {
     cart.useCartStore.getState().addItem(item, 2);
 
-    const raw = storage.getItem("ck_cart_v1");
+    const raw = storage.getItem("tc_cart_v1");
     expect(raw).not.toBeNull();
     const parsed = JSON.parse(raw!) as {
       version: number;
@@ -89,7 +89,7 @@ describe("cart store", () => {
   it("rehydrates a cart saved on a previous visit", async () => {
     cart.useCartStore.setState({ items: [] });
     storage.setItem(
-      "ck_cart_v1",
+      "tc_cart_v1",
       JSON.stringify({
         version: 1,
         state: { items: [{ ...item, qty: 2 }] },

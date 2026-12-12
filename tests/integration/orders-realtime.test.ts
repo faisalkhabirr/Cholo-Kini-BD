@@ -27,7 +27,7 @@ describe.skipIf(!runIntegration)("order realtime", () => {
         eventId: 424242,
         type: "order.updated" as const,
         orderId: randomUUID(),
-        orderNumber: "CK-REALTIME-TEST",
+        orderNumber: "TC-REALTIME-TEST",
         status: "confirmed",
         previousStatus: "pending",
       };

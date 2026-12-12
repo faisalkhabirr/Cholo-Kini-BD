@@ -8,7 +8,7 @@ import {
 
 describe("session cookie", () => {
   it("uses a non-production cookie name in tests", () => {
-    expect(SESSION_COOKIE).toBe("ck_session");
+    expect(SESSION_COOKIE).toBe("tc_session");
   });
 
   it("uses safe cookie flags", () => {

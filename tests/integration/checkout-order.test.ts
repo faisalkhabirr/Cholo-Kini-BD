@@ -207,7 +207,7 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
     });
 
     expect(result.created).toBe(true);
-    expect(result.orderNumber).toMatch(/^CK-\d{8}-\d{4,}$/);
+    expect(result.orderNumber).toMatch(/^TC-\d{8}-\d{4,}$/);
     expect(result.status).toBe("pending");
     expect(result.totalMinor).toBe(208000);
     expect(result.accessKey).toHaveLength(32);

@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const ORDER_NUMBER_PATTERN = /^CK-\d{8}-\d{4}$/i;
+// TC- is current; CK- shipped before the rename and must keep working.
+const ORDER_NUMBER_PATTERN = /^(?:CK|TC)-\d{8}-\d{4}$/i;
 const ACCESS_KEY_PATTERN = /^[A-Za-z0-9_-]{20,100}$/;
 
 export function TrackForm() {
@@ -72,7 +73,7 @@ export function TrackForm() {
           className="mt-2 h-11 w-full rounded-lg border border-line bg-surface px-4 text-base text-ink outline-none placeholder:text-ink/60 focus:border-accent"
         />
         <p id="track-access-key-hint" className="mt-2 text-xs leading-5 text-ink/65">
-          The confirmation link looks like /order/CK-…?key=… — copy the part
+          The confirmation link looks like /order/TC-…?key=… — copy the part
           after <span className="font-mono">key=</span>.
         </p>
       </div>
