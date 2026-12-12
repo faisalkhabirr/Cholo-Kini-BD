@@ -31,6 +31,7 @@ Environment (normally sourced from /etc/cholokini/backup.env):
   RCLONE_REMOTE                rclone remote name, for example "r2".
   R2_BUCKET                    Bucket that receives the encrypted dumps.
   BACKUP_PREFIX                Key prefix inside the bucket (default: db).
+  BACKUP_NAME_PREFIX           Filename prefix (default: cholokini; production uses threecart).
   BACKUP_PG_MODE               "docker" (default) or "host".
   BACKUP_DOCKER_NETWORK        Docker network shared with PostgreSQL (default: coolify).
   BACKUP_PG_IMAGE              Image that provides pg_dump/pg_restore (default: postgres:16-alpine).
@@ -82,6 +83,7 @@ case "$DATABASE_URL" in
 esac
 
 BACKUP_PREFIX="${BACKUP_PREFIX:-db}"
+BACKUP_NAME_PREFIX="${BACKUP_NAME_PREFIX:-cholokini}"
 BACKUP_PG_MODE="${BACKUP_PG_MODE:-docker}"
 BACKUP_DOCKER_NETWORK="${BACKUP_DOCKER_NETWORK:-coolify}"
 BACKUP_PG_IMAGE="${BACKUP_PG_IMAGE:-postgres:16-alpine}"
@@ -186,7 +188,7 @@ if [[ "$MODE" == "dry-run" ]]; then
 fi
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
-name="cholokini-${timestamp}.dump.age"
+name="${BACKUP_NAME_PREFIX}-${timestamp}.dump.age"
 daily="$RCLONE_REMOTE:$R2_BUCKET/$BACKUP_PREFIX/daily/$name"
 
 # --s3-no-head avoids rclone's post-upload HEAD with ?versionId, which R2
