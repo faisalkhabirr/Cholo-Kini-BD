@@ -22,9 +22,9 @@ export const POLICIES: Record<PolicySlug, Policy> = {
   privacy: {
     title: "Privacy policy",
     description:
-      "What Cholo Kini collects, why we collect it, who we share it with, and how to ask us to correct or delete it.",
+      "What ThreeCart collects, why we collect it, who we share it with, and how to ask us to correct or delete it.",
     intro:
-      "This policy explains what we collect when you browse or order from Cholo Kini, why we need it, and the choices you have. We keep it short and specific to how the store actually works.",
+      "This policy explains what we collect when you browse or order from ThreeCart, why we need it, and the choices you have. We keep it short and specific to how the store actually works.",
     updated: UPDATED,
     sections: [
       {
@@ -100,7 +100,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
   terms: {
     title: "Terms of service",
     description:
-      "The rules for ordering from Cholo Kini: confirmation, pricing, Cash on Delivery, delivery, returns, and liability.",
+      "The rules for ordering from ThreeCart: confirmation, pricing, Cash on Delivery, delivery, returns, and liability.",
     intro:
       "These terms apply when you use this website or place an order. By placing an order you accept them. If anything is unclear, contact us before ordering.",
     updated: UPDATED,
@@ -108,7 +108,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "About these terms",
         paragraphs: [
-          "Cholo Kini is a Bangladesh-based online store operated by Cholo Kini BD. These terms are governed by the laws of Bangladesh. If a term is found to be unenforceable, the rest of the terms continue to apply.",
+          "ThreeCart is a Bangladesh-based online store operated by ThreeCart. These terms are governed by the laws of Bangladesh. If a term is found to be unenforceable, the rest of the terms continue to apply.",
         ],
       },
       {
@@ -227,7 +227,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
   shipping: {
     title: "Shipping and delivery",
     description:
-      "Where Cholo Kini delivers, how orders are confirmed, delivery charges, Cash on Delivery, and tracking.",
+      "Where ThreeCart delivers, how orders are confirmed, delivery charges, Cash on Delivery, and tracking.",
     intro:
       "Every order is confirmed by phone before dispatch. Here is what to expect from confirmation to delivery.",
     updated: UPDATED,

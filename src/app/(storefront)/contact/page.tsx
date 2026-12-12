@@ -5,7 +5,7 @@ import { SUPPORT_EMAIL } from "@/lib/contact";
 export const metadata: Metadata = {
   title: "Contact us",
   description:
-    "Email Cholo Kini about an order, a return, or a product question. Support hours and what to include.",
+    "Email ThreeCart about an order, a return, or a product question. Support hours and what to include.",
   alternates: { canonical: "/contact" },
 };
 
@@ -102,7 +102,7 @@ export default function ContactPage() {
 
       <section className="mt-10 border-t border-line pt-8" aria-labelledby="business">
         <h2 id="business" className="font-display text-2xl">
-          Cholo Kini BD
+          ThreeCart
         </h2>
         <p className="mt-3 text-sm leading-7 text-ink/65">
           We are an online store based in Bangladesh and deliver nationwide

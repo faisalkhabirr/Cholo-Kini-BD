@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CartButton } from "@/components/cart/cart-button";
+import { Wordmark } from "@/components/storefront/wordmark";
 import { HeaderMoreMenu } from "./header-more-menu";
 import {
   HelpIcon,
@@ -44,17 +44,10 @@ export function HeaderClient({
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:h-20 sm:gap-6 sm:px-6">
           <Link
             href="/"
-            aria-label="Cholo Kini home"
+            aria-label="ThreeCart home"
             className="shrink-0 transition-opacity hover:opacity-85"
           >
-            <Image
-              src="/brand/logo-navbar.png"
-              alt="Cholo Kini"
-              width={254}
-              height={87}
-              priority
-              className="h-10 w-auto sm:h-12"
-            />
+            <Wordmark className="text-3xl text-accent sm:text-4xl" />
           </Link>
 
           <div className="hidden flex-1 justify-center sm:flex">

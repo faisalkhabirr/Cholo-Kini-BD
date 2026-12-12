@@ -32,7 +32,7 @@ export async function generateMetadata({
   const description =
     product.seoDescription ??
     product.shortDescription ??
-    `${product.name} at Cholo Kini. Cash on Delivery across Bangladesh.`;
+    `${product.name} at ThreeCart. Cash on Delivery across Bangladesh.`;
   const image = `/api/og/product/${product.slug}`;
 
   return {

@@ -4,7 +4,7 @@ import { TrackForm } from "./track-form";
 
 export const metadata: Metadata = {
   title: "Track order",
-  description: "Track a Cholo Kini order with the order number and access key.",
+  description: "Track a ThreeCart order with the order number and access key.",
   robots: { index: false, follow: false },
 };
 

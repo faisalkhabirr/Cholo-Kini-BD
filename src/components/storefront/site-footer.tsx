@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ConsentSettingsButton } from "@/components/analytics/consent-banner";
@@ -6,6 +5,7 @@ import {
   PhoneIcon,
   TrackIcon,
 } from "@/components/storefront/header-icons";
+import { Wordmark } from "@/components/storefront/wordmark";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { getCachedCategories } from "@/modules/catalog/cached";
 
@@ -26,22 +26,16 @@ export async function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
           <div id="about" className="scroll-mt-40" tabIndex={-1}>
-            <h2 className="sr-only">About Cholo Kini</h2>
+            <h2 className="sr-only">About ThreeCart</h2>
             <Link
               href="/"
-              aria-label="Cholo Kini home"
+              aria-label="ThreeCart home"
               className="inline-block transition-opacity hover:opacity-85"
             >
-              <Image
-                src="/brand/logo-footer.png"
-                alt="Cholo Kini"
-                width={846}
-                height={290}
-                className="h-11 w-auto sm:h-12"
-              />
-            </Link>
+            <Wordmark className="text-4xl text-accent" />
+          </Link>
             <p className="mt-4 max-w-lg text-sm leading-7 text-ink/65">
-              Cholo Kini is a Bangladesh-based online store for imported
+              ThreeCart is a Bangladesh-based online store for imported
               everyday accessories — baby care, grooming, kitchen and home.
               Order with Cash on Delivery; we call to confirm every order
               before dispatch.
@@ -171,7 +165,7 @@ export async function SiteFooter() {
             ))}
           </nav>
           <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {year} Cholo Kini BD. All rights reserved.</p>
+            <p>© {year} ThreeCart. All rights reserved.</p>
             <ConsentSettingsButton className="flex min-h-11 items-center text-xs text-ink/60 transition-colors hover:text-accent" />
           </div>
         </div>

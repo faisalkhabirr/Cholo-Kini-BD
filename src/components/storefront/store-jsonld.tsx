@@ -10,7 +10,7 @@ export function StoreJsonLd({ nonce }: { nonce?: string }) {
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: "Cholo Kini BD",
+      name: "ThreeCart",
       url: base,
       description:
         "Everyday essentials for baby, grooming, kitchen and home, delivered across Bangladesh with Cash on Delivery.",
@@ -18,7 +18,7 @@ export function StoreJsonLd({ nonce }: { nonce?: string }) {
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
-      name: "Cholo Kini BD",
+      name: "ThreeCart",
       url: base,
       potentialAction: {
         "@type": "SearchAction",

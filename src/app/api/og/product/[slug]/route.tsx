@@ -58,7 +58,7 @@ export async function GET(
               color: "#B4532A",
             }}
           >
-            Cholo Kini BD
+            ThreeCart
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ fontSize: 64, lineHeight: 1.08, color: "#0B0B0C" }}>

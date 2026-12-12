@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "FAQs",
   description:
-    "Answers about ordering, Cash on Delivery, phone confirmation and delivery at Cholo Kini.",
+    "Answers about ordering, Cash on Delivery, phone confirmation and delivery at ThreeCart.",
 };
 
 const FAQS = [

@@ -9,15 +9,15 @@ export function generateMetadata(): Metadata {
   return {
     metadataBase: new URL(env.APP_URL),
     title: {
-      default: "Cholo Kini",
-      template: "%s | Cholo Kini",
+      default: "ThreeCart",
+      template: "%s | ThreeCart",
     },
     description:
       "Everyday essentials for baby, grooming, kitchen and home — delivered across Bangladesh with Cash on Delivery.",
     robots: env.SITE_NOINDEX === "true" ? { index: false, follow: false } : undefined,
     openGraph: {
       type: "website",
-      siteName: "Cholo Kini",
+      siteName: "ThreeCart",
       locale: "en_BD",
     },
     twitter: {

@@ -25,13 +25,13 @@ export type EmailOrder = {
 };
 
 const SUBJECTS: Record<string, string> = {
-  order_confirmation: "Order {orderNumber} received — Cholo Kini",
-  order_confirmed: "Order {orderNumber} confirmed — Cholo Kini",
-  order_shipped: "Order {orderNumber} is on the way — Cholo Kini",
-  order_delivered: "Order {orderNumber} delivered — Cholo Kini",
-  order_cancelled: "Order {orderNumber} cancelled — Cholo Kini",
-  order_failed: "Delivery attempt for {orderNumber} failed — Cholo Kini",
-  order_returned: "Return recorded for {orderNumber} — Cholo Kini",
+  order_confirmation: "Order {orderNumber} received — ThreeCart",
+  order_confirmed: "Order {orderNumber} confirmed — ThreeCart",
+  order_shipped: "Order {orderNumber} is on the way — ThreeCart",
+  order_delivered: "Order {orderNumber} delivered — ThreeCart",
+  order_cancelled: "Order {orderNumber} cancelled — ThreeCart",
+  order_failed: "Delivery attempt for {orderNumber} failed — ThreeCart",
+  order_returned: "Return recorded for {orderNumber} — ThreeCart",
 };
 
 const INTROS: Record<string, string> = {
@@ -87,7 +87,7 @@ export function renderOrderEmail(input: {
 }): EmailMessage {
   const { order } = input;
   const subjectTemplate =
-    SUBJECTS[input.template] ?? "Order {orderNumber} update — Cholo Kini";
+    SUBJECTS[input.template] ?? "Order {orderNumber} update — ThreeCart";
   const subject = subjectTemplate.replace("{orderNumber}", order.orderNumber);
   const intro =
     INTROS[input.template] ??
@@ -115,7 +115,7 @@ export function renderOrderEmail(input: {
 <html lang="en">
 <body style="margin:0;background:#fafaf7;color:#0b0b0c;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:600px;margin:0 auto;padding:24px;">
-    <p style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#b4532a;margin:0 0 16px;">Cholo Kini BD</p>
+    <p style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#b4532a;margin:0 0 16px;">ThreeCart</p>
     <h1 style="font-size:24px;margin:0 0 12px;">Order ${escapeHtml(order.orderNumber)}</h1>
     <p style="margin:0 0 8px;">Hi ${escapeHtml(order.customerName)},</p>
     <p style="margin:0 0 16px;line-height:1.6;">${escapeHtml(intro)}</p>
@@ -172,7 +172,7 @@ export function renderOrderEmail(input: {
     .join("\n");
 
   const text = [
-    `Cholo Kini BD`,
+    `ThreeCart`,
     `Order ${order.orderNumber}`,
     `Hi ${order.customerName},`,
     intro,

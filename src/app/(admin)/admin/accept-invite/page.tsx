@@ -11,7 +11,7 @@ export default async function AcceptInvitePage({
     <main className="flex min-h-screen items-center justify-center px-6 py-16">
       <div className="w-full max-w-lg">
         <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
-          Cholo Kini
+          ThreeCart
         </p>
         <h1 className="mt-4 font-display text-4xl">Set up your staff account</h1>
         <p className="mt-2 text-sm text-ink/60">

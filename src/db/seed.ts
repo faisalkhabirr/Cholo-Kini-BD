@@ -52,7 +52,7 @@ const DEMO_PRODUCTS = [
 
 async function upsertSettings() {
   const values = [
-    { key: "store.name", value: "Cholo Kini BD", description: "Store display name" },
+    { key: "store.name", value: "ThreeCart", description: "Store display name" },
     { key: "store.phone", value: "", description: "Customer-facing phone number" },
     { key: "store.address", value: "", description: "Business address" },
     { key: "store.facebook_url", value: "", description: "Facebook page URL" },
@@ -74,7 +74,7 @@ async function upsertSettings() {
       value: 13000,
       description: "Default delivery fee (poisha)",
     },
-    { key: "email.from_name", value: "Cholo Kini", description: "Transactional email sender" },
+    { key: "email.from_name", value: "ThreeCart", description: "Transactional email sender" },
     { key: "email.from_address", value: "", description: "Verified Resend sender" },
     { key: "analytics.meta_pixel_id", value: "", description: "Meta Pixel ID" },
     { key: "analytics.ga4_id", value: "", description: "GA4 measurement ID" },

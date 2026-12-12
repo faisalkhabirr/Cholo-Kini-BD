@@ -21,7 +21,7 @@ export async function generateMetadata({
 
   return {
     title: category.name,
-    description: `Shop ${category.name.toLowerCase()} at Cholo Kini. Cash on Delivery across Bangladesh.`,
+    description: `Shop ${category.name.toLowerCase()} at ThreeCart. Cash on Delivery across Bangladesh.`,
     alternates: { canonical: `/category/${category.slug}` },
   };
 }

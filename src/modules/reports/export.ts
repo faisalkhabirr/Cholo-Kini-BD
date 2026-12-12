@@ -6,7 +6,7 @@ export function reportCsv(data: ReportData): {
   filename: string;
 } {
   const rows: CsvValue[][] = [
-    ["Cholo Kini report"],
+    ["ThreeCart report"],
     ["From", data.range.from],
     ["To", data.range.to],
     ["Orders created", data.counts.created],
@@ -53,6 +53,6 @@ export function reportCsv(data: ReportData): {
 
   return {
     csv: toCsv(rows),
-    filename: `cholo-kini-report-${data.range.from}_${data.range.to}.csv`,
+    filename: `threecart-report-${data.range.from}_${data.range.to}.csv`,
   };
 }

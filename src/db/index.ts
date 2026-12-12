@@ -4,13 +4,13 @@ import { env } from "@/lib/env";
 import * as schema from "./schema/index";
 
 const globalForDb = globalThis as unknown as {
-  __cholokiniPool?: Pool;
+  __threeCartPool?: Pool;
 };
 
-const isNewPool = !globalForDb.__cholokiniPool;
+const isNewPool = !globalForDb.__threeCartPool;
 
 export const pool =
-  globalForDb.__cholokiniPool ??
+  globalForDb.__threeCartPool ??
   new Pool({
     connectionString: env.DATABASE_URL,
     max: 10,
@@ -25,7 +25,7 @@ if (isNewPool) {
 }
 
 if (env.NODE_ENV !== "production") {
-  globalForDb.__cholokiniPool = pool;
+  globalForDb.__threeCartPool = pool;
 }
 
 export const db = drizzle(pool, { schema });

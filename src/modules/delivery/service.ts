@@ -106,7 +106,7 @@ export async function buildDeliveryExport(input: {
   ];
 
   const csv = toCsv(rows);
-  const filename = `cholo-kini-delivery-${input.status ?? "all"}-${dhakaDateStamp()}.csv`;
+  const filename = `threecart-delivery-${input.status ?? "all"}-${dhakaDateStamp()}.csv`;
 
   await recordAudit({
     actorId: input.actor.id,
