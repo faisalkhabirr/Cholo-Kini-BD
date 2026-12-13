@@ -1,4 +1,4 @@
-import { SUPPORT_EMAIL } from "@/lib/contact";
+import { SUPPORT_EMAIL } from "@/lib/contact-server";
 
 export type PolicySection = {
   heading: string;

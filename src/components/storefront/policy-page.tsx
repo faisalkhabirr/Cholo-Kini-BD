@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SUPPORT_EMAIL } from "@/lib/contact";
+import { SUPPORT_EMAIL } from "@/lib/contact-server";
 import { POLICIES, type PolicySlug } from "@/lib/policies";
 
 const LABELS: Record<PolicySlug, string> = {

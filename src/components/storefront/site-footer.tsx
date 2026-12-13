@@ -6,7 +6,7 @@ import {
   TrackIcon,
 } from "@/components/storefront/header-icons";
 import { Wordmark } from "@/components/storefront/wordmark";
-import { SUPPORT_EMAIL } from "@/lib/contact";
+import { SUPPORT_EMAIL } from "@/lib/contact-server";
 import { getCachedCategories } from "@/modules/catalog/cached";
 
 const LEGAL_LINKS = [
