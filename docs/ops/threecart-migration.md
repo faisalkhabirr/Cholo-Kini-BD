@@ -1,11 +1,27 @@
 # ThreeCart cutover runbook
 
-Status: **in progress.** Code and docs are renamed on `migrate/threecart`.
-Production has never been served from `cholokinibd.shop`; this cutover renames
-staging and launches production on `threecartbd.shop` for the first time.
+Status: **completed 2026-12-13.** Staging runs at
+`https://staging.threecartbd.shop`; production runs at `https://threecartbd.shop`
+on its own database, with the old hosts 301ing to the new ones. The sections
+below remain as the reproducible procedure and the rollback reference.
 
 Keep this file updated as steps complete. Record real command output, not
 intentions.
+
+## 0. Completion record (2026-12-13)
+
+| Check | Evidence |
+|---|---|
+| Production health | `{"status":"ok","db":"ok","sentry":"configured"}` on database `threecart` |
+| Indexing | `robots.txt` allows `/` and lists only `threecartbd.shop`; meta robots indexable |
+| Redirects | `cholokinibd.shop/shop?sort=newest` → 301 `threecartbd.shop/shop?sort=newest`; same for `www` and for the old staging host |
+| Canonical host | `www.threecartbd.shop` → 301 apex, path and query preserved |
+| TLS | Let's Encrypt on apex, `www`, `staging`, `cdn` |
+| Brand | home HTML contains `ThreeCart`/`threecart` only; zero `cholokini` strings |
+| Images | all 7 products have photos; variants 400/800/1600/2400 in AVIF+WebP served from `cdn.threecartbd.shop` |
+| Email | Resend send accepted from `orders@threecartbd.shop`; worker has the key |
+| Backup | production dump in `db/prod/`, restore drill passed with exact row counts |
+| Client bundle | guard test `tests/unit/client-boundary.test.ts` prevents server env from reaching browsers |
 
 ## 1. Facts this runbook depends on
 

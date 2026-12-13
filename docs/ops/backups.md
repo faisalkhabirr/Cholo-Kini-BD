@@ -29,23 +29,29 @@ a drill. The `20:07:28Z` and later objects use the offline key above.
 Outstanding: UptimeRobot monitors and the Sentry DSN (see
 `docs/ops/monitoring.md`).
 
-Installed state (2026-12-08):
+Installed state (2026-12-13):
 
 | Component | State |
 |---|---|
 | `age`, `rclone` | installed on the host (`rclone` 1.60.1) |
 | `cholokini_backup` role | exists, `login`, granted `pg_read_all_data` |
-| age keypair | public key in `backup.env`; private key held offline, currently only at `~/.config/cholokini/age.key` |
-| `/etc/cholokini/backup.env` | root-owned, mode `0600`; one `BACKUP_PING_URL` |
-| `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` enabled and started |
+| age keypair | public key in both env files; private key held offline at `~/.config/cholokini/age.key` on the owner's machine (verified to match the recipient on 2026-12-13) |
+| `/etc/cholokini/backup.env` | root-owned, mode `0600`; one `BACKUP_PING_URL`; staging database `postgres` |
+| `/etc/cholokini/backup-prod.env` | root-owned, mode `0600`; production database `threecart`; prefix `db/prod` |
+| `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` and `threecart-backup.timer` enabled and started |
 | `/etc/cholokini/rclone.conf` | present, root-owned, mode `0600` |
 | `cholokini-backups` bucket | private; bucket-scoped token with Object Read & Write |
-| `BACKUP_PING_URL` | configured; ping follows a verified upload |
+| `BACKUP_PING_URL` | configured for staging; production uses its own heartbeat file |
 
 ## What runs
 
 - `cholokini-backup.timer` fires `cholokini-backup.service` every night at
   02:30 Asia/Dhaka, with `Persistent=true` so a missed run happens after boot.
+- `threecart-backup.timer` fires `threecart-backup.service` at 03:00
+  Asia/Dhaka against `/etc/cholokini/backup-prod.env` (database `threecart`,
+  prefix `db/prod`, objects named `threecart-…`, separate heartbeat
+  `/var/lib/cholokini-backup/last-success-prod`). The two runs never overlap,
+  and pruning is scoped to its own prefix.
 - `scripts/backup-db.sh` runs on the VPS host. `pg_dump` runs inside a
   `postgres:16-alpine` container attached to the Coolify network, so the
   database stays internal and nothing is published on port 5432.
@@ -227,6 +233,7 @@ Record each drill:
 |---|---|---|---|---|---|
 | 2026-12-07 | local-remote drill dump (R2 pending) | 1.2 MB encrypted | 8 s | migrations 6, products 8, orders 0, ledger 7, 19 MB | pass — pipeline only, not an R2 drill |
 | 2026-12-08 | `db/daily/cholokini-20261207T200947Z.dump.age` | 1.4 MB encrypted | 9 s | migrations 6, products 8, orders 0, ledger 7, users 1, 20 MB | **pass — real R2 download, decrypt, and restore** |
+| 2026-12-13 | `db/prod/daily/threecart-20261212T231715Z.dump.age` | 168 KB encrypted | 12 s | products 7, orders 0, users 1, categories 4, ledger 7, settings 15, rates 64 | **pass — production drill: real R2 download, decrypt, restore into a throwaway PG16 container, exact row-count match; key shredded after** |
 
 Drill notes (2026-12-08):
 
