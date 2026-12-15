@@ -5,37 +5,55 @@ import { useState } from "react";
 
 // TC- is current; CK- shipped before the rename and must keep working.
 const ORDER_NUMBER_PATTERN = /^(?:CK|TC)-\d{8}-\d{4}$/i;
-const ACCESS_KEY_PATTERN = /^[A-Za-z0-9_-]{20,100}$/;
 
-export function TrackForm() {
+export function TrackForm({ defaultOrderNumber = "" }: { defaultOrderNumber?: string }) {
   const router = useRouter();
-  const [orderNumber, setOrderNumber] = useState("");
-  const [accessKey, setAccessKey] = useState("");
+  const [orderNumber, setOrderNumber] = useState(defaultOrderNumber);
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   return (
     <form
       noValidate
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
         const number = orderNumber.trim().toUpperCase();
-        const key = accessKey.trim();
 
         if (!ORDER_NUMBER_PATTERN.test(number)) {
-          setError("Enter your order number, for example CK-20261201-1234.");
+          setError("Enter your order number, for example TC-20261201-1234.");
           return;
         }
-        if (!ACCESS_KEY_PATTERN.test(key)) {
-          setError(
-            "Enter the access key from your confirmation link — the long code after “key=”.",
-          );
+        if (!phone.trim()) {
+          setError("Enter the mobile number you used at checkout.");
           return;
         }
 
         setError(null);
-        router.push(
-          `/order/${encodeURIComponent(number)}?key=${encodeURIComponent(key)}`,
-        );
+        setSubmitting(true);
+        try {
+          const response = await fetch("/api/v1/orders/track", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ orderNumber: number, phone }),
+          });
+          const body = (await response.json().catch(() => null)) as {
+            data?: { redirectTo?: string };
+            detail?: string;
+          } | null;
+          if (!response.ok || !body?.data?.redirectTo) {
+            setError(
+              body?.detail ??
+                "We could not find an order with that number and phone number.",
+            );
+            return;
+          }
+          router.push(body.data.redirectTo);
+        } catch {
+          setError("Network error. Check your connection and try again.");
+        } finally {
+          setSubmitting(false);
+        }
       }}
       className="mt-8 space-y-5"
     >
@@ -49,7 +67,7 @@ export function TrackForm() {
           type="text"
           value={orderNumber}
           onChange={(event) => setOrderNumber(event.target.value)}
-          placeholder="CK-20261201-1234"
+          placeholder="TC-20261201-1234"
           autoComplete="off"
           spellCheck={false}
           className="mt-2 h-11 w-full rounded-lg border border-line bg-surface px-4 text-base text-ink outline-none placeholder:text-ink/60 focus:border-accent"
@@ -57,24 +75,23 @@ export function TrackForm() {
       </div>
 
       <div>
-        <label htmlFor="track-access-key" className="text-sm font-medium">
-          Access key
+        <label htmlFor="track-phone" className="text-sm font-medium">
+          Mobile number used at checkout
         </label>
         <input
-          id="track-access-key"
-          name="accessKey"
-          type="text"
-          value={accessKey}
-          onChange={(event) => setAccessKey(event.target.value)}
-          placeholder="From your confirmation link"
-          autoComplete="off"
-          spellCheck={false}
-          aria-describedby="track-access-key-hint"
+          id="track-phone"
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+          placeholder="01XXXXXXXXX"
+          aria-describedby="track-phone-hint"
           className="mt-2 h-11 w-full rounded-lg border border-line bg-surface px-4 text-base text-ink outline-none placeholder:text-ink/60 focus:border-accent"
         />
-        <p id="track-access-key-hint" className="mt-2 text-xs leading-5 text-ink/65">
-          The confirmation link looks like /order/TC-…?key=… — copy the part
-          after <span className="font-mono">key=</span>.
+        <p id="track-phone-hint" className="mt-2 text-xs leading-5 text-ink/65">
+          Use the same number you gave us when you placed the order.
         </p>
       </div>
 
@@ -86,9 +103,10 @@ export function TrackForm() {
 
       <button
         type="submit"
-        className="flex h-12 w-full items-center justify-center rounded-full bg-ink text-sm font-medium text-paper transition-colors hover:bg-ink/90"
+        disabled={submitting}
+        className="flex h-12 w-full items-center justify-center rounded-full bg-ink text-sm font-medium text-paper transition-colors hover:bg-ink/90 disabled:opacity-60"
       >
-        Track my order
+        {submitting ? "Checking…" : "Track my order"}
       </button>
     </form>
   );

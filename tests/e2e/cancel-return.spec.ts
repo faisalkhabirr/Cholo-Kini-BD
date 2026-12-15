@@ -8,6 +8,7 @@ import {
   loginAs,
   nextIp,
   openOrderFromList,
+  trackOrderViaApi,
   waitForAdminHydration,
 } from "./helpers";
 
@@ -36,14 +37,9 @@ test("cancel and return flows update the order", async ({ browser, playwright })
     timeout: 30_000,
   });
 
-  const cancelledCheck = await creator.get(
-    `/api/v1/orders/${cancelledOrder.orderNumber}?key=${cancelledOrder.accessKey}`,
-  );
-  expect(cancelledCheck.status()).toBe(200);
-  const cancelledBody = (await cancelledCheck.json()) as {
-    data: { status: string };
-  };
-  expect(cancelledBody.data.status).toBe("cancelled");
+  const cancelledCheck = await trackOrderViaApi(creator, cancelledOrder);
+  expect(cancelledCheck.status).toBe(200);
+  expect(cancelledCheck.body.data?.status).toBe("cancelled");
 
   const returnedOrder = await createOrderViaApi(creator);
   const moderatorApi = await playwright.request.newContext({
@@ -108,13 +104,9 @@ test("cancel and return flows update the order", async ({ browser, playwright })
     timeout: 30_000,
   });
 
-  const returnedCheck = await creator.get(
-    `/api/v1/orders/${returnedOrder.orderNumber}?key=${returnedOrder.accessKey}`,
-  );
-  const returnedBody = (await returnedCheck.json()) as {
-    data: { status: string };
-  };
-  expect(returnedBody.data.status).toBe("returned");
+  const returnedCheck = await trackOrderViaApi(creator, returnedOrder);
+  expect(returnedCheck.status).toBe(200);
+  expect(returnedCheck.body.data?.status).toBe("returned");
 
   await Promise.all([
     creator.dispose(),

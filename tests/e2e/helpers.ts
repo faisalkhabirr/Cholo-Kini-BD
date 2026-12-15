@@ -78,7 +78,7 @@ export async function findAdminOrderId(
 
 export async function createOrderViaApi(
   request: APIRequestContext,
-): Promise<{ orderNumber: string; accessKey: string; phone: string }> {
+): Promise<{ orderNumber: string; phone: string }> {
   const productResponse = await request.get(`/api/v1/products/${E2E.productSlug}`);
   expect(productResponse.status()).toBe(200);
   const productBody = (await productResponse.json()) as {
@@ -86,27 +86,6 @@ export async function createOrderViaApi(
   };
   const variantId = productBody.data.variants[0]!.id;
 
-  const divisionsResponse = await request.get("/api/v1/geo/divisions");
-  const divisions = (await divisionsResponse.json()) as {
-    data: Array<{ id: string; name: string }>;
-  };
-  const division = divisions.data.find((row) => row.name === "Dhaka")!;
-
-  const districtsResponse = await request.get(
-    `/api/v1/geo/districts?divisionId=${division.id}`,
-  );
-  const districts = (await districtsResponse.json()) as {
-    data: Array<{ id: string; name: string }>;
-  };
-  const district = districts.data.find((row) => row.name === "Dhaka") ?? districts.data[0]!;
-
-  const upazilasResponse = await request.get(
-    `/api/v1/geo/upazilas?districtId=${district.id}`,
-  );
-  const upazilas = (await upazilasResponse.json()) as {
-    data: Array<{ id: string }>;
-  };
-  const upazila = upazilas.data[0]!;
   const phone = nextPhone();
 
   const response = await request.post("/api/v1/checkout/order", {
@@ -116,14 +95,13 @@ export async function createOrderViaApi(
     },
     data: {
       items: [{ variantId, qty: 1 }],
-      customer: { name: "E2E API Customer", phone, email: "" },
+      customer: { name: "E2E API Customer", phone, email: "e2e-customer@threecart.test" },
       address: {
-        divisionId: division.id,
-        districtId: district.id,
-        upazilaId: upazila.id,
-        area: "Gulshan",
         addressLine: "House 1, Road 2",
+        city: "Chattogram",
+        postcode: "4100",
       },
+      shippingMethod: "inside_ctg",
       turnstileToken: "e2e-test-token",
       consent: { analytics: false, marketing: false },
     },
@@ -131,9 +109,24 @@ export async function createOrderViaApi(
 
   expect([200, 201]).toContain(response.status());
   const body = (await response.json()) as {
-    data: { orderNumber: string; accessKey: string };
+    data: { orderNumber: string };
   };
-  return { ...body.data, phone };
+  return { orderNumber: body.data.orderNumber, phone };
+}
+
+export async function trackOrderViaApi(
+  request: APIRequestContext,
+  order: { orderNumber: string; phone: string },
+): Promise<{ status: number; body: { data?: { status: string } } }> {
+  const track = await request.post("/api/v1/orders/track", {
+    data: { orderNumber: order.orderNumber, phone: order.phone },
+  });
+  expect(track.status()).toBe(200);
+  const response = await request.get(`/api/v1/orders/${order.orderNumber}`);
+  return {
+    status: response.status(),
+    body: (await response.json()) as { data?: { status: string } },
+  };
 }
 
 export async function openOrderFromList(page: Page, orderNumber: string): Promise<void> {

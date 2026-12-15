@@ -80,15 +80,10 @@ test("COD purchase flows through confirmation, shipping, and delivery", async ({
   await expect(customer).toHaveURL(/\/checkout$/);
 
   await customer.getByLabel("Full name").fill("Browser Test Customer");
-  await customer.getByLabel("Mobile number").fill("01712345678");
-  await customer.getByLabel("Division").selectOption({ label: "Dhaka" });
-  await customer.getByLabel("District").selectOption({ label: "Dhaka" });
-  const upazila = customer.getByLabel(/Upazila/);
-  await expect(upazila.locator("option").nth(1)).toBeAttached();
-  const upazilaValue = await upazila.locator("option").nth(1).getAttribute("value");
-  await upazila.selectOption(upazilaValue!);
-  await customer.getByLabel("Area").fill("Gulshan");
-  await customer.getByLabel("House, road, block").fill("House 1, Road 2");
+  await customer.getByLabel("Email").fill("browser-test@threecart.test");
+  await customer.getByLabel("Address").fill("House 1, Road 2");
+  await customer.getByLabel("City").fill("Dhaka");
+  await customer.getByLabel("Phone").fill("01712345678");
 
   const placeOrder = customer.getByRole("button", { name: /Place order/ });
   await expect(placeOrder).toBeEnabled({ timeout: 20_000 });

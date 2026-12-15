@@ -2,9 +2,16 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleApiError, problem } from "@/lib/api-problem";
+import {
+  ORDER_TRACK_COOKIE,
+  verifyOrderTrackingCookie,
+} from "@/lib/order-tracking";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request-meta";
-import { getOrderConfirmation } from "@/modules/orders/service";
+import {
+  getOrderConfirmation,
+  getOrderConfirmationByNumber,
+} from "@/modules/orders/service";
 
 const accessKeySchema = z.string().regex(/^[A-Za-z0-9_-]{20,100}$/);
 
@@ -32,10 +39,17 @@ export async function GET(
   const { orderNumber } = await context.params;
 
   try {
-    const accessKey = accessKeySchema.parse(
-      request.nextUrl.searchParams.get("key") ?? "",
+    const cookieOk = verifyOrderTrackingCookie(
+      request.cookies.get(ORDER_TRACK_COOKIE)?.value,
+      orderNumber,
     );
-    const order = await getOrderConfirmation(orderNumber, accessKey);
+
+    const order = cookieOk
+      ? await getOrderConfirmationByNumber(orderNumber)
+      : await getOrderConfirmation(
+          orderNumber,
+          accessKeySchema.parse(request.nextUrl.searchParams.get("key") ?? ""),
+        );
 
     if (!order) {
       return problem(
