@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { handleApiError, problem } from "@/lib/api-problem";
 import { normalizeBdPhone } from "@/lib/phone";
+import {
+  ORDER_TRACK_COOKIE,
+  createOrderTrackingCookieValue,
+  orderTrackingCookieOptions,
+} from "@/lib/order-tracking";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp, getUserAgent } from "@/lib/request-meta";
 import { checkoutOrderSchema } from "@/modules/checkout/schemas";
@@ -127,13 +132,23 @@ export async function POST(request: NextRequest) {
 
     const { created, ...order } = result;
 
-    return NextResponse.json(
-      { data: order, meta: { created } },
+    const response = NextResponse.json(
+      {
+        data: { ...order, redirectTo: `/order/${encodeURIComponent(order.orderNumber)}` },
+        meta: { created },
+      },
       {
         status: created ? 201 : 200,
         headers: { "Cache-Control": "no-store" },
       },
     );
+    // Signed HttpOnly cookie replaces the access key in the redirect URL.
+    response.cookies.set(
+      ORDER_TRACK_COOKIE,
+      createOrderTrackingCookieValue(order.orderNumber),
+      orderTrackingCookieOptions(),
+    );
+    return response;
   } catch (error) {
     return handleApiError(error, "/api/v1/checkout/order");
   }

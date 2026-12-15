@@ -10,12 +10,18 @@ import {
 } from "@/db/schema/index";
 import { deriveOrderAccessKey, hashOrderAccessKey } from "@/lib/order-access-key";
 import { normalizeBdPhone } from "@/lib/phone";
+import {
+  hasCityShippingMismatch,
+  shippingFeeMinor,
+  shippingMethodLabel,
+  type ShippingMethod,
+} from "@/lib/shipping";
 import { getPublicCheckoutVariants } from "@/modules/catalog/public";
-import { getAddressNames, getDeliveryRate } from "@/modules/delivery/service";
 import { notifyOrderEvent } from "@/modules/orders/realtime";
 import { CheckoutError } from "./errors";
 import {
   MAX_QTY_PER_ITEM,
+  customerEmailSchema,
   type CheckoutOrderInput,
   type QuoteRequest,
 } from "./schemas";
@@ -37,9 +43,9 @@ export type CheckoutQuote = {
   lines: CheckoutQuoteLine[];
   subtotalMinor: number;
   delivery: {
-    districtId: string;
+    method: ShippingMethod;
+    label: string;
     feeMinor: number;
-    freeOverMinor: number | null;
   } | null;
   deliveryFeeMinor: number | null;
   totalMinor: number | null;
@@ -95,26 +101,11 @@ export async function getCheckoutQuote(input: QuoteRequest): Promise<CheckoutQuo
   const subtotalMinor = lines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
 
   let delivery: CheckoutQuote["delivery"] = null;
-  if (input.districtId) {
-    const rate = await getDeliveryRate(input.districtId);
-
-    if (!rate) {
-      throw new CheckoutError(
-        "DELIVERY_UNAVAILABLE",
-        400,
-        "Delivery is not available in this district yet.",
-      );
-    }
-
-    const feeMinor =
-      rate.freeOverMinor !== null && subtotalMinor >= rate.freeOverMinor
-        ? 0
-        : rate.feeMinor;
-
+  if (input.shippingMethod) {
     delivery = {
-      districtId: input.districtId,
-      feeMinor,
-      freeOverMinor: rate.freeOverMinor,
+      method: input.shippingMethod,
+      label: shippingMethodLabel(input.shippingMethod) ?? input.shippingMethod,
+      feeMinor: shippingFeeMinor(input.shippingMethod),
     };
   }
 
@@ -140,8 +131,8 @@ export type CreateOrderInput = CheckoutOrderInput & {
 };
 
 export type CreateOrderResult = {
+  orderId: string;
   orderNumber: string;
-  accessKey: string;
   status: OrderStatus;
   totalMinor: number;
   currency: "BDT";
@@ -150,6 +141,7 @@ export type CreateOrderResult = {
 };
 
 type OrderSummaryRow = {
+  id: string;
   orderNumber: string;
   status: OrderStatus;
   totalMinor: number;
@@ -160,12 +152,11 @@ const RESERVATION_TTL_MS = 72 * 60 * 60 * 1000;
 
 function toOrderResult(
   row: OrderSummaryRow,
-  accessKey: string,
   created: boolean,
 ): CreateOrderResult {
   return {
+    orderId: row.id,
     orderNumber: row.orderNumber,
-    accessKey,
     status: row.status,
     totalMinor: row.totalMinor,
     currency: "BDT",
@@ -179,6 +170,7 @@ async function findOrderByIdempotencyKey(
 ): Promise<OrderSummaryRow | null> {
   const [order] = await db
     .select({
+      id: orders.id,
       orderNumber: orders.orderNumber,
       status: orders.status,
       totalMinor: orders.totalMinor,
@@ -233,7 +225,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
   const existing = await findOrderByIdempotencyKey(input.idempotencyKey);
   if (existing) {
-    return toOrderResult(existing, accessKey, false);
+    return toOrderResult(existing, false);
   }
 
   const normalizedPhone = normalizeBdPhone(input.customer.phone);
@@ -241,13 +233,21 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     throw new CheckoutError("INVALID_PHONE", 400, normalizedPhone.error);
   }
   const customerPhone = `+880${normalizedPhone.phone.slice(1)}`;
-  const customerEmail = input.customer.email?.trim()
-    ? input.customer.email.trim().toLowerCase()
-    : null;
+
+  // Backend guard: never rely on the frontend having validated the email.
+  const parsedEmail = customerEmailSchema.safeParse(input.customer.email);
+  if (!parsedEmail.success) {
+    throw new CheckoutError(
+      "INVALID_EMAIL",
+      400,
+      parsedEmail.error.issues[0]?.message ?? "Enter a valid email address.",
+    );
+  }
+  const customerEmail = parsedEmail.data;
 
   const quote = await getCheckoutQuote({
     items: input.items,
-    districtId: input.address.districtId,
+    shippingMethod: input.shippingMethod,
   });
 
   if (quote.lines.some((line) => !line.inStock)) {
@@ -262,21 +262,16 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     throw new CheckoutError(
       "DELIVERY_UNAVAILABLE",
       400,
-      "Delivery is not available in this district yet.",
+      "Choose a shipping method before placing the order.",
     );
   }
 
   const deliveryFeeMinor = quote.delivery.feeMinor;
   const totalMinor = quote.totalMinor;
-
-  const addressNames = await getAddressNames(input.address);
-  if (!addressNames) {
-    throw new CheckoutError(
-      "INVALID_ADDRESS",
-      400,
-      "The selected division, district, and upazila do not match.",
-    );
-  }
+  const shippingMismatch = hasCityShippingMismatch(
+    input.address.city,
+    input.shippingMethod,
+  );
 
   const itemCount = quote.lines.reduce((sum, line) => sum + line.qty, 0);
   const now = new Date();
@@ -293,16 +288,11 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
           customerName: input.customer.name,
           customerPhone,
           customerEmail,
-          divisionId: input.address.divisionId,
-          districtId: input.address.districtId,
-          upazilaId: input.address.upazilaId,
-          divisionName: addressNames.divisionName,
-          districtName: addressNames.districtName,
-          upazilaName: addressNames.upazilaName,
-          area: input.address.area,
           addressLine: input.address.addressLine,
-          landmark: input.address.landmark,
+          city: input.address.city,
           postcode: input.address.postcode || null,
+          shippingMethod: input.shippingMethod,
+          shippingMismatch,
           customerNote: input.note,
           subtotalMinor: quote.subtotalMinor,
           deliveryFeeMinor,
@@ -404,28 +394,27 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
         })
         .returning({ id: orderEvents.id });
 
-      if (customerEmail) {
-        await tx.insert(emailOutbox).values({
-          orderId: created.id,
-          toEmail: customerEmail,
-          template: "order_confirmation",
-          payload: {
-            orderNumber: created.orderNumber,
-            accessKey,
-            customerName: input.customer.name,
-            currency: "BDT",
-            totalMinor: created.totalMinor,
-            reservationExpiresAt: reservationExpiresAt.toISOString(),
-            items: quote.lines.map((line) => ({
-              productName: line.productName,
-              variantTitle: line.variantTitle,
-              qty: line.qty,
-              lineTotalMinor: line.lineTotalMinor,
-            })),
-          },
-          dedupeKey: `order-confirmation:${created.id}`,
-        });
-      }
+      // Email is mandatory, so the confirmation is always queued with the order.
+      // A later provider failure is retried by the worker and never blocks the order.
+      await tx.insert(emailOutbox).values({
+        orderId: created.id,
+        toEmail: customerEmail,
+        template: "order_confirmation",
+        payload: {
+          orderNumber: created.orderNumber,
+          customerName: input.customer.name,
+          currency: "BDT",
+          totalMinor: created.totalMinor,
+          reservationExpiresAt: reservationExpiresAt.toISOString(),
+          items: quote.lines.map((line) => ({
+            productName: line.productName,
+            variantTitle: line.variantTitle,
+            qty: line.qty,
+            lineTotalMinor: line.lineTotalMinor,
+          })),
+        },
+        dedupeKey: `order-confirmation:${created.id}`,
+      });
 
       return { ...created, eventId: createdEvent!.id };
     });
@@ -441,7 +430,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       previousStatus: null,
     });
 
-    return toOrderResult(createdOrder, accessKey, true);
+    return toOrderResult(createdOrder, true);
   } catch (error) {
     const pgError = unwrapPgError(error);
     if (
@@ -450,7 +439,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     ) {
       const raced = await findOrderByIdempotencyKey(input.idempotencyKey);
       if (raced) {
-        return toOrderResult(raced, accessKey, false);
+        return toOrderResult(raced, false);
       }
     }
     throw error;

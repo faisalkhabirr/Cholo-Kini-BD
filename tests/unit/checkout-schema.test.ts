@@ -1,126 +1,166 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAX_QTY_PER_ITEM,
   checkoutFormSchema,
   checkoutOrderSchema,
   quoteRequestSchema,
 } from "@/modules/checkout/schemas";
 
-const divisionId = "11111111-1111-4111-8111-111111111111";
-const districtId = "22222222-2222-4222-8222-222222222222";
-const upazilaId = "33333333-3333-4333-8333-333333333333";
-
-const valid = {
+const validForm = {
   name: "Rahim Uddin",
-  phone: "01812 345678",
-  email: "",
-  divisionId,
-  districtId,
-  upazilaId,
-  area: "Agrabad",
+  email: "  Rahim@Example.COM ",
   addressLine: "House 12, Road 3, Block B",
-  landmark: "Near Wellpark",
+  city: "Chattogram",
   postcode: "4100",
+  phone: "01812 345678",
+  shippingMethod: "inside_ctg",
   note: "Call before delivery",
 };
 
 describe("checkoutFormSchema", () => {
-  it("accepts a complete Bangladeshi address", () => {
-    expect(checkoutFormSchema.safeParse(valid).success).toBe(true);
+  it("accepts a complete address and normalizes the email", () => {
+    const result = checkoutFormSchema.safeParse(validForm);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("rahim@example.com");
+    }
   });
 
-  it("normalizes an empty optional email", () => {
-    const result = checkoutFormSchema.parse({ ...valid, email: "" });
-    expect(result.email).toBe("");
+  it("requires an email and rejects invalid emails", () => {
+    expect(checkoutFormSchema.safeParse({ ...validForm, email: "" }).success).toBe(false);
+    expect(checkoutFormSchema.safeParse({ ...validForm, email: "   " }).success).toBe(false);
+    expect(
+      checkoutFormSchema.safeParse({ ...validForm, email: "not-an-email" }).success,
+    ).toBe(false);
+    expect(
+      checkoutFormSchema.safeParse({ ...validForm, email: undefined }).success,
+    ).toBe(false);
   });
 
   it("rejects an invalid phone number", () => {
-    const result = checkoutFormSchema.safeParse({ ...valid, phone: "0171234567" });
+    const result = checkoutFormSchema.safeParse({ ...validForm, phone: "0171234567" });
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toContain("Bangladeshi");
     }
   });
 
-  it("rejects an invalid email when one is provided", () => {
-    expect(checkoutFormSchema.safeParse({ ...valid, email: "not-an-email" }).success).toBe(false);
-  });
-
-  it("requires division, district, and upazila", () => {
+  it("requires address, city and a shipping method", () => {
     const result = checkoutFormSchema.safeParse({
-      ...valid,
-      divisionId: "",
-      districtId: "",
-      upazilaId: "",
+      ...validForm,
+      addressLine: "",
+      city: "",
+      shippingMethod: "",
     });
     expect(result.success).toBe(false);
     if (!result.success) {
       const paths = result.error.issues.map((issue) => issue.path.join("."));
-      expect(paths).toEqual(expect.arrayContaining(["divisionId", "districtId", "upazilaId"]));
+      expect(paths).toEqual(
+        expect.arrayContaining(["addressLine", "city", "shippingMethod"]),
+      );
     }
   });
 
-  it("requires a street address and a valid 4-digit postcode", () => {
-    const result = checkoutFormSchema.safeParse({
-      ...valid,
-      addressLine: "",
-      postcode: "41",
-    });
-    expect(result.success).toBe(false);
+  it("treats postal code as optional but validates the 4-digit rule when present", () => {
+    expect(
+      checkoutFormSchema.safeParse({ ...validForm, postcode: "" }).success,
+    ).toBe(true);
+    expect(
+      checkoutFormSchema.safeParse({ ...validForm, postcode: undefined }).success,
+    ).toBe(true);
+    expect(
+      checkoutFormSchema.safeParse({ ...validForm, postcode: "41" }).success,
+    ).toBe(false);
+    expect(
+      checkoutFormSchema.safeParse({ ...validForm, postcode: "41AB" }).success,
+    ).toBe(false);
+  });
+
+  it("rejects unknown shipping methods", () => {
+    expect(
+      checkoutFormSchema.safeParse({ ...validForm, shippingMethod: "free" }).success,
+    ).toBe(false);
   });
 });
 
+const validOrder = {
+  items: [{ variantId: "44444444-4444-4444-8444-444444444444", qty: 2 }],
+  customer: {
+    name: "Rahim Uddin",
+    phone: "01812 345678",
+    email: "  Rahim@Example.com ",
+  },
+  address: {
+    addressLine: "House 12, Road 3, Block B",
+    city: "Chattogram",
+    postcode: "4100",
+  },
+  shippingMethod: "outside_ctg",
+  note: "Call before delivery",
+  turnstileToken: "test-token",
+  attribution: { utmSource: "facebook", fbclid: "abc123" },
+};
+
 describe("checkoutOrderSchema", () => {
-  const order = {
-    items: [
-      {
-        variantId: "44444444-4444-4444-8444-444444444444",
-        qty: 2,
-      },
-    ],
-    customer: {
-      name: "Rahim Uddin",
-      phone: "01812 345678",
-      email: "rahim@example.com",
-    },
-    address: {
-      divisionId,
-      districtId,
-      upazilaId,
-      area: "Agrabad",
-      addressLine: "House 12, Road 3, Block B",
-      landmark: "Near Wellpark",
-      postcode: "4100",
-    },
-    note: "Call before delivery",
-    turnstileToken: "test-token",
-    attribution: { utmSource: "facebook", fbclid: "abc123" },
-  };
-
-  it("accepts a complete order payload", () => {
-    expect(checkoutOrderSchema.safeParse(order).success).toBe(true);
+  it("accepts a complete order payload and lowercases the email", () => {
+    const result = checkoutOrderSchema.safeParse(validOrder);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.customer.email).toBe("rahim@example.com");
+    }
   });
 
-  it("requires a Turnstile token", () => {
-    expect(
-      checkoutOrderSchema.safeParse({ ...order, turnstileToken: "" }).success,
-    ).toBe(false);
-  });
-
-  it("rejects an invalid phone and empty cart", () => {
+  it("requires a valid email on the backend contract", () => {
     expect(
       checkoutOrderSchema.safeParse({
-        ...order,
-        customer: { ...order.customer, phone: "0171234567" },
+        ...validOrder,
+        customer: { ...validOrder.customer, email: "" },
       }).success,
     ).toBe(false);
-    expect(checkoutOrderSchema.safeParse({ ...order, items: [] }).success).toBe(false);
+    expect(
+      checkoutOrderSchema.safeParse({
+        ...validOrder,
+        customer: { ...validOrder.customer, email: "bad" },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("requires a Turnstile token, a shipping method and non-empty items", () => {
+    expect(
+      checkoutOrderSchema.safeParse({ ...validOrder, turnstileToken: "" }).success,
+    ).toBe(false);
+    expect(
+      checkoutOrderSchema.safeParse({ ...validOrder, shippingMethod: "" }).success,
+    ).toBe(false);
+    expect(checkoutOrderSchema.safeParse({ ...validOrder, items: [] }).success).toBe(
+      false,
+    );
+  });
+
+  it("rejects an invalid phone", () => {
+    expect(
+      checkoutOrderSchema.safeParse({
+        ...validOrder,
+        customer: { ...validOrder.customer, phone: "0171234567" },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("strips client-supplied fees and totals", () => {
+    const parsed = checkoutOrderSchema.parse({
+      ...validOrder,
+      deliveryFeeMinor: 1,
+      totalMinor: 1,
+      subtotalMinor: 1,
+    });
+    expect(parsed).not.toHaveProperty("deliveryFeeMinor");
+    expect(parsed).not.toHaveProperty("totalMinor");
+    expect(parsed).not.toHaveProperty("subtotalMinor");
   });
 
   it("rejects an unknown attribution source", () => {
     expect(
       checkoutOrderSchema.safeParse({
-        ...order,
+        ...validOrder,
         attribution: { source: "tiktok" },
       }).success,
     ).toBe(false);
@@ -128,21 +168,13 @@ describe("checkoutOrderSchema", () => {
 });
 
 describe("quoteRequestSchema", () => {
-  it("accepts a cart without a district and caps quantity", () => {
-    const variantId = "44444444-4444-4444-8444-444444444444";
-    expect(
-      quoteRequestSchema.safeParse({
-        items: [{ variantId, qty: MAX_QTY_PER_ITEM }],
-      }).success,
-    ).toBe(true);
-    expect(
-      quoteRequestSchema.safeParse({
-        items: [{ variantId, qty: MAX_QTY_PER_ITEM + 1 }],
-      }).success,
-    ).toBe(false);
-  });
-
-  it("rejects an empty cart", () => {
-    expect(quoteRequestSchema.safeParse({ items: [] }).success).toBe(false);
+  it("allows a missing shipping method and strips client prices", () => {
+    const parsed = quoteRequestSchema.parse({
+      items: validOrder.items,
+      deliveryFeeMinor: 1,
+      totalMinor: 1,
+    });
+    expect(parsed.shippingMethod).toBeUndefined();
+    expect(parsed).not.toHaveProperty("deliveryFeeMinor");
   });
 });

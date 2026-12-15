@@ -9,8 +9,15 @@ import { cartSubtotal, useCartStore } from "@/components/cart/cart-store";
 import { ProductImage } from "@/components/product/product-image";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { currentAttribution } from "@/lib/attribution";
+import {
+  clearCheckoutInfo,
+  loadCheckoutInfo,
+  saveCheckoutInfo,
+} from "@/lib/checkout-info";
 import { getConsent } from "@/lib/consent";
 import { formatBdt } from "@/lib/money";
+import { SHIPPING_METHODS, inferShippingMethodFromCity } from "@/lib/shipping";
+import { displayVariantTitle } from "@/lib/variant-title";
 import {
   checkoutFormSchema,
   type CheckoutFormValues,
@@ -18,32 +25,16 @@ import {
 import type { CheckoutQuote } from "@/modules/checkout/service";
 import { CheckoutTurnstile } from "./checkout-turnstile";
 
-type GeoOption = { id: string; name: string; bnName: string | null };
 type LoadState = "idle" | "loading" | "ready" | "error";
 
 const fieldClass =
   "mt-1.5 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base outline-none focus:border-accent aria-[invalid=true]:border-danger sm:text-sm";
-
-async function fetchGeo(url: string): Promise<GeoOption[]> {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error("Could not load locations.");
-  const body = (await response.json()) as { data: GeoOption[] };
-  return body.data;
-}
 
 export function CheckoutForm() {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
   const hasHydrated = useCartStore((state) => state.hasHydrated);
   const clearCart = useCartStore((state) => state.clear);
-
-  const [divisions, setDivisions] = useState<GeoOption[]>([]);
-  const [districts, setDistricts] = useState<GeoOption[]>([]);
-  const [upazilas, setUpazilas] = useState<GeoOption[]>([]);
-  const [divisionState, setDivisionState] = useState<LoadState>("loading");
-  const [districtState, setDistrictState] = useState<LoadState>("idle");
-  const [upazilaState, setUpazilaState] = useState<LoadState>("idle");
-  const [geoReload, setGeoReload] = useState(0);
 
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [quoteState, setQuoteState] = useState<LoadState>("idle");
@@ -52,6 +43,8 @@ export function CheckoutForm() {
 
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const [saveInfo, setSaveInfo] = useState(false);
+  const shippingTouchedRef = useRef(false);
   const idempotencyKeyRef = useRef<string | null>(null);
   const checkoutTracked = useRef(false);
 
@@ -66,90 +59,38 @@ export function CheckoutForm() {
     mode: "onTouched",
     defaultValues: {
       name: "",
-      phone: "",
       email: "",
-      divisionId: "",
-      districtId: "",
-      upazilaId: "",
-      area: "",
       addressLine: "",
-      landmark: "",
+      city: "",
       postcode: "",
+      phone: "",
+      shippingMethod: "" as CheckoutFormValues["shippingMethod"],
       note: "",
     },
   });
 
-  const divisionId = watch("divisionId");
-  const districtId = watch("districtId");
+  const shippingMethod = watch("shippingMethod");
+  const city = watch("city");
 
+  // Prefill saved delivery details (localStorage only; email is never stored).
   useEffect(() => {
-    let cancelled = false;
-    setDivisionState("loading");
-    fetchGeo("/api/v1/geo/divisions")
-      .then((data) => {
-        if (cancelled) return;
-        setDivisions(data);
-        setDivisionState("ready");
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setDivisionState("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [geoReload]);
+    const saved = loadCheckoutInfo();
+    if (!saved) return;
+    setValue("addressLine", saved.addressLine);
+    setValue("city", saved.city);
+    setValue("postcode", saved.postcode);
+    setValue("phone", saved.phone);
+    setSaveInfo(true);
+  }, [setValue]);
 
+  // Preselect the shipping method from the city until the customer chooses manually.
   useEffect(() => {
-    setDistricts([]);
-    setUpazilas([]);
-    setValue("districtId", "");
-    setValue("upazilaId", "");
-    setDistrictState("idle");
-    setUpazilaState("idle");
-
-    if (!divisionId) return;
-
-    let cancelled = false;
-    setDistrictState("loading");
-    fetchGeo(`/api/v1/geo/districts?divisionId=${encodeURIComponent(divisionId)}`)
-      .then((data) => {
-        if (cancelled) return;
-        setDistricts(data);
-        setDistrictState("ready");
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setDistrictState("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [divisionId, geoReload, setValue]);
-
-  useEffect(() => {
-    setUpazilas([]);
-    setValue("upazilaId", "");
-    setUpazilaState("idle");
-
-    if (!districtId) return;
-
-    let cancelled = false;
-    setUpazilaState("loading");
-    fetchGeo(`/api/v1/geo/upazilas?districtId=${encodeURIComponent(districtId)}`)
-      .then((data) => {
-        if (cancelled) return;
-        setUpazilas(data);
-        setUpazilaState("ready");
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setUpazilaState("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [districtId, geoReload, setValue]);
+    if (shippingTouchedRef.current) return;
+    const next = city.trim() ? inferShippingMethodFromCity(city) : "";
+    setValue("shippingMethod", next as CheckoutFormValues["shippingMethod"], {
+      shouldValidate: false,
+    });
+  }, [city, setValue]);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -174,7 +115,7 @@ export function CheckoutForm() {
               variantId: item.variantId,
               qty: item.qty,
             })),
-            districtId: districtId || null,
+            shippingMethod: shippingMethod || null,
           }),
           cache: "no-store",
           signal: controller.signal,
@@ -199,7 +140,7 @@ export function CheckoutForm() {
     })();
 
     return () => controller.abort();
-  }, [hasHydrated, items, districtId, quoteReload]);
+  }, [hasHydrated, items, shippingMethod, quoteReload]);
 
   useEffect(() => {
     if (!hasHydrated || items.length === 0 || checkoutTracked.current) return;
@@ -215,7 +156,7 @@ export function CheckoutForm() {
   }, [hasHydrated, items]);
 
   async function onSubmit(values: CheckoutFormValues) {
-    if (!turnstileToken || quoteState !== "ready") return;
+    if (!turnstileToken || quoteState !== "ready" || !values.shippingMethod) return;
 
     setOrderError(null);
     const idempotencyKey = idempotencyKeyRef.current ?? crypto.randomUUID();
@@ -247,17 +188,14 @@ export function CheckoutForm() {
           customer: {
             name: values.name,
             phone: values.phone,
-            email: values.email || undefined,
+            email: values.email,
           },
           address: {
-            divisionId: values.divisionId,
-            districtId: values.districtId,
-            upazilaId: values.upazilaId,
-            area: values.area,
             addressLine: values.addressLine,
-            landmark: values.landmark || undefined,
+            city: values.city,
             postcode: values.postcode || undefined,
           },
+          shippingMethod: values.shippingMethod,
           note: values.note || undefined,
           turnstileToken,
           attribution:
@@ -279,7 +217,7 @@ export function CheckoutForm() {
       });
 
       const body = (await response.json()) as {
-        data?: { orderNumber: string; accessKey: string };
+        data?: { orderNumber: string; redirectTo?: string };
         detail?: string;
       };
 
@@ -289,9 +227,21 @@ export function CheckoutForm() {
         return;
       }
 
+      if (saveInfo) {
+        saveCheckoutInfo({
+          addressLine: values.addressLine,
+          city: values.city,
+          postcode: values.postcode ?? "",
+          phone: values.phone,
+        });
+      } else {
+        clearCheckoutInfo();
+      }
+
       clearCart();
       router.push(
-        `/order/${encodeURIComponent(body.data.orderNumber)}?key=${encodeURIComponent(body.data.accessKey)}`,
+        body.data.redirectTo ??
+          `/order/${encodeURIComponent(body.data.orderNumber)}`,
       );
     } catch {
       setOrderError(
@@ -343,10 +293,9 @@ export function CheckoutForm() {
     };
   });
 
-  const subtotal = quote?.subtotalMinor ?? displayLines.reduce(
-    (sum, line) => sum + line.lineTotalMinor,
-    0,
-  );
+  const subtotal =
+    quote?.subtotalMinor ??
+    displayLines.reduce((sum, line) => sum + line.lineTotalMinor, 0);
   const hasOutOfStock = displayLines.some((line) => !line.inStock);
   const quoteBlocksSubmit = quoteState === "error" || hasOutOfStock;
   const turnstileTestBypass =
@@ -356,6 +305,7 @@ export function CheckoutForm() {
     Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) || turnstileTestBypass;
   const turnstileBlocksSubmit = !turnstileConfigured || !turnstileToken;
   const quoteNotReady = quoteState !== "ready";
+  const shippingBlocked = !shippingMethod;
 
   return (
     <div className="mt-6">
@@ -370,10 +320,10 @@ export function CheckoutForm() {
               Contact
             </h2>
             <p className="mt-1 text-sm text-ink/60">
-              We call this number to confirm every order before dispatch.
+              We send your order confirmation to this email.
             </p>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+              <div>
                 <label htmlFor="name" className="text-sm font-medium">
                   Full name
                 </label>
@@ -393,33 +343,8 @@ export function CheckoutForm() {
               </div>
 
               <div>
-                <label htmlFor="phone" className="text-sm font-medium">
-                  Mobile number
-                </label>
-                <input
-                  id="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="01XXXXXXXXX"
-                  {...register("phone")}
-                  aria-invalid={Boolean(errors.phone)}
-                  aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
-                  className={fieldClass}
-                />
-                <p id="phone-hint" className="mt-1 text-xs text-ink/60">
-                  Bangladeshi mobile number. We never share it.
-                </p>
-                {errors.phone ? (
-                  <p id="phone-error" role="alert" className="mt-1 text-xs text-danger">
-                    {errors.phone.message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
                 <label htmlFor="email" className="text-sm font-medium">
-                  Email <span className="font-normal text-ink/60">(optional)</span>
+                  Email
                 </label>
                 <input
                   id="email"
@@ -443,143 +368,11 @@ export function CheckoutForm() {
             <h2 id="address-heading" className="font-display text-2xl">
               Delivery address
             </h2>
-            <p className="mt-1 text-sm text-ink/60">
-              Delivery charges depend on your district.
-            </p>
-
-            {divisionState === "error" ||
-            districtState === "error" ||
-            upazilaState === "error" ? (
-              <div
-                role="alert"
-                className="mt-3 flex flex-wrap items-center gap-3 text-xs text-danger"
-              >
-                Could not load some locations.
-                <button
-                  type="button"
-                  onClick={() => setGeoReload((value) => value + 1)}
-                  className="inline-flex min-h-11 items-center underline"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : null}
 
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <div>
-                <label htmlFor="divisionId" className="text-sm font-medium">
-                  Division
-                </label>
-                <select
-                  id="divisionId"
-                  {...register("divisionId")}
-                  disabled={divisionState === "loading"}
-                  aria-invalid={Boolean(errors.divisionId)}
-                  aria-describedby={errors.divisionId ? "divisionId-error" : undefined}
-                  className={fieldClass}
-                >
-                  <option value="">
-                    {divisionState === "loading" ? "Loading…" : "Select division"}
-                  </option>
-                  {divisions.map((division) => (
-                    <option key={division.id} value={division.id}>
-                      {division.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.divisionId ? (
-                  <p id="divisionId-error" role="alert" className="mt-1 text-xs text-danger">
-                    {errors.divisionId.message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label htmlFor="districtId" className="text-sm font-medium">
-                  District
-                </label>
-                <select
-                  id="districtId"
-                  {...register("districtId")}
-                  disabled={!divisionId || districtState === "loading"}
-                  aria-invalid={Boolean(errors.districtId)}
-                  aria-describedby={errors.districtId ? "districtId-error" : undefined}
-                  className={fieldClass}
-                >
-                  <option value="">
-                    {districtState === "loading"
-                      ? "Loading…"
-                      : districtState === "error"
-                        ? "Could not load"
-                        : "Select district"}
-                  </option>
-                  {districts.map((district) => (
-                    <option key={district.id} value={district.id}>
-                      {district.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.districtId ? (
-                  <p id="districtId-error" role="alert" className="mt-1 text-xs text-danger">
-                    {errors.districtId.message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label htmlFor="upazilaId" className="text-sm font-medium">
-                  Upazila / thana
-                </label>
-                <select
-                  id="upazilaId"
-                  {...register("upazilaId")}
-                  disabled={!districtId || upazilaState === "loading"}
-                  aria-invalid={Boolean(errors.upazilaId)}
-                  aria-describedby={errors.upazilaId ? "upazilaId-error" : undefined}
-                  className={fieldClass}
-                >
-                  <option value="">
-                    {upazilaState === "loading"
-                      ? "Loading…"
-                      : upazilaState === "error"
-                        ? "Could not load"
-                        : "Select upazila"}
-                  </option>
-                  {upazilas.map((upazila) => (
-                    <option key={upazila.id} value={upazila.id}>
-                      {upazila.name}
-                    </option>
-                  ))}
-                </select>
-                {errors.upazilaId ? (
-                  <p id="upazilaId-error" role="alert" className="mt-1 text-xs text-danger">
-                    {errors.upazilaId.message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div>
-                <label htmlFor="area" className="text-sm font-medium">
-                  Area
-                </label>
-                <input
-                  id="area"
-                  autoComplete="address-level3"
-                  {...register("area")}
-                  aria-invalid={Boolean(errors.area)}
-                  aria-describedby={errors.area ? "area-error" : undefined}
-                  className={fieldClass}
-                />
-                {errors.area ? (
-                  <p id="area-error" role="alert" className="mt-1 text-xs text-danger">
-                    {errors.area.message}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-3">
                 <label htmlFor="addressLine" className="text-sm font-medium">
-                  House, road, block
+                  Address
                 </label>
                 <input
                   id="addressLine"
@@ -596,27 +389,28 @@ export function CheckoutForm() {
                 ) : null}
               </div>
 
-              <div className="sm:col-span-2">
-                <label htmlFor="landmark" className="text-sm font-medium">
-                  Landmark <span className="font-normal text-ink/60">(optional)</span>
+              <div>
+                <label htmlFor="city" className="text-sm font-medium">
+                  City
                 </label>
                 <input
-                  id="landmark"
-                  {...register("landmark")}
-                  aria-invalid={Boolean(errors.landmark)}
-                  aria-describedby={errors.landmark ? "landmark-error" : undefined}
+                  id="city"
+                  autoComplete="address-level2"
+                  {...register("city")}
+                  aria-invalid={Boolean(errors.city)}
+                  aria-describedby={errors.city ? "city-error" : undefined}
                   className={fieldClass}
                 />
-                {errors.landmark ? (
-                  <p id="landmark-error" role="alert" className="mt-1 text-xs text-danger">
-                    {errors.landmark.message}
+                {errors.city ? (
+                  <p id="city-error" role="alert" className="mt-1 text-xs text-danger">
+                    {errors.city.message}
                   </p>
                 ) : null}
               </div>
 
               <div>
                 <label htmlFor="postcode" className="text-sm font-medium">
-                  Postcode <span className="font-normal text-ink/60">(optional)</span>
+                  Postal code <span className="font-normal text-ink/60">(optional)</span>
                 </label>
                 <input
                   id="postcode"
@@ -633,7 +427,88 @@ export function CheckoutForm() {
                   </p>
                 ) : null}
               </div>
+
+              <div>
+                <label htmlFor="phone" className="text-sm font-medium">
+                  Phone
+                </label>
+                <input
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="01XXXXXXXXX"
+                  {...register("phone")}
+                  aria-invalid={Boolean(errors.phone)}
+                  aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
+                  className={fieldClass}
+                />
+                <p id="phone-hint" className="mt-1 text-xs text-ink/60">
+                  We call this number to confirm every order.
+                </p>
+                {errors.phone ? (
+                  <p id="phone-error" role="alert" className="mt-1 text-xs text-danger">
+                    {errors.phone.message}
+                  </p>
+                ) : null}
+              </div>
             </div>
+
+            <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={saveInfo}
+                onChange={(event) => {
+                  const checked = event.target.checked;
+                  setSaveInfo(checked);
+                  if (!checked) clearCheckoutInfo();
+                }}
+                className="h-4 w-4 accent-ink"
+              />
+              Save this information for next time
+            </label>
+            <p className="mt-1 text-xs text-ink/60">
+              Saved only in this browser. Your email is never saved.
+            </p>
+          </section>
+
+          <section aria-labelledby="shipping-heading">
+            <h2 id="shipping-heading" className="font-display text-2xl">
+              Shipping method
+            </h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="shipping-heading">
+              {SHIPPING_METHODS.map((method) => {
+                const selected = shippingMethod === method.id;
+                return (
+                  <label
+                    key={method.id}
+                    className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-sm ${
+                      selected ? "border-ink bg-surface" : "border-line bg-surface"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <input
+                        type="radio"
+                        value={method.id}
+                        {...register("shippingMethod", {
+                          onChange: () => {
+                            shippingTouchedRef.current = true;
+                          },
+                        })}
+                        className="h-4 w-4 accent-ink"
+                      />
+                      <span className="font-medium">{method.label}</span>
+                    </span>
+                    <span>{formatBdt(method.feeMinor)}</span>
+                  </label>
+                );
+              })}
+            </div>
+            {errors.shippingMethod ? (
+              <p role="alert" className="mt-2 text-xs text-danger">
+                {errors.shippingMethod.message}
+              </p>
+            ) : null}
           </section>
 
           <section aria-labelledby="payment-heading">
@@ -688,7 +563,8 @@ export function CheckoutForm() {
                 isSubmitting ||
                 quoteBlocksSubmit ||
                 quoteNotReady ||
-                turnstileBlocksSubmit
+                turnstileBlocksSubmit ||
+                shippingBlocked
               }
               className="flex h-12 w-full items-center justify-center rounded-full bg-ink text-sm font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -701,13 +577,15 @@ export function CheckoutForm() {
             <p className="mt-2 text-center text-xs text-ink/60 lg:text-left">
               {quoteBlocksSubmit
                 ? "Resolve the cart issue above to continue."
-                : quoteNotReady
-                  ? "Calculating delivery…"
-                  : !turnstileConfigured
-                    ? "Bot protection is not configured; ordering is disabled."
-                    : !turnstileToken
-                      ? "Complete the bot check to place the order."
-                      : "Cash on Delivery. We call before dispatch."}
+                : shippingBlocked
+                  ? "Choose a shipping method to continue."
+                  : quoteNotReady
+                    ? "Calculating delivery…"
+                    : !turnstileConfigured
+                      ? "Bot protection is not configured; ordering is disabled."
+                      : !turnstileToken
+                        ? "Complete the bot check to place the order."
+                        : "Cash on Delivery. We call before dispatch."}
             </p>
             {orderError ? (
               <p
@@ -749,7 +627,11 @@ export function CheckoutForm() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-medium">{line.name}</p>
-                  <p className="mt-0.5 text-xs text-ink/60">{line.variantTitle}</p>
+                  {displayVariantTitle(line.variantTitle) ? (
+                    <p className="mt-0.5 text-xs text-ink/60">
+                      {displayVariantTitle(line.variantTitle)}
+                    </p>
+                  ) : null}
                   {!line.inStock ? (
                     <p className="mt-1 text-xs font-medium text-danger">
                       Out of stock — remove from cart
@@ -767,22 +649,15 @@ export function CheckoutForm() {
               <span>{formatBdt(subtotal)}</span>
             </div>
             <div className="flex items-baseline justify-between">
-              <span>Delivery</span>
+              <span>Delivery{quote?.delivery ? ` (${quote.delivery.label})` : ""}</span>
               <span>
                 {quoteState === "loading"
                   ? "Calculating…"
-                  : quote?.deliveryFeeMinor === null || quote === null
-                    ? "Select a district"
-                    : quote.deliveryFeeMinor === 0
-                      ? "Free"
-                      : formatBdt(quote.deliveryFeeMinor)}
+                  : !quote?.delivery
+                    ? "Select a shipping method"
+                    : formatBdt(quote.delivery.feeMinor)}
               </span>
             </div>
-            {quote?.delivery && quote.delivery.freeOverMinor !== null && subtotal < quote.delivery.freeOverMinor ? (
-              <p className="text-xs text-ink/60">
-                Free delivery over {formatBdt(quote.delivery.freeOverMinor)}.
-              </p>
-            ) : null}
             <div className="flex items-baseline justify-between border-t border-line pt-2 text-base font-medium">
               <span>Total</span>
               <span>
@@ -792,8 +667,8 @@ export function CheckoutForm() {
               </span>
             </div>
             <p className="text-xs text-ink/60">
-              Final prices and delivery are confirmed on this page after you select a
-              district.
+              Final prices and delivery are confirmed on this page before you place
+              the order.
             </p>
           </div>
 
