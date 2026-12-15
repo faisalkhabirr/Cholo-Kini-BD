@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeBdPhone } from "@/lib/phone";
 import { ORDER_STATUSES, type OrderStatus } from "./state-machine";
 
 export const orderStatusSchema = z.enum(ORDER_STATUSES);
@@ -38,14 +39,17 @@ const emptyToNull = <T extends z.ZodTypeAny>(schema: T) =>
 export const orderDetailsUpdateSchema = z.object({
   version: z.coerce.number().int().min(0),
   customerName: z.string().trim().min(2, "Enter the customer's name.").max(80),
-  customerPhone: z.string().trim().min(1, "Enter a phone number.").max(20),
+  customerPhone: z
+    .string()
+    .trim()
+    .min(1, "Enter a phone number.")
+    .max(20)
+    .refine((value) => normalizeBdPhone(value).ok, {
+      message: "Enter a valid Bangladeshi mobile number.",
+    }),
   customerEmail: emptyToNull(z.string().trim().max(254).email("Enter a valid email address.")),
-  divisionId: z.string().uuid("Choose a division."),
-  districtId: z.string().uuid("Choose a district."),
-  upazilaId: z.string().uuid("Choose a thana."),
-  area: emptyToNull(z.string().trim().max(80)),
-  addressLine: z.string().trim().min(5, "Enter the full address.").max(200),
-  landmark: emptyToNull(z.string().trim().max(120)),
+  addressLine: z.string().trim().min(5, "Enter the full address.").max(300),
+  city: z.string().trim().min(2, "Enter the city.").max(100),
   postcode: emptyToNull(z.string().trim().regex(/^\d{4}$/, "Postcode is 4 digits.")),
   reason: z.string().trim().min(3, "Say why the details changed.").max(200),
 });

@@ -43,6 +43,13 @@
       "when": 1795652040532,
       "tag": "0005_order_analytics_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797366290768,
+      "tag": "0006_clever_paper_doll",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { verifyOrderAccessKey } from "@/lib/order-access-key";
+import { deriveOrderAccessKey, verifyOrderAccessKey } from "@/lib/order-access-key";
 import { sendPurchaseAnalytics } from "@/modules/analytics/purchase";
 import type { CheckoutOrderInput } from "@/modules/checkout/schemas";
 import { createOrder } from "@/modules/checkout/service";
@@ -40,7 +40,8 @@ function orderInput(overrides: {
   key: string;
   items: CheckoutOrderInput["items"];
   email?: string;
-  upazilaId?: string;
+  city?: string;
+  shippingMethod?: CheckoutOrderInput["shippingMethod"];
   attribution?: CheckoutOrderInput["attribution"];
 }): CheckoutOrderInput & { idempotencyKey: string } {
   return {
@@ -49,17 +50,14 @@ function orderInput(overrides: {
     customer: {
       name: "Rahim Uddin",
       phone: "01812 345678",
-      email: overrides.email ?? "",
+      email: overrides.email ?? "buyer@orders.test.local",
     },
     address: {
-      divisionId: ids.division,
-      districtId: ids.district,
-      upazilaId: overrides.upazilaId ?? ids.upazila,
-      area: "Agrabad",
       addressLine: "House 12, Road 3, Block B",
-      landmark: "Near Wellpark",
+      city: overrides.city ?? "Chattogram",
       postcode: "4100",
     },
+    shippingMethod: overrides.shippingMethod ?? "inside_ctg",
     note: "Call before delivery",
     turnstileToken: "test-token",
     attribution: overrides.attribution,
@@ -210,7 +208,7 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
     expect(result.orderNumber).toMatch(/^TC-\d{8}-\d{4,}$/);
     expect(result.status).toBe("pending");
     expect(result.totalMinor).toBe(208000);
-    expect(result.accessKey).toHaveLength(32);
+    const derivedKey = deriveOrderAccessKey(key);
 
     const { rows: orderRows } = await pool!.query<{
       id: string;
@@ -231,7 +229,7 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
     expect(order.item_count).toBe(2);
     expect(order.analytics_consent).toBe(true);
     expect(order.marketing_consent).toBe(false);
-    expect(verifyOrderAccessKey(result.accessKey, order.access_key_hash)).toBe(true);
+    expect(verifyOrderAccessKey(derivedKey, order.access_key_hash)).toBe(true);
     expect(order.reservation_expires_at.getTime()).toBeGreaterThan(Date.now());
 
     const stock = await inventoryFor(ids.variantA);
@@ -278,20 +276,21 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
 
     const { rows: outboxRows } = await pool!.query<{
       template: string;
-      payload: { accessKey: string; orderNumber: string };
+      to_email: string;
+      payload: { orderNumber: string };
     }>(`select * from email_outbox where order_id = $1`, [order.id]);
     expect(outboxRows).toHaveLength(1);
     expect(outboxRows[0]!.template).toBe("order_confirmation");
-    expect(outboxRows[0]!.payload.accessKey).toBe(result.accessKey);
+    expect(outboxRows[0]!.to_email).toBe("buyer@orders.test.local");
     expect(outboxRows[0]!.payload.orderNumber).toBe(result.orderNumber);
 
-    const confirmation = await getOrderConfirmation(result.orderNumber, result.accessKey);
+    const confirmation = await getOrderConfirmation(result.orderNumber, derivedKey);
     expect(confirmation).not.toBeNull();
     expect(confirmation!.orderNumber).toBe(result.orderNumber);
     expect(confirmation!.customerPhoneMasked).toBe("018****678");
     expect(confirmation!.items[0]!.productName).toContain("Order product");
     expect(
-      await getOrderConfirmation(result.orderNumber, `${result.accessKey}wrong`),
+      await getOrderConfirmation(result.orderNumber, `${derivedKey}wrong`),
     ).toBeNull();
 
     const calls: Array<{ url: string; body: string }> = [];
@@ -352,7 +351,7 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(second.orderNumber).toBe(first.orderNumber);
-    expect(second.accessKey).toBe(first.accessKey);
+    expect(second.orderId).toBe(first.orderId);
 
     const { rows: orderRows } = await pool!.query<{ id: string }>(
       `select id from orders where idempotency_key = $1`,
@@ -382,7 +381,7 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
 
     expect([first.created, second.created].sort()).toEqual([false, true]);
     expect(first.orderNumber).toBe(second.orderNumber);
-    expect(first.accessKey).toBe(second.accessKey);
+    expect(first.orderId).toBe(second.orderId);
 
     const { rows } = await pool!.query<{ count: number }>(
       `select count(*)::int as count from orders where idempotency_key = $1`,
@@ -391,22 +390,75 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
     expect(rows[0]!.count).toBe(1);
   });
 
-  it("waives delivery at the free-over threshold", async () => {
+  it("stores the server-computed shipping fee and the city/shipping mismatch flag", async () => {
     const key = newKey();
     const result = await createOrder({
       ...orderInput({
         key,
         items: [{ variantId: ids.variantFree, qty: 1 }],
+        shippingMethod: "outside_ctg",
+        city: "Chattogram",
       }),
       meta: { ip: null, userAgent: "vitest" },
     });
 
-    expect(result.totalMinor).toBe(600000);
-    const { rows } = await pool!.query<{ delivery_fee_minor: number }>(
-      `select delivery_fee_minor from orders where idempotency_key = $1`,
+    // 600000 subtotal + 13000 outside-CTG fee; the city says Chattogram, so staff see a mismatch.
+    expect(result.totalMinor).toBe(613000);
+    const { rows } = await pool!.query<{
+      delivery_fee_minor: number;
+      shipping_method: string;
+      shipping_mismatch: boolean;
+      city: string;
+    }>(
+      `select delivery_fee_minor, shipping_method, shipping_mismatch, city
+       from orders where idempotency_key = $1`,
       [key],
     );
-    expect(rows[0]!.delivery_fee_minor).toBe(0);
+    expect(rows[0]).toEqual({
+      delivery_fee_minor: 13000,
+      shipping_method: "outside_ctg",
+      shipping_mismatch: true,
+      city: "Chattogram",
+    });
+  });
+
+  it("does not flag a matching city/shipping pair", async () => {
+    const key = newKey();
+    const result = await createOrder({
+      ...orderInput({
+        key,
+        items: [{ variantId: ids.variantFree, qty: 1 }],
+        shippingMethod: "inside_ctg",
+        city: "Chattogram",
+      }),
+      meta: { ip: null, userAgent: "vitest" },
+    });
+    expect(result.totalMinor).toBe(608000);
+    const { rows } = await pool!.query<{ delivery_fee_minor: number; shipping_mismatch: boolean }>(
+      `select delivery_fee_minor, shipping_mismatch from orders where idempotency_key = $1`,
+      [key],
+    );
+    expect(rows[0]).toEqual({ delivery_fee_minor: 8000, shipping_mismatch: false });
+  });
+
+  it("rejects an order without an email even if the API validation is bypassed", async () => {
+    const key = newKey();
+    await expect(
+      createOrder({
+        ...orderInput({
+          key,
+          items: [{ variantId: ids.variantA, qty: 1 }],
+          email: "",
+        }),
+        meta: { ip: null, userAgent: "vitest" },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_EMAIL", status: 400 });
+
+    const { rows } = await pool!.query<{ count: number }>(
+      `select count(*)::int as count from orders where idempotency_key = $1`,
+      [key],
+    );
+    expect(rows[0]!.count).toBe(0);
   });
 
   it("rejects out-of-stock items before creating an order", async () => {
@@ -457,20 +509,6 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
       [ids.variantRollbackA, ids.variantRollbackB],
     );
     expect(ledgerRows[0]!.count).toBe(0);
-  });
-
-  it("rejects an address hierarchy that does not match", async () => {
-    const key = newKey();
-    await expect(
-      createOrder({
-        ...orderInput({
-          key,
-          items: [{ variantId: ids.variantA, qty: 1 }],
-          upazilaId: randomUUID(),
-        }),
-        meta: { ip: null, userAgent: "vitest" },
-      }),
-    ).rejects.toMatchObject({ code: "INVALID_ADDRESS", status: 400 });
   });
 
   it("sells exactly one last unit under 50 concurrent orders", { timeout: 30_000 }, async () => {

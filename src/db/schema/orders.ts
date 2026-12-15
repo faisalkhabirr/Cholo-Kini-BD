@@ -46,13 +46,16 @@ export const orders = pgTable(
     divisionId: uuid("division_id").references(() => divisions.id, { onDelete: "set null" }),
     districtId: uuid("district_id").references(() => districts.id, { onDelete: "set null" }),
     upazilaId: uuid("upazila_id").references(() => upazilas.id, { onDelete: "set null" }),
-    divisionName: text("division_name").notNull(),
-    districtName: text("district_name").notNull(),
-    upazilaName: text("upazila_name").notNull(),
+    divisionName: text("division_name"),
+    districtName: text("district_name"),
+    upazilaName: text("upazila_name"),
     area: text("area"),
     addressLine: text("address_line").notNull(),
+    city: text("city"),
     landmark: text("landmark"),
     postcode: text("postcode"),
+    shippingMethod: text("shipping_method"),
+    shippingMismatch: boolean("shipping_mismatch").notNull().default(false),
     customerNote: text("customer_note"),
     adminNote: text("admin_note"),
 
@@ -125,6 +128,10 @@ export const orders = pgTable(
     check(
       "orders_customer_phone_format",
       sql`customer_phone ~ '^\\+8801[3-9][0-9]{8}$'`,
+    ),
+    check(
+      "orders_shipping_method_check",
+      sql`${table.shippingMethod} IS NULL OR ${table.shippingMethod} IN ('inside_ctg', 'outside_ctg')`,
     ),
     check(
       "orders_customer_email_format",

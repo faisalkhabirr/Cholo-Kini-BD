@@ -78,7 +78,10 @@ const manager = actor("MANAGER", ids.manager);
 const moderator = actor("MODERATOR", ids.moderator);
 const worker = actor("WORKER", ids.worker);
 
-function orderInput(variantId: string, email = ""): CheckoutOrderInput {
+function orderInput(
+  variantId: string,
+  email = "customer@orders.test.local",
+): CheckoutOrderInput {
   return {
     items: [{ variantId, qty: 1 }],
     customer: {
@@ -87,14 +90,11 @@ function orderInput(variantId: string, email = ""): CheckoutOrderInput {
       email,
     },
     address: {
-      divisionId: ids.division,
-      districtId: ids.district,
-      upazilaId: ids.upazila,
-      area: "Agrabad",
       addressLine: "House 12, Road 3, Block B",
-      landmark: "Near Wellpark",
+      city: "Chattogram",
       postcode: "4100",
     },
+    shippingMethod: "inside_ctg",
     note: "Test order",
     turnstileToken: "test-token",
   };
@@ -108,7 +108,7 @@ async function seedOrder(
   orderKeys.push(key);
 
   const result = await createOrder({
-    ...orderInput(variantId, options.email ?? ""),
+    ...orderInput(variantId, options.email ?? "customer@orders.test.local"),
     idempotencyKey: key,
     meta: { ip: null, userAgent: "vitest" },
   });
@@ -153,12 +153,8 @@ function detailsInput(
     customerName: "Order Test Customer",
     customerPhone: "01812345678",
     customerEmail: null,
-    divisionId: ids.division,
-    districtId: ids.district,
-    upazilaId: ids.upazila,
-    area: "Agrabad",
     addressLine: "House 12, Road 3, Block B",
-    landmark: "Near Wellpark",
+    city: "Chattogram",
     postcode: "4100",
     reason: "Customer corrected the details",
     ...overrides,
@@ -626,10 +622,11 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
     expect(audit[0]!.count).toBeGreaterThanOrEqual(1);
   });
 
-  it("corrects customer details before shipping and recomputes the fee", async () => {
+  it("corrects customer details without changing the stored fee, and refreshes the mismatch flag", async () => {
     const order = await seedOrder(ids.details);
     const before = await getOrderAdmin(order.id, owner);
     expect(before).not.toBeNull();
+    expect(before!.deliveryFeeMinor).toBe(8000);
 
     const result = await updateOrderCustomerDetails({
       orderId: order.id,
@@ -638,29 +635,26 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
       values: detailsInput({
         version: before!.version,
         customerPhone: "+8801711111111",
-        districtId: ids.district2,
-        upazilaId: ids.upazila2,
-        area: "Halishahar",
+        city: "Dhaka",
         addressLine: "House 9, Road 2, Block C",
-        reason: "Customer moved to another district",
+        reason: "Customer moved to another city",
       }),
     });
 
-    expect(result.changed).toEqual(
-      expect.arrayContaining(["phone", "address", "delivery fee"]),
-    );
-    expect(result.deliveryFeeMinor).toBe(12000);
-    expect(result.totalMinor).toBe(before!.subtotalMinor + 12000);
+    expect(result.changed).toEqual(expect.arrayContaining(["phone", "address"]));
+    expect(result.changed).not.toContain("delivery fee");
+    expect(result.deliveryFeeMinor).toBe(8000);
+    expect(result.totalMinor).toBe(before!.totalMinor);
     expect(result.version).toBe(before!.version + 1);
 
     const after = await getOrderAdmin(order.id, owner);
     expect(after).toMatchObject({
       customerPhone: "+8801711111111",
-      districtName: expect.stringContaining("District 2"),
-      upazilaName: expect.stringContaining("Upazila 2"),
-      area: "Halishahar",
-      deliveryFeeMinor: 12000,
-      totalMinor: before!.subtotalMinor + 12000,
+      city: "Dhaka",
+      addressLine: "House 9, Road 2, Block C",
+      deliveryFeeMinor: 8000,
+      totalMinor: before!.totalMinor,
+      shippingMismatch: true,
       version: before!.version + 1,
       status: "pending",
     });
@@ -742,7 +736,7 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
     ).rejects.toMatchObject({ code: "STALE_STATUS", status: 409 });
   });
 
-  it("rejects an invalid phone and a mismatched address chain", async () => {
+  it("rejects an invalid phone", async () => {
     const order = await seedOrder(ids.detailsInvalid);
     const before = await getOrderAdmin(order.id, owner);
 
@@ -753,17 +747,5 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
         values: detailsInput({ version: before!.version, customerPhone: "123" }),
       }),
     ).rejects.toMatchObject({ code: "INVALID_PHONE", status: 400 });
-
-    await expect(
-      updateOrderCustomerDetails({
-        orderId: order.id,
-        actor: manager,
-        values: detailsInput({
-          version: before!.version,
-          districtId: ids.district2,
-          upazilaId: ids.upazila,
-        }),
-      }),
-    ).rejects.toMatchObject({ code: "INVALID_ADDRESS", status: 400 });
   });
 });

@@ -179,7 +179,14 @@ export default async function AdminOrdersPage({
                     <p>{order.customerName}</p>
                     <p className="text-xs text-ink/60">{order.customerPhone}</p>
                   </td>
-                  <td className="px-4 py-3 text-ink/70">{order.districtName}</td>
+                  <td className="px-4 py-3 text-ink/70">
+                    {order.city ?? order.districtName ?? "—"}
+                    {order.shippingMismatch ? (
+                      <span className="ml-2 inline-flex rounded-full border border-danger/30 bg-danger/5 px-2 py-0.5 text-[11px] text-danger">
+                        Verify area
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-3">{order.itemCount}</td>
                   <td className="px-4 py-3">{formatBdt(order.totalMinor)}</td>
                   <td className="px-4 py-3">

@@ -69,15 +69,13 @@ function orderInput(variantId: string): CheckoutOrderInput {
     customer: {
       name: "Expiry Test Customer",
       phone: "01812345678",
-      email: "",
+      email: "expiry@test.local",
     },
     address: {
-      divisionId: ids.division,
-      districtId: ids.district,
-      upazilaId: ids.upazila,
-      area: "Agrabad",
       addressLine: "House 12, Road 3",
+      city: "Chattogram",
     },
+    shippingMethod: "inside_ctg",
     turnstileToken: "test-token",
   };
 }

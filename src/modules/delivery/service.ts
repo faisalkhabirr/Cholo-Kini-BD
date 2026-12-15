@@ -1,7 +1,8 @@
-import { and, asc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { deliveryRates, districts, divisions, upazilas } from "@/db/schema/index";
+import { districts, divisions, upazilas } from "@/db/schema/index";
 import { dhakaDateStamp, toCsv } from "@/lib/csv";
+import { shippingMethodLabel } from "@/lib/shipping";
 import { recordAudit } from "@/modules/audit/service";
 import type { PublicUser } from "@/modules/auth/service";
 import { OrderError } from "@/modules/orders/errors";
@@ -11,29 +12,6 @@ import {
   type DeliveryOrder,
 } from "@/modules/orders/service";
 import { manualCourierAdapter } from "./courier";
-
-export type DeliveryRate = {
-  feeMinor: number;
-  freeOverMinor: number | null;
-};
-
-export async function getDeliveryRate(districtId: string): Promise<DeliveryRate | null> {
-  const [rate] = await db
-    .select({
-      feeMinor: deliveryRates.feeMinor,
-      freeOverMinor: deliveryRates.freeOverMinor,
-    })
-    .from(deliveryRates)
-    .where(
-      and(
-        eq(deliveryRates.districtId, districtId),
-        eq(deliveryRates.isActive, true),
-      ),
-    )
-    .limit(1);
-
-  return rate ?? null;
-}
 
 export async function listDivisions() {
   return db
@@ -58,12 +36,6 @@ export async function listUpazilas(districtId: string) {
     .orderBy(asc(upazilas.name));
 }
 
-export type AddressNames = {
-  divisionName: string;
-  districtName: string;
-  upazilaName: string;
-};
-
 export type DeliveryExportStatus = "confirmed" | "ready";
 
 export async function buildDeliveryExport(input: {
@@ -82,27 +54,35 @@ export async function buildDeliveryExport(input: {
       "Customer",
       "Phone",
       "Address",
-      "District",
-      "Upazila",
+      "City",
+      "Postcode",
+      "Shipping method",
       "COD (BDT)",
       "Items",
       "Note",
       "Status",
       "Dispatch by",
     ],
-    ...orders.map((order) => [
-      order.orderNumber,
-      order.customerName,
-      order.customerPhone,
-      `${order.addressLine}${order.area ? `, ${order.area}` : ""}, ${order.upazilaName}, ${order.districtName}${order.postcode ? ` ${order.postcode}` : ""}${order.landmark ? ` (${order.landmark})` : ""}`,
-      order.districtName,
-      order.upazilaName,
-      (order.totalMinor / 100).toFixed(2),
-      order.itemCount,
-      order.customerNote ?? "",
-      order.status,
-      order.shipBy ? order.shipBy.toISOString() : "",
-    ]),
+    ...orders.map((order) => {
+      const legacyCity = order.districtName
+        ? [order.upazilaName, order.districtName].filter(Boolean).join(", ")
+        : "";
+      const legacyAddress = `${order.addressLine}${order.area ? `, ${order.area}` : ""}${order.landmark ? ` (${order.landmark})` : ""}`;
+      return [
+        order.orderNumber,
+        order.customerName,
+        order.customerPhone,
+        order.city ? order.addressLine : legacyAddress,
+        order.city ?? legacyCity,
+        order.postcode ?? "",
+        shippingMethodLabel(order.shippingMethod) ?? "",
+        (order.totalMinor / 100).toFixed(2),
+        order.itemCount,
+        order.customerNote ?? "",
+        order.status,
+        order.shipBy ? order.shipBy.toISOString() : "",
+      ];
+    }),
   ];
 
   const csv = toCsv(rows);
@@ -191,34 +171,4 @@ export async function getDeliveryQueue(): Promise<DeliveryQueue> {
     status: order.status === "confirmed" ? "confirmed" : "ready",
     order,
   }));
-}
-
-/**
- * Validates that the selected upazila belongs to the district, and the district
- * belongs to the division, returning the names snapshotted on the order.
- */
-export async function getAddressNames(input: {
-  divisionId: string;
-  districtId: string;
-  upazilaId: string;
-}): Promise<AddressNames | null> {
-  const [row] = await db
-    .select({
-      divisionName: divisions.name,
-      districtName: districts.name,
-      upazilaName: upazilas.name,
-    })
-    .from(districts)
-    .innerJoin(divisions, eq(districts.divisionId, divisions.id))
-    .innerJoin(upazilas, eq(upazilas.districtId, districts.id))
-    .where(
-      and(
-        eq(districts.id, input.districtId),
-        eq(districts.divisionId, input.divisionId),
-        eq(upazilas.id, input.upazilaId),
-      ),
-    )
-    .limit(1);
-
-  return row ?? null;
 }

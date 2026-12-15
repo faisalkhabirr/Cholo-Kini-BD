@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { formatBdt } from "@/lib/money";
+import { SHIPPING_METHODS } from "@/lib/shipping";
 
 export const metadata: Metadata = {
   title: "FAQs",
@@ -29,8 +31,7 @@ const FAQS = [
   {
     id: "delivery-charge",
     question: "How is delivery charged?",
-    answer:
-      "The delivery charge is shown at checkout and depends on your district. The total is calculated before you place the order.",
+    answer: `Delivery is ${SHIPPING_METHODS.map((method) => `${method.label} ${formatBdt(method.feeMinor)}`).join(" or ")}. The total is shown before you place the order.`,
   },
   {
     id: "delivery-area",
@@ -47,7 +48,7 @@ const FAQS = [
     id: "tracking",
     question: "How do I track my order?",
     answer:
-      "Use the Track Order page with the order number and access key from your confirmation message.",
+      "Use the Track Order page with your order number and the mobile number you used at checkout.",
   },
 ] as const;
 

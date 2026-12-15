@@ -12,6 +12,8 @@ import { PrintButton } from "@/components/admin/print-button";
 import { ShipByExtension } from "@/components/admin/ship-by-extension";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
+import { shippingMethodLabel } from "@/lib/shipping";
+import { displayVariantTitle } from "@/lib/variant-title";
 import { hasPermission } from "@/modules/auth/permissions";
 import { requireCurrentPermission } from "@/modules/auth/server";
 import { getOrderAdmin } from "@/modules/orders/service";
@@ -101,17 +103,44 @@ export default async function AdminOrderDetailPage({
 
             <p className="mt-4 text-sm leading-7 text-ink/70">
               {order.addressLine}
-              {order.area ? `, ${order.area}` : ""}
-              <br />
-              {order.upazilaName}, {order.districtName}, {order.divisionName}
-              {order.postcode ? ` ${order.postcode}` : ""}
-              {order.landmark ? (
+              {order.city ? (
                 <>
                   <br />
-                  Landmark: {order.landmark}
+                  {order.city}
+                  {order.postcode ? ` ${order.postcode}` : ""}
                 </>
-              ) : null}
+              ) : (
+                <>
+                  {order.area ? `, ${order.area}` : ""}
+                  <br />
+                  {[order.upazilaName, order.districtName, order.divisionName]
+                    .filter(Boolean)
+                    .join(", ")}
+                  {order.postcode ? ` ${order.postcode}` : ""}
+                  {order.landmark ? (
+                    <>
+                      <br />
+                      Landmark: {order.landmark}
+                    </>
+                  ) : null}
+                </>
+              )}
             </p>
+
+            {order.shippingMethod ? (
+              <p className="mt-3 text-sm text-ink/70">
+                Shipping: <strong>{shippingMethodLabel(order.shippingMethod) ?? order.shippingMethod}</strong>
+              </p>
+            ) : null}
+
+            {order.shippingMismatch ? (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg border border-danger/30 bg-danger/5 p-3 text-xs font-medium leading-5 text-danger"
+              >
+                City / shipping mismatch — verify the delivery area on the confirmation call.
+              </p>
+            ) : null}
 
             {canEditCustomer ? (
               <OrderCustomerForm
@@ -121,15 +150,8 @@ export default async function AdminOrderDetailPage({
                   customerName: order.customerName,
                   customerPhone: order.customerPhone,
                   customerEmail: order.customerEmail,
-                  divisionId: order.divisionId,
-                  districtId: order.districtId,
-                  upazilaId: order.upazilaId,
-                  divisionName: order.divisionName,
-                  districtName: order.districtName,
-                  upazilaName: order.upazilaName,
-                  area: order.area,
                   addressLine: order.addressLine,
-                  landmark: order.landmark,
+                  city: order.city ?? order.districtName,
                   postcode: order.postcode,
                 }}
               />
@@ -177,9 +199,11 @@ export default async function AdminOrderDetailPage({
                     <tr key={item.id} className="border-b border-line last:border-0">
                       <td className="px-4 py-3">
                         <p className="font-medium">{item.productName}</p>
-                        <p className="text-xs text-ink/60">
-                          {item.variantTitle ?? "Default"}
-                        </p>
+                        {displayVariantTitle(item.variantTitle) ? (
+                          <p className="text-xs text-ink/60">
+                            {displayVariantTitle(item.variantTitle)}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-ink/60">{item.sku}</td>
                       <td className="px-4 py-3">{item.qty}</td>
@@ -199,7 +223,7 @@ export default async function AdminOrderDetailPage({
                 <span>{formatBdt(order.subtotalMinor)}</span>
               </div>
               <div className="mt-2 flex justify-between">
-                <span>Delivery</span>
+                <span>{shippingMethodLabel(order.shippingMethod) ?? "Delivery"}</span>
                 <span>
                   {order.deliveryFeeMinor === 0
                     ? "Free"

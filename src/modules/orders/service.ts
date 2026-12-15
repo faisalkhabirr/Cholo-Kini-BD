@@ -26,7 +26,7 @@ import { sendPurchaseAnalytics } from "@/modules/analytics/purchase";
 import { recordAudit } from "@/modules/audit/service";
 import { hasPermission } from "@/modules/auth/permissions";
 import type { PublicUser } from "@/modules/auth/service";
-import { getAddressNames, getDeliveryRate } from "@/modules/delivery/service";
+import { hasCityShippingMismatch, type ShippingMethod } from "@/lib/shipping";
 import {
   confirmOrderStock,
   deductOrderForShipment,
@@ -67,13 +67,15 @@ export type OrderConfirmation = {
   status: typeof orders.$inferSelect.status;
   customerName: string;
   customerPhoneMasked: string;
-  divisionName: string;
-  districtName: string;
-  upazilaName: string;
+  divisionName: string | null;
+  districtName: string | null;
+  upazilaName: string | null;
   area: string | null;
   addressLine: string;
+  city: string | null;
   landmark: string | null;
   postcode: string | null;
+  shippingMethod: string | null;
   subtotalMinor: number;
   deliveryFeeMinor: number;
   discountMinor: number;
@@ -102,7 +104,9 @@ export type AdminOrderListItem = {
   status: OrderStatus;
   customerName: string;
   customerPhone: string;
-  districtName: string;
+  districtName: string | null;
+  city: string | null;
+  shippingMismatch: boolean;
   itemCount: number;
   totalMinor: number;
   createdAt: Date;
@@ -150,13 +154,16 @@ export type AdminOrderDetail = {
   divisionId: string | null;
   districtId: string | null;
   upazilaId: string | null;
-  divisionName: string;
-  districtName: string;
-  upazilaName: string;
+  divisionName: string | null;
+  districtName: string | null;
+  upazilaName: string | null;
   area: string | null;
   addressLine: string;
+  city: string | null;
   landmark: string | null;
   postcode: string | null;
+  shippingMethod: string | null;
+  shippingMismatch: boolean;
   customerNote: string | null;
   adminNote: string | null;
   subtotalMinor: number;
@@ -262,10 +269,9 @@ async function queueStatusEmail(
   });
 }
 
-export async function getOrderConfirmation(
+async function loadOrderConfirmationRow(
   orderNumber: string,
-  accessKey: string,
-): Promise<OrderConfirmation | null> {
+): Promise<{ order: OrderConfirmation; accessKeyHash: string } | null> {
   const [order] = await db
     .select({
       id: orders.id,
@@ -278,8 +284,10 @@ export async function getOrderConfirmation(
       upazilaName: orders.upazilaName,
       area: orders.area,
       addressLine: orders.addressLine,
+      city: orders.city,
       landmark: orders.landmark,
       postcode: orders.postcode,
+      shippingMethod: orders.shippingMethod,
       subtotalMinor: orders.subtotalMinor,
       deliveryFeeMinor: orders.deliveryFeeMinor,
       discountMinor: orders.discountMinor,
@@ -295,9 +303,7 @@ export async function getOrderConfirmation(
     .where(eq(orders.orderNumber, orderNumber))
     .limit(1);
 
-  if (!order || !verifyOrderAccessKey(accessKey, order.accessKeyHash)) {
-    return null;
-  }
+  if (!order) return null;
 
   const items = await db
     .select({
@@ -312,41 +318,69 @@ export async function getOrderConfirmation(
     .orderBy(asc(orderItems.createdAt));
 
   return {
-    orderId: order.id,
-    orderNumber: order.orderNumber,
-    status: order.status,
-    customerName: order.customerName,
-    customerPhoneMasked: maskBdPhone(order.customerPhone.replace(/^\+880/, "0")),
-    divisionName: order.divisionName,
-    districtName: order.districtName,
-    upazilaName: order.upazilaName,
-    area: order.area,
-    addressLine: order.addressLine,
-    landmark: order.landmark,
-    postcode: order.postcode,
-    subtotalMinor: order.subtotalMinor,
-    deliveryFeeMinor: order.deliveryFeeMinor,
-    discountMinor: order.discountMinor,
-    totalMinor: order.totalMinor,
-    currency: order.currency,
-    itemCount: order.itemCount,
-    items: items.map((item) => {
-      const snapshot = item.snapshot as ProductSnapshot;
-      return {
-        sku: item.sku,
-        productName:
-          typeof snapshot.productName === "string" ? snapshot.productName : item.sku,
-        productSlug: textOrNull(snapshot.productSlug),
-        variantTitle: textOrNull(snapshot.variantTitle),
-        unitPriceMinor: item.unitPriceMinor,
-        qty: item.qty,
-        lineTotalMinor: item.lineTotalMinor,
-      };
-    }),
-    createdAt: order.createdAt,
-    reservationExpiresAt: order.reservationExpiresAt,
-    shipBy: order.shipBy,
+    accessKeyHash: order.accessKeyHash,
+    order: {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+      customerName: order.customerName,
+      customerPhoneMasked: maskBdPhone(order.customerPhone.replace(/^\+880/, "0")),
+      divisionName: order.divisionName,
+      districtName: order.districtName,
+      upazilaName: order.upazilaName,
+      area: order.area,
+      addressLine: order.addressLine,
+      city: order.city,
+      landmark: order.landmark,
+      postcode: order.postcode,
+      shippingMethod: order.shippingMethod,
+      subtotalMinor: order.subtotalMinor,
+      deliveryFeeMinor: order.deliveryFeeMinor,
+      discountMinor: order.discountMinor,
+      totalMinor: order.totalMinor,
+      currency: order.currency,
+      itemCount: order.itemCount,
+      items: items.map((item) => {
+        const snapshot = item.snapshot as ProductSnapshot;
+        return {
+          sku: item.sku,
+          productName:
+            typeof snapshot.productName === "string" ? snapshot.productName : item.sku,
+          productSlug: textOrNull(snapshot.productSlug),
+          variantTitle: textOrNull(snapshot.variantTitle),
+          unitPriceMinor: item.unitPriceMinor,
+          qty: item.qty,
+          lineTotalMinor: item.lineTotalMinor,
+        };
+      }),
+      createdAt: order.createdAt,
+      reservationExpiresAt: order.reservationExpiresAt,
+      shipBy: order.shipBy,
+    },
   };
+}
+
+/** Legacy access-key verification used by old emailed links. */
+export async function getOrderConfirmation(
+  orderNumber: string,
+  accessKey: string,
+): Promise<OrderConfirmation | null> {
+  const row = await loadOrderConfirmationRow(orderNumber);
+  if (!row || !verifyOrderAccessKey(accessKey, row.accessKeyHash)) {
+    return null;
+  }
+  return row.order;
+}
+
+/**
+ * Caller MUST have verified the customer first (tracking phone check, signed
+ * cookie, or legacy access key). Never expose this directly to unauthenticated input.
+ */
+export async function getOrderConfirmationByNumber(
+  orderNumber: string,
+): Promise<OrderConfirmation | null> {
+  const row = await loadOrderConfirmationRow(orderNumber);
+  return row?.order ?? null;
 }
 
 export async function listOrdersAdmin(
@@ -381,9 +415,16 @@ export async function listOrdersAdmin(
 
   if (query.q) {
     const pattern = `%${query.q}%`;
+    const normalizedPhone = normalizeBdPhone(query.q);
+    const phoneSearch = normalizedPhone.ok
+      ? inArray(orders.customerPhone, [
+          normalizedPhone.phone,
+          `+880${normalizedPhone.phone.slice(1)}`,
+        ])
+      : ilike(orders.customerPhone, pattern);
     const search = or(
       ilike(orders.orderNumber, pattern),
-      ilike(orders.customerPhone, pattern),
+      phoneSearch,
       ilike(orders.customerName, pattern),
     );
     if (search) conditions.push(search);
@@ -401,6 +442,8 @@ export async function listOrdersAdmin(
         customerName: orders.customerName,
         customerPhone: orders.customerPhone,
         districtName: orders.districtName,
+        city: orders.city,
+        shippingMismatch: orders.shippingMismatch,
         itemCount: orders.itemCount,
         totalMinor: orders.totalMinor,
         createdAt: orders.createdAt,
@@ -435,12 +478,15 @@ export type DeliveryOrder = {
   status: OrderStatus;
   customerName: string;
   customerPhone: string;
-  districtName: string;
-  upazilaName: string;
+  districtName: string | null;
+  upazilaName: string | null;
   area: string | null;
   addressLine: string;
+  city: string | null;
   landmark: string | null;
   postcode: string | null;
+  shippingMethod: string | null;
+  shippingMismatch: boolean;
   itemCount: number;
   totalMinor: number;
   customerNote: string | null;
@@ -460,8 +506,11 @@ export async function listDeliveryOrders(): Promise<DeliveryOrder[]> {
       upazilaName: orders.upazilaName,
       area: orders.area,
       addressLine: orders.addressLine,
+      city: orders.city,
       landmark: orders.landmark,
       postcode: orders.postcode,
+      shippingMethod: orders.shippingMethod,
+      shippingMismatch: orders.shippingMismatch,
       itemCount: orders.itemCount,
       totalMinor: orders.totalMinor,
       customerNote: orders.customerNote,
@@ -470,7 +519,7 @@ export async function listDeliveryOrders(): Promise<DeliveryOrder[]> {
     })
     .from(orders)
     .where(inArray(orders.status, ["confirmed", "ready"]))
-    .orderBy(asc(orders.districtName), asc(orders.createdAt));
+    .orderBy(asc(orders.city), asc(orders.districtName), asc(orders.createdAt));
 }
 
 export async function getOrderStatusCounts(
@@ -528,8 +577,11 @@ export async function getOrderAdmin(
       upazilaName: orders.upazilaName,
       area: orders.area,
       addressLine: orders.addressLine,
+      city: orders.city,
       landmark: orders.landmark,
       postcode: orders.postcode,
+      shippingMethod: orders.shippingMethod,
+      shippingMismatch: orders.shippingMismatch,
       customerNote: orders.customerNote,
       adminNote: orders.adminNote,
       subtotalMinor: orders.subtotalMinor,
@@ -1285,9 +1337,9 @@ export type OrderDetailsUpdateResult = {
 
 /**
  * Corrects the customer's contact and delivery details while the order is
- * still in our hands. The delivery fee is recomputed server-side from the new
- * district, so a district change can never keep a stale fee. Shipping closes
- * this window: after that the parcel is with the courier.
+ * still in our hands. The delivery fee is NOT recomputed: it was fixed on the
+ * order at checkout. Shipping closes this window: after that the parcel is
+ * with the courier.
  */
 export async function updateOrderCustomerDetails(input: {
   orderId: string;
@@ -1304,13 +1356,11 @@ export async function updateOrderCustomerDetails(input: {
       customerName: orders.customerName,
       customerPhone: orders.customerPhone,
       customerEmail: orders.customerEmail,
-      divisionId: orders.divisionId,
-      districtId: orders.districtId,
-      upazilaId: orders.upazilaId,
-      area: orders.area,
       addressLine: orders.addressLine,
-      landmark: orders.landmark,
+      city: orders.city,
       postcode: orders.postcode,
+      shippingMethod: orders.shippingMethod,
+      shippingMismatch: orders.shippingMismatch,
       subtotalMinor: orders.subtotalMinor,
       discountMinor: orders.discountMinor,
       deliveryFeeMinor: orders.deliveryFeeMinor,
@@ -1345,48 +1395,26 @@ export async function updateOrderCustomerDetails(input: {
     throw new OrderError("INVALID_PHONE", 400, phone.error);
   }
 
-  const names = await getAddressNames({
-    divisionId: input.values.divisionId,
-    districtId: input.values.districtId,
-    upazilaId: input.values.upazilaId,
-  });
-  if (!names) {
-    throw new OrderError(
-      "INVALID_ADDRESS",
-      400,
-      "That division, district, and thana do not match.",
-    );
-  }
+  // Shipping fee is fixed on the order at checkout; editing customer details
+  // never recalculates it, so later price changes cannot alter old orders.
+  const deliveryFeeMinor = current.deliveryFeeMinor;
+  const totalMinor = current.totalMinor;
 
-  const rate = await getDeliveryRate(input.values.districtId);
-  if (!rate) {
-    throw new OrderError(
-      "DELIVERY_UNAVAILABLE",
-      400,
-      "Delivery is not available in this district yet.",
-    );
-  }
-
-  const deliveryFeeMinor =
-    rate.freeOverMinor !== null && current.subtotalMinor >= rate.freeOverMinor
-      ? 0
-      : rate.feeMinor;
-  const totalMinor = current.subtotalMinor - current.discountMinor + deliveryFeeMinor;
+  const shippingMismatch = current.shippingMethod
+    ? hasCityShippingMismatch(
+        input.values.city,
+        current.shippingMethod as ShippingMethod,
+      )
+    : current.shippingMismatch;
 
   const next = {
     customerName: input.values.customerName,
     customerPhone: `+880${phone.phone.slice(1)}`,
     customerEmail: input.values.customerEmail ?? null,
-    divisionId: input.values.divisionId,
-    districtId: input.values.districtId,
-    upazilaId: input.values.upazilaId,
-    divisionName: names.divisionName,
-    districtName: names.districtName,
-    upazilaName: names.upazilaName,
-    area: input.values.area ?? null,
     addressLine: input.values.addressLine,
-    landmark: input.values.landmark ?? null,
+    city: input.values.city,
     postcode: input.values.postcode ?? null,
+    shippingMismatch,
   };
 
   const changed: string[] = [];
@@ -1395,15 +1423,10 @@ export async function updateOrderCustomerDetails(input: {
   if (next.customerEmail !== current.customerEmail) changed.push("email");
 
   const addressChanged =
-    next.divisionId !== current.divisionId ||
-    next.districtId !== current.districtId ||
-    next.upazilaId !== current.upazilaId ||
-    next.area !== current.area ||
     next.addressLine !== current.addressLine ||
-    next.landmark !== current.landmark ||
+    next.city !== current.city ||
     next.postcode !== current.postcode;
   if (addressChanged) changed.push("address");
-  if (deliveryFeeMinor !== current.deliveryFeeMinor) changed.push("delivery fee");
 
   if (changed.length === 0) {
     return {
@@ -1497,13 +1520,11 @@ export async function updateOrderCustomerDetails(input: {
       customerName: current.customerName,
       customerPhone: current.customerPhone,
       customerEmail: current.customerEmail,
-      divisionId: current.divisionId,
-      districtId: current.districtId,
-      upazilaId: current.upazilaId,
-      area: current.area,
       addressLine: current.addressLine,
-      landmark: current.landmark,
+      city: current.city,
       postcode: current.postcode,
+      shippingMethod: current.shippingMethod,
+      shippingMismatch: current.shippingMismatch,
       deliveryFeeMinor: current.deliveryFeeMinor,
       totalMinor: current.totalMinor,
     },

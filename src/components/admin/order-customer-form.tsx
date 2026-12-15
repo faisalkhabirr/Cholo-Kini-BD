@@ -1,9 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-
-type GeoOption = { id: string; name: string };
+import { useState } from "react";
 
 export type OrderCustomerDetails = {
   id: string;
@@ -11,15 +9,8 @@ export type OrderCustomerDetails = {
   customerName: string;
   customerPhone: string;
   customerEmail: string | null;
-  divisionId: string | null;
-  districtId: string | null;
-  upazilaId: string | null;
-  divisionName: string;
-  districtName: string;
-  upazilaName: string;
-  area: string | null;
   addressLine: string;
-  landmark: string | null;
+  city: string | null;
   postcode: string | null;
 };
 
@@ -27,12 +18,8 @@ type FormState = {
   customerName: string;
   customerPhone: string;
   customerEmail: string;
-  divisionId: string;
-  districtId: string;
-  upazilaId: string;
-  area: string;
   addressLine: string;
-  landmark: string;
+  city: string;
   postcode: string;
   reason: string;
 };
@@ -42,12 +29,8 @@ function initialState(order: OrderCustomerDetails): FormState {
     customerName: order.customerName,
     customerPhone: order.customerPhone,
     customerEmail: order.customerEmail ?? "",
-    divisionId: order.divisionId ?? "",
-    districtId: order.districtId ?? "",
-    upazilaId: order.upazilaId ?? "",
-    area: order.area ?? "",
     addressLine: order.addressLine,
-    landmark: order.landmark ?? "",
+    city: order.city ?? "",
     postcode: order.postcode ?? "",
     reason: "",
   };
@@ -57,64 +40,9 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<FormState>(() => initialState(order));
-  const [divisions, setDivisions] = useState<GeoOption[]>([]);
-  const [districts, setDistricts] = useState<GeoOption[]>([]);
-  const [upazilas, setUpazilas] = useState<GeoOption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    fetch("/api/v1/geo/divisions")
-      .then((response) => response.json())
-      .then((body: { data?: GeoOption[] }) => {
-        if (!cancelled) setDivisions(body.data ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setError("Could not load the divisions. Reload the page.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || !values.divisionId) {
-      return;
-    }
-    let cancelled = false;
-    fetch(`/api/v1/geo/districts?divisionId=${encodeURIComponent(values.divisionId)}`)
-      .then((response) => response.json())
-      .then((body: { data?: GeoOption[] }) => {
-        if (!cancelled) setDistricts(body.data ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setError("Could not load the districts. Reload the page.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, values.divisionId]);
-
-  useEffect(() => {
-    if (!open || !values.districtId) {
-      return;
-    }
-    let cancelled = false;
-    fetch(`/api/v1/geo/upazilas?districtId=${encodeURIComponent(values.districtId)}`)
-      .then((response) => response.json())
-      .then((body: { data?: GeoOption[] }) => {
-        if (!cancelled) setUpazilas(body.data ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setError("Could not load the thanas. Reload the page.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, values.districtId]);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setValues((current) => ({ ...current, [key]: value }));
@@ -142,12 +70,8 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
           customerName: values.customerName,
           customerPhone: values.customerPhone,
           customerEmail: values.customerEmail,
-          divisionId: values.divisionId,
-          districtId: values.districtId,
-          upazilaId: values.upazilaId,
-          area: values.area,
           addressLine: values.addressLine,
-          landmark: values.landmark,
+          city: values.city,
           postcode: values.postcode,
           reason: values.reason,
         }),
@@ -232,7 +156,7 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="edit-email" className="text-xs font-medium text-ink/60">
-            Email (optional)
+            Email (optional for old orders)
           </label>
           <input
             id="edit-email"
@@ -242,99 +166,9 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
             className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
           />
         </div>
-        <div>
-          <label htmlFor="edit-division" className="text-xs font-medium text-ink/60">
-            Division
-          </label>
-          <select
-            id="edit-division"
-            required
-            value={values.divisionId}
-            onChange={(event) => {
-              set("divisionId", event.target.value);
-              set("districtId", "");
-              set("upazilaId", "");
-              setDistricts([]);
-              setUpazilas([]);
-            }}
-            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
-          >
-            <option value="">Choose a division</option>
-            {values.divisionId &&
-            !divisions.some((division) => division.id === values.divisionId) ? (
-              <option value={values.divisionId}>{order.divisionName}</option>
-            ) : null}
-            {divisions.map((division) => (
-              <option key={division.id} value={division.id}>
-                {division.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="edit-district" className="text-xs font-medium text-ink/60">
-            District
-          </label>
-          <select
-            id="edit-district"
-            required
-            value={values.districtId}
-            onChange={(event) => {
-              set("districtId", event.target.value);
-              set("upazilaId", "");
-              setUpazilas([]);
-            }}
-            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
-          >
-            <option value="">Choose a district</option>
-            {values.districtId &&
-            !districts.some((district) => district.id === values.districtId) ? (
-              <option value={values.districtId}>{order.districtName}</option>
-            ) : null}
-            {districts.map((district) => (
-              <option key={district.id} value={district.id}>
-                {district.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="edit-upazila" className="text-xs font-medium text-ink/60">
-            Thana
-          </label>
-          <select
-            id="edit-upazila"
-            required
-            value={values.upazilaId}
-            onChange={(event) => set("upazilaId", event.target.value)}
-            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
-          >
-            <option value="">Choose a thana</option>
-            {values.upazilaId &&
-            !upazilas.some((upazila) => upazila.id === values.upazilaId) ? (
-              <option value={values.upazilaId}>{order.upazilaName}</option>
-            ) : null}
-            {upazilas.map((upazila) => (
-              <option key={upazila.id} value={upazila.id}>
-                {upazila.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="edit-area" className="text-xs font-medium text-ink/60">
-            Area (optional)
-          </label>
-          <input
-            id="edit-area"
-            value={values.area}
-            onChange={(event) => set("area", event.target.value)}
-            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
-          />
-        </div>
         <div className="sm:col-span-2">
           <label htmlFor="edit-address" className="text-xs font-medium text-ink/60">
-            Full address
+            Address
           </label>
           <textarea
             id="edit-address"
@@ -346,19 +180,20 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
           />
         </div>
         <div>
-          <label htmlFor="edit-landmark" className="text-xs font-medium text-ink/60">
-            Landmark (optional)
+          <label htmlFor="edit-city" className="text-xs font-medium text-ink/60">
+            City
           </label>
           <input
-            id="edit-landmark"
-            value={values.landmark}
-            onChange={(event) => set("landmark", event.target.value)}
+            id="edit-city"
+            required
+            value={values.city}
+            onChange={(event) => set("city", event.target.value)}
             className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
           />
         </div>
         <div>
           <label htmlFor="edit-postcode" className="text-xs font-medium text-ink/60">
-            Postcode (optional)
+            Postal code (optional)
           </label>
           <input
             id="edit-postcode"
@@ -385,8 +220,8 @@ export function OrderCustomerForm({ order }: { order: OrderCustomerDetails }) {
       </div>
 
       <p className="mt-3 text-xs text-ink/60">
-        The delivery fee is recalculated from the district. Every change is
-        recorded in the timeline and the audit log.
+        The delivery fee stays as charged on the order. Every change is recorded
+        in the timeline and the audit log.
       </p>
 
       {error ? (

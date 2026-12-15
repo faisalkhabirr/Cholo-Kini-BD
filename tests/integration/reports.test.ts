@@ -51,15 +51,13 @@ function orderInput(variantId: string, qty: number): CheckoutOrderInput {
     customer: {
       name: "Report Customer",
       phone: "01812345678",
-      email: "",
+      email: "report@test.local",
     },
     address: {
-      divisionId: ids.division,
-      districtId: ids.district,
-      upazilaId: ids.upazila,
-      area: "Gulshan",
       addressLine: "House 1, Road 2",
+      city: "Chattogram",
     },
+    shippingMethod: "inside_ctg",
     turnstileToken: "test-token",
   };
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { quoteRequestSchema } from "@/modules/checkout/schemas";
 import { getCheckoutQuote } from "@/modules/checkout/service";
 
 const runIntegration = process.env.RUN_INTEGRATION === "1";
@@ -86,7 +87,7 @@ describe.skipIf(!runIntegration)("checkout quote", () => {
     await pool?.end();
   });
 
-  it("returns server-side line prices without a district", async () => {
+  it("returns server-side line prices without a shipping method", async () => {
     const quote = await getCheckoutQuote({
       items: [{ variantId: ids.variant, qty: 2 }],
     });
@@ -109,36 +110,61 @@ describe.skipIf(!runIntegration)("checkout quote", () => {
     expect(quote.lines[0]).not.toHaveProperty("reserved");
   });
 
-  it("adds the district fee and total", async () => {
-    const quote = await getCheckoutQuote({
+  it("prices Inside CTG at 8000 and Outside CTG at 13000 on the server", async () => {
+    const inside = await getCheckoutQuote({
       items: [{ variantId: ids.variant, qty: 2 }],
-      districtId: ids.district,
+      shippingMethod: "inside_ctg",
     });
+    expect(inside.delivery).toEqual({
+      method: "inside_ctg",
+      label: "Inside CTG",
+      feeMinor: 8000,
+    });
+    expect(inside.deliveryFeeMinor).toBe(8000);
+    expect(inside.totalMinor).toBe(208000);
 
-    expect(quote.delivery).toEqual({
-      districtId: ids.district,
-      feeMinor: 13000,
-      freeOverMinor: 500000,
+    const outside = await getCheckoutQuote({
+      items: [{ variantId: ids.variant, qty: 2 }],
+      shippingMethod: "outside_ctg",
     });
-    expect(quote.deliveryFeeMinor).toBe(13000);
-    expect(quote.totalMinor).toBe(213000);
+    expect(outside.delivery).toEqual({
+      method: "outside_ctg",
+      label: "Outside CTG",
+      feeMinor: 13000,
+    });
+    expect(outside.deliveryFeeMinor).toBe(13000);
+    expect(outside.totalMinor).toBe(213000);
   });
 
-  it("waives delivery at the free-delivery threshold", async () => {
+  it("has no free-over threshold any more — the configured fee always applies", async () => {
     const quote = await getCheckoutQuote({
       items: [{ variantId: ids.variantFree, qty: 1 }],
-      districtId: ids.district,
+      shippingMethod: "inside_ctg",
     });
 
     expect(quote.subtotalMinor).toBe(600000);
-    expect(quote.deliveryFeeMinor).toBe(0);
-    expect(quote.totalMinor).toBe(600000);
+    expect(quote.deliveryFeeMinor).toBe(8000);
+    expect(quote.totalMinor).toBe(608000);
+  });
+
+  it("ignores any fee or total sent by the client", async () => {
+    const parsed = quoteRequestSchema.parse({
+      items: [{ variantId: ids.variant, qty: 1 }],
+      shippingMethod: "outside_ctg",
+      deliveryFeeMinor: 1,
+      totalMinor: 1,
+    });
+    expect(parsed).not.toHaveProperty("deliveryFeeMinor");
+    expect(parsed).not.toHaveProperty("totalMinor");
+    const quote = await getCheckoutQuote(parsed);
+    expect(quote.deliveryFeeMinor).toBe(13000);
+    expect(quote.totalMinor).toBe(113000);
   });
 
   it("reports stock as a boolean only", async () => {
     const quote = await getCheckoutQuote({
       items: [{ variantId: ids.variantOut, qty: 1 }],
-      districtId: ids.district,
+      shippingMethod: "inside_ctg",
     });
 
     expect(quote.lines[0]?.inStock).toBe(false);
@@ -164,17 +190,10 @@ describe.skipIf(!runIntegration)("checkout quote", () => {
     ).rejects.toMatchObject({ code: "CART_QTY_LIMIT", status: 400 });
   });
 
-  it("rejects unavailable variants and unknown districts", async () => {
+  it("rejects unavailable variants", async () => {
     await expect(
       getCheckoutQuote({ items: [{ variantId: randomUUID(), qty: 1 }] }),
     ).rejects.toMatchObject({ code: "CART_ITEM_UNAVAILABLE", status: 400 });
-
-    await expect(
-      getCheckoutQuote({
-        items: [{ variantId: ids.variant, qty: 1 }],
-        districtId: randomUUID(),
-      }),
-    ).rejects.toMatchObject({ code: "DELIVERY_UNAVAILABLE", status: 400 });
   });
 
   it("rejects a product that is no longer active", async () => {

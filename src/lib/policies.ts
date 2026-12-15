@@ -30,7 +30,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "What we collect",
         paragraphs: [
-          "When you place an order we collect the details needed to confirm and deliver it: your name, phone number, delivery address, and optionally an email address. We also keep the items, quantities, prices, and delivery charge for that order.",
+          "When you place an order we collect the details needed to confirm and deliver it: your name, phone number, email address, and delivery address. We also keep the items, quantities, prices, and delivery charge for that order.",
           "When you browse, we may collect basic technical information such as your device type, browser, pages viewed, and the site that referred you. Analytics and marketing cookies are used only after you allow them.",
         ],
       },
@@ -121,7 +121,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Prices and payment",
         paragraphs: [
-          "Prices are shown in Bangladeshi Taka (BDT) and include the product price only. The delivery charge is calculated from your district and shown at checkout before you place the order.",
+          "Prices are shown in Bangladeshi Taka (BDT) and include the product price only. The delivery charge depends on your shipping method (Inside CTG or Outside CTG) and is shown at checkout before you place the order.",
           "Cash on Delivery is the payment method at launch. Please pay the courier the exact amount shown on the order. We do not collect card details online.",
         ],
       },
@@ -235,7 +235,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Where we deliver",
         paragraphs: [
-          "We deliver across Bangladesh through courier partners. If your district is not listed at checkout, contact us before ordering so we can check the route.",
+          "We deliver across Bangladesh through courier partners. Choose Inside CTG or Outside CTG at checkout; if you are unsure about your area, contact us before ordering.",
         ],
       },
       {
@@ -253,7 +253,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Delivery charges",
         paragraphs: [
-          "The delivery charge depends on your district and is shown at checkout before you place the order. The total on the confirmation page is the amount to pay the courier. We do not add hidden charges at the door.",
+          "The delivery charge depends on your shipping method — Inside CTG or Outside CTG — and is shown at checkout before you place the order. The total on the confirmation page is the amount to pay the courier. We do not add hidden charges at the door.",
         ],
       },
       {
@@ -265,7 +265,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
       {
         heading: "Tracking",
         paragraphs: [
-          "Use the Track Order page with the order number and access key from your confirmation message. If the tracking page does not recognise the order, contact us with the order number and the phone number used at checkout.",
+          "Use the Track Order page with the order number and the mobile number you used at checkout. If the tracking page does not recognise the order, contact us with the order number and the phone number used at checkout.",
         ],
       },
       {

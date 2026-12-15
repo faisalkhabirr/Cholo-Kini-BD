@@ -19,9 +19,10 @@ export default async function DeliveryManifestPage() {
 
   const groups = new Map<string, typeof orders>();
   for (const order of orders) {
-    const list = groups.get(order.districtName) ?? [];
+    const area = order.city ?? order.districtName ?? "Other";
+    const list = groups.get(area) ?? [];
     list.push(order);
-    groups.set(order.districtName, list);
+    groups.set(area, list);
   }
 
   const total = orders.reduce((sum, order) => sum + order.totalMinor, 0);
@@ -74,9 +75,22 @@ export default async function DeliveryManifestPage() {
                           <td className="py-2 pr-2">{order.customerPhone}</td>
                           <td className="py-2 pr-2">
                             {order.addressLine}
-                            {order.area ? `, ${order.area}` : ""}, {order.upazilaName}
-                            {order.postcode ? ` ${order.postcode}` : ""}
-                            {order.landmark ? ` · ${order.landmark}` : ""}
+                            {order.city ? (
+                              <>
+                                , {order.city}
+                                {order.postcode ? ` ${order.postcode}` : ""}
+                              </>
+                            ) : (
+                              <>
+                                {order.area ? `, ${order.area}` : ""}
+                                {order.upazilaName || order.districtName
+                                  ? `, ${[order.upazilaName, order.districtName].filter(Boolean).join(", ")}`
+                                  : ""}
+                                {order.postcode ? ` ${order.postcode}` : ""}
+                                {order.landmark ? ` · ${order.landmark}` : ""}
+                              </>
+                            )}
+                            {order.shippingMismatch ? " ⚠ verify area" : ""}
                             {order.customerNote ? (
                               <span className="block text-ink/60">
                                 Note: {order.customerNote}

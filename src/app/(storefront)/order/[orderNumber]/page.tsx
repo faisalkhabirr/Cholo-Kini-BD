@@ -1,10 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { PurchasePixel } from "@/components/analytics/purchase-pixel";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
-import { getOrderConfirmation } from "@/modules/orders/service";
+import {
+  ORDER_TRACK_COOKIE,
+  verifyOrderTrackingCookie,
+} from "@/lib/order-tracking";
+import { shippingMethodLabel } from "@/lib/shipping";
+import { displayVariantTitle } from "@/lib/variant-title";
+import {
+  getOrderConfirmation,
+  getOrderConfirmationByNumber,
+} from "@/modules/orders/service";
 
 export const dynamic = "force-dynamic";
 
@@ -44,11 +54,17 @@ export default async function OrderConfirmationPage({
   const paramsValue = await searchParams;
   const key = typeof paramsValue.key === "string" ? paramsValue.key : "";
 
-  if (!/^[A-Za-z0-9_-]{20,100}$/.test(key)) {
+  const cookieValue = (await cookies()).get(ORDER_TRACK_COOKIE)?.value;
+  const cookieOk = verifyOrderTrackingCookie(cookieValue, orderNumber);
+  const keyOk = /^[A-Za-z0-9_-]{20,100}$/.test(key);
+
+  if (!cookieOk && !keyOk) {
     notFound();
   }
 
-  const order = await getOrderConfirmation(orderNumber, key);
+  const order = cookieOk
+    ? await getOrderConfirmationByNumber(orderNumber)
+    : await getOrderConfirmation(orderNumber, key);
   if (!order) {
     notFound();
   }
@@ -98,7 +114,7 @@ export default async function OrderConfirmationPage({
               <div>
                 <p className="text-sm font-medium">{item.productName}</p>
                 <p className="mt-1 text-xs text-ink/60">
-                  {item.variantTitle ?? item.sku} · Qty {item.qty}
+                  {displayVariantTitle(item.variantTitle) ?? item.sku} · Qty {item.qty}
                 </p>
               </div>
               <p className="shrink-0 text-sm">{formatBdt(item.lineTotalMinor)}</p>
@@ -112,7 +128,7 @@ export default async function OrderConfirmationPage({
             <span>{formatBdt(order.subtotalMinor)}</span>
           </div>
           <div className="flex justify-between">
-            <span>Delivery</span>
+            <span>{shippingMethodLabel(order.shippingMethod) ?? "Delivery"}</span>
             <span>
               {order.deliveryFeeMinor === 0
                 ? "Free"
@@ -143,24 +159,44 @@ export default async function OrderConfirmationPage({
           {order.customerName}
           <br />
           {order.addressLine}
-          {order.area ? `, ${order.area}` : ""}
-          <br />
-          {order.upazilaName}, {order.districtName}
-          <br />
-          {order.divisionName}
-          {order.postcode ? ` ${order.postcode}` : ""}
-          {order.landmark ? (
+          {order.city ? (
             <>
               <br />
-              Landmark: {order.landmark}
+              {order.city}
+              {order.postcode ? ` ${order.postcode}` : ""}
             </>
-          ) : null}
+          ) : (
+            <>
+              {order.area ? `, ${order.area}` : ""}
+              {order.upazilaName || order.districtName ? (
+                <>
+                  <br />
+                  {[order.upazilaName, order.districtName]
+                    .filter(Boolean)
+                    .join(", ")}
+                </>
+              ) : null}
+              {order.divisionName ? (
+                <>
+                  <br />
+                  {order.divisionName}
+                </>
+              ) : null}
+              {order.postcode ? ` ${order.postcode}` : ""}
+              {order.landmark ? (
+                <>
+                  <br />
+                  Landmark: {order.landmark}
+                </>
+              ) : null}
+            </>
+          )}
         </p>
       </section>
 
       <div className="mt-8 rounded-xl border border-line bg-sand/50 p-4 text-xs leading-5 text-ink/60">
-        Keep this page link. It contains a private access key and is the only way to
-        view this order. We never show stock counts.
+        Use Track order with your order number and phone number to view this order
+        again. We never show stock counts.
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">

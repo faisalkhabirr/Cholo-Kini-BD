@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { OrderStatusBadge } from "@/components/admin/order-status-badge";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
+import { shippingMethodLabel } from "@/lib/shipping";
 import type { OrderStatus } from "@/modules/orders/state-machine";
 
 export type DeliveryOrderView = {
@@ -14,12 +15,15 @@ export type DeliveryOrderView = {
   status: OrderStatus;
   customerName: string;
   customerPhone: string;
-  districtName: string;
-  upazilaName: string;
+  districtName: string | null;
+  upazilaName: string | null;
   area: string | null;
   addressLine: string;
+  city: string | null;
   landmark: string | null;
   postcode: string | null;
+  shippingMethod: string | null;
+  shippingMismatch: boolean;
   itemCount: number;
   totalMinor: number;
   customerNote: string | null;
@@ -50,9 +54,10 @@ export function DeliveryQueue({
   const groups = useMemo(() => {
     const map = new Map<string, DeliveryOrderView[]>();
     for (const order of orders) {
-      const list = map.get(order.districtName) ?? [];
+      const area = order.city ?? order.districtName ?? "Other";
+      const list = map.get(area) ?? [];
       list.push(order);
-      map.set(order.districtName, list);
+      map.set(area, list);
     }
     return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [orders]);
@@ -265,10 +270,31 @@ export function DeliveryQueue({
                           </p>
                           <p className="mt-1 text-sm leading-6 text-ink/65">
                             {order.addressLine}
-                            {order.area ? `, ${order.area}` : ""}, {order.upazilaName}
-                            {order.postcode ? ` ${order.postcode}` : ""}
-                            {order.landmark ? ` · ${order.landmark}` : ""}
+                            {order.city ? (
+                              <>
+                                <br />
+                                {order.city}
+                                {order.postcode ? ` ${order.postcode}` : ""}
+                                {order.shippingMethod
+                                  ? ` · ${shippingMethodLabel(order.shippingMethod) ?? order.shippingMethod}`
+                                  : ""}
+                              </>
+                            ) : (
+                              <>
+                                {order.area ? `, ${order.area}` : ""}
+                                {order.upazilaName || order.districtName
+                                  ? `, ${[order.upazilaName, order.districtName].filter(Boolean).join(", ")}`
+                                  : ""}
+                                {order.postcode ? ` ${order.postcode}` : ""}
+                                {order.landmark ? ` · ${order.landmark}` : ""}
+                              </>
+                            )}
                           </p>
+                          {order.shippingMismatch ? (
+                            <p className="mt-1 text-xs font-medium text-danger">
+                              City / shipping mismatch — verify the delivery area.
+                            </p>
+                          ) : null}
                           {order.customerNote ? (
                             <p className="mt-1 text-xs text-ink/60">
                               Note: {order.customerNote}
