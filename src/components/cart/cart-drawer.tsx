@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { trapTabKey } from "@/lib/focus-trap";
 import { formatBdt } from "@/lib/money";
+import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import { cartSubtotal, useCartStore } from "./cart-store";
 
@@ -123,7 +124,11 @@ export function CartDrawer() {
                       >
                         {item.name}
                       </Link>
-                      <p className="mt-0.5 text-xs text-ink/60">{item.variantTitle}</p>
+                      {displayVariantTitle(item.variantTitle) ? (
+                        <p className="mt-0.5 text-xs text-ink/60">
+                          {displayVariantTitle(item.variantTitle)}
+                        </p>
+                      ) : null}
                     </div>
                     <p className="shrink-0 text-sm font-medium">
                       {formatBdt(item.priceMinor * item.qty)}
@@ -183,13 +188,6 @@ export function CartDrawer() {
               className="mt-4 flex h-12 items-center justify-center rounded-full bg-ink text-sm font-medium text-paper"
             >
               Checkout
-            </Link>
-            <Link
-              href="/cart"
-              onClick={closeCart}
-              className="mt-1 flex h-11 items-center justify-center text-sm underline"
-            >
-              View cart
             </Link>
           </div>
         ) : null}
