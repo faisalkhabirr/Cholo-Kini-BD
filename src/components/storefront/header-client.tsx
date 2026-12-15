@@ -1,10 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { CartButton } from "@/components/cart/cart-button";
-import { Wordmark } from "@/components/storefront/wordmark";
 import { HeaderMoreMenu } from "./header-more-menu";
 import {
   HelpIcon,
@@ -47,7 +47,14 @@ export function HeaderClient({
             aria-label="ThreeCart home"
             className="shrink-0 transition-opacity hover:opacity-85"
           >
-            <Wordmark className="text-3xl text-accent sm:text-4xl" />
+            <Image
+              src="/brand/threecart-logo.png"
+              alt="ThreeCart"
+              width={393}
+              height={113}
+              priority
+              className="h-10 w-auto sm:h-12"
+            />
           </Link>
 
           <div className="hidden flex-1 justify-center sm:flex">

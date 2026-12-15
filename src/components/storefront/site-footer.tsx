@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ConsentSettingsButton } from "@/components/analytics/consent-banner";
@@ -5,7 +6,6 @@ import {
   PhoneIcon,
   TrackIcon,
 } from "@/components/storefront/header-icons";
-import { Wordmark } from "@/components/storefront/wordmark";
 import { SUPPORT_EMAIL } from "@/lib/contact-server";
 import { getCachedCategories } from "@/modules/catalog/cached";
 
@@ -32,8 +32,14 @@ export async function SiteFooter() {
               aria-label="ThreeCart home"
               className="inline-block transition-opacity hover:opacity-85"
             >
-            <Wordmark className="text-4xl text-accent" />
-          </Link>
+              <Image
+                src="/brand/threecart-logo.png"
+                alt="ThreeCart"
+                width={393}
+                height={113}
+                className="h-11 w-auto sm:h-12"
+              />
+            </Link>
             <p className="mt-4 max-w-lg text-sm leading-7 text-ink/65">
               ThreeCart is a Bangladesh-based online store for imported
               everyday accessories — baby care, grooming, kitchen and home.
