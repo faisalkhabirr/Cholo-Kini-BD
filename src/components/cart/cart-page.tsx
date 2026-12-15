@@ -138,7 +138,7 @@ export function CartPageView() {
           <span className="text-base font-medium">{formatBdt(subtotal)}</span>
         </div>
         <p className="mt-1 text-xs text-ink/60">
-          Delivery is calculated at checkout based on your district.
+          Choose Inside CTG or Outside CTG delivery at checkout.
         </p>
 
         <Link
