@@ -60,4 +60,23 @@ describe("envSchema", () => {
 
     expect(result.success).toBe(false);
   });
+
+  it("treats empty STORE_NAME / SUPPORT_EMAIL / EMAIL_REPLY_TO from compose as unset", () => {
+    const result = envSchema.safeParse({
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
+      APP_URL: "https://threecartbd.shop",
+      AUTH_ENCRYPTION_KEY: "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      STORE_NAME: "",
+      SUPPORT_EMAIL: "",
+      EMAIL_REPLY_TO: "",
+    });
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.STORE_NAME).toBe("ThreeCart");
+      expect(result.data.SUPPORT_EMAIL).toBe("support@threecartbd.shop");
+      expect(result.data.EMAIL_REPLY_TO).toBeUndefined();
+    }
+  });
 });

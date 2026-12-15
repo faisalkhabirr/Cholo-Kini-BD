@@ -24,8 +24,14 @@ export const envSchema = z.object({
       "AUTH_ENCRYPTION_KEY must be a base64-encoded 32-byte key",
     ),
   TOTP_ISSUER: z.string().min(1).default("ThreeCart"),
-  SUPPORT_EMAIL: z.string().email().default("support@threecartbd.shop"),
-  STORE_NAME: z.string().trim().min(1).default("ThreeCart"),
+  SUPPORT_EMAIL: z.preprocess(
+    emptyToUndefined,
+    z.string().email().default("support@threecartbd.shop"),
+  ),
+  STORE_NAME: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().min(1).default("ThreeCart"),
+  ),
   EMAIL_REPLY_TO: z.preprocess(emptyToUndefined, z.string().email().optional()),
   SITE_NOINDEX: z.string().optional(),
   R2_ACCOUNT_ID: z.string().optional(),
