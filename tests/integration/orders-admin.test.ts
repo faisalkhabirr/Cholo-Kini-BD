@@ -152,7 +152,7 @@ function detailsInput(
     version: 0,
     customerName: "Order Test Customer",
     customerPhone: "01812345678",
-    customerEmail: null,
+    customerEmail: "customer@orders.test.local",
     addressLine: "House 12, Road 3, Block B",
     city: "Chattogram",
     postcode: "4100",
