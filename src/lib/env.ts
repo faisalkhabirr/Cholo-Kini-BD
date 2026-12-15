@@ -25,6 +25,8 @@ export const envSchema = z.object({
     ),
   TOTP_ISSUER: z.string().min(1).default("ThreeCart"),
   SUPPORT_EMAIL: z.string().email().default("support@threecartbd.shop"),
+  STORE_NAME: z.string().trim().min(1).default("ThreeCart"),
+  EMAIL_REPLY_TO: z.preprocess(emptyToUndefined, z.string().email().optional()),
   SITE_NOINDEX: z.string().optional(),
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

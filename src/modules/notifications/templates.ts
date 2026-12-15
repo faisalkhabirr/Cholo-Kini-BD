@@ -1,4 +1,6 @@
 import { formatBdt } from "@/lib/money";
+import { shippingMethodLabel } from "@/lib/shipping";
+import { displayVariantTitle } from "@/lib/variant-title";
 import type { EmailMessage } from "./types";
 
 export type EmailOrderItem = {
@@ -16,22 +18,27 @@ export type EmailOrder = {
   deliveryFeeMinor: number;
   totalMinor: number;
   itemCount: number;
-  districtName: string;
-  upazilaName: string;
-  area: string | null;
+  customerPhone: string;
   addressLine: string;
+  city: string | null;
+  postcode: string | null;
+  shippingMethod: string | null;
+  divisionName: string | null;
+  districtName: string | null;
+  upazilaName: string | null;
+  area: string | null;
   cancelledReason: string | null;
   items: EmailOrderItem[];
 };
 
 const SUBJECTS: Record<string, string> = {
-  order_confirmation: "Order {orderNumber} received — ThreeCart",
-  order_confirmed: "Order {orderNumber} confirmed — ThreeCart",
-  order_shipped: "Order {orderNumber} is on the way — ThreeCart",
-  order_delivered: "Order {orderNumber} delivered — ThreeCart",
-  order_cancelled: "Order {orderNumber} cancelled — ThreeCart",
-  order_failed: "Delivery attempt for {orderNumber} failed — ThreeCart",
-  order_returned: "Return recorded for {orderNumber} — ThreeCart",
+  order_confirmation: "Order {orderNumber} received — {storeName}",
+  order_confirmed: "Order {orderNumber} confirmed — {storeName}",
+  order_shipped: "Order {orderNumber} is on the way — {storeName}",
+  order_delivered: "Order {orderNumber} delivered — {storeName}",
+  order_cancelled: "Order {orderNumber} cancelled — {storeName}",
+  order_failed: "Delivery attempt for {orderNumber} failed — {storeName}",
+  order_returned: "Return recorded for {orderNumber} — {storeName}",
 };
 
 const INTROS: Record<string, string> = {
@@ -72,8 +79,25 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function confirmationUrl(orderNumber: string, accessKey: string, appUrl: string): string {
-  return `${appUrl.replace(/\/+$/, "")}/order/${encodeURIComponent(orderNumber)}?key=${encodeURIComponent(accessKey)}`;
+function trackingUrl(orderNumber: string, appUrl: string): string {
+  return `${appUrl.replace(/\/+$/, "")}/track?order=${encodeURIComponent(orderNumber)}`;
+}
+
+function deliveryAddressLines(order: EmailOrder): string[] {
+  if (order.city) {
+    const cityLine = `${order.city}${order.postcode ? ` ${order.postcode}` : ""}`;
+    return [order.addressLine, cityLine, `Phone: ${order.customerPhone}`];
+  }
+
+  const legacyPlace = [order.upazilaName, order.districtName]
+    .filter((part): part is string => Boolean(part))
+    .join(", ");
+  const legacyLine = `${order.addressLine}${order.area ? `, ${order.area}` : ""}${legacyPlace ? `, ${legacyPlace}` : ""}`;
+  const lines = [legacyLine];
+  if (order.postcode) lines.push(order.postcode);
+  if (order.divisionName) lines.push(order.divisionName);
+  lines.push(`Phone: ${order.customerPhone}`);
+  return lines;
 }
 
 export function renderOrderEmail(input: {
@@ -81,41 +105,44 @@ export function renderOrderEmail(input: {
   order: EmailOrder;
   to: string;
   from: string;
+  storeName: string;
   appUrl: string;
-  accessKey?: string | null;
   replyTo?: string;
 }): EmailMessage {
-  const { order } = input;
+  const { order, storeName } = input;
   const subjectTemplate =
-    SUBJECTS[input.template] ?? "Order {orderNumber} update — ThreeCart";
-  const subject = subjectTemplate.replace("{orderNumber}", order.orderNumber);
+    SUBJECTS[input.template] ?? "Order {orderNumber} update — {storeName}";
+  const subject = subjectTemplate
+    .replace("{orderNumber}", order.orderNumber)
+    .replace("{storeName}", storeName);
   const intro =
     INTROS[input.template] ??
     "There is an update to your order. Please contact us if you have questions.";
 
   const lines = order.items
-    .map(
-      (item) =>
-        `<tr>
-          <td style="padding:6px 0;border-bottom:1px solid #e3e0d8;">${escapeHtml(item.productName)}${item.variantTitle ? ` — ${escapeHtml(item.variantTitle)}` : ""}</td>
+    .map((item) => {
+      const variant = displayVariantTitle(item.variantTitle);
+      return `<tr>
+          <td style="padding:6px 0;border-bottom:1px solid #e3e0d8;">${escapeHtml(item.productName)}${variant ? ` — ${escapeHtml(variant)}` : ""}</td>
           <td style="padding:6px 0;border-bottom:1px solid #e3e0d8;text-align:center;">${item.qty}</td>
           <td style="padding:6px 0;border-bottom:1px solid #e3e0d8;text-align:right;">${escapeHtml(formatBdt(item.lineTotalMinor))}</td>
-        </tr>`,
-    )
+        </tr>`;
+    })
     .join("");
 
   const link =
-    input.template === "order_confirmation" && input.accessKey
-      ? confirmationUrl(order.orderNumber, input.accessKey, input.appUrl)
+    input.template === "order_confirmation"
+      ? trackingUrl(order.orderNumber, input.appUrl)
       : null;
 
-  const address = `${order.addressLine}${order.area ? `, ${order.area}` : ""}, ${order.upazilaName}, ${order.districtName}`;
+  const deliveryLabel = shippingMethodLabel(order.shippingMethod) ?? "Delivery";
+  const addressLines = deliveryAddressLines(order);
 
   const html = `<!doctype html>
 <html lang="en">
 <body style="margin:0;background:#fafaf7;color:#0b0b0c;font-family:Arial,Helvetica,sans-serif;">
   <div style="max-width:600px;margin:0 auto;padding:24px;">
-    <p style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#b4532a;margin:0 0 16px;">ThreeCart</p>
+    <p style="font-size:13px;letter-spacing:2px;text-transform:uppercase;color:#b4532a;margin:0 0 16px;">${escapeHtml(storeName)}</p>
     <h1 style="font-size:24px;margin:0 0 12px;">Order ${escapeHtml(order.orderNumber)}</h1>
     <p style="margin:0 0 8px;">Hi ${escapeHtml(order.customerName)},</p>
     <p style="margin:0 0 16px;line-height:1.6;">${escapeHtml(intro)}</p>
@@ -136,13 +163,14 @@ export function renderOrderEmail(input: {
 
     <table style="width:100%;font-size:14px;margin-top:12px;">
       <tr><td>Subtotal</td><td style="text-align:right;">${escapeHtml(formatBdt(order.subtotalMinor))}</td></tr>
-      <tr><td>Delivery</td><td style="text-align:right;">${order.deliveryFeeMinor === 0 ? "Free" : escapeHtml(formatBdt(order.deliveryFeeMinor))}</td></tr>
+      <tr><td>${escapeHtml(deliveryLabel)}</td><td style="text-align:right;">${order.deliveryFeeMinor === 0 ? "Free" : escapeHtml(formatBdt(order.deliveryFeeMinor))}</td></tr>
       <tr><td style="font-weight:bold;padding-top:8px;">Total (COD)</td><td style="text-align:right;font-weight:bold;padding-top:8px;">${escapeHtml(formatBdt(order.totalMinor))}</td></tr>
     </table>
 
     <p style="margin:20px 0 0;line-height:1.6;font-size:14px;">
       <strong>Delivery address</strong><br />
-      ${escapeHtml(address)}
+      ${escapeHtml(order.customerName)}<br />
+      ${addressLines.map((line) => escapeHtml(line)).join("<br />\n      ")}
     </p>
 
     ${
@@ -153,7 +181,7 @@ export function renderOrderEmail(input: {
 
     ${
       link
-        ? `<p style="margin:20px 0 0;font-size:14px;"><a href="${escapeHtml(link)}" style="color:#b4532a;">View your order</a></p>`
+        ? `<p style="margin:20px 0 0;font-size:14px;"><a href="${escapeHtml(link)}" style="color:#b4532a;">Track your order</a> — enter your phone number to view it.</p>`
         : ""
     }
 
@@ -165,14 +193,14 @@ export function renderOrderEmail(input: {
 </html>`;
 
   const textLines = order.items
-    .map(
-      (item) =>
-        `- ${item.productName}${item.variantTitle ? ` — ${item.variantTitle}` : ""} × ${item.qty}: ${formatBdt(item.lineTotalMinor)}`,
-    )
+    .map((item) => {
+      const variant = displayVariantTitle(item.variantTitle);
+      return `- ${item.productName}${variant ? ` — ${variant}` : ""} × ${item.qty}: ${formatBdt(item.lineTotalMinor)}`;
+    })
     .join("\n");
 
   const text = [
-    `ThreeCart`,
+    storeName,
     `Order ${order.orderNumber}`,
     `Hi ${order.customerName},`,
     intro,
@@ -181,12 +209,14 @@ export function renderOrderEmail(input: {
     textLines,
     "",
     `Subtotal: ${formatBdt(order.subtotalMinor)}`,
-    `Delivery: ${order.deliveryFeeMinor === 0 ? "Free" : formatBdt(order.deliveryFeeMinor)}`,
+    `${deliveryLabel}: ${order.deliveryFeeMinor === 0 ? "Free" : formatBdt(order.deliveryFeeMinor)}`,
     `Total (COD): ${formatBdt(order.totalMinor)}`,
     "",
-    `Delivery address: ${address}`,
+    "Delivery address:",
+    order.customerName,
+    ...addressLines,
     order.cancelledReason ? `Reason: ${order.cancelledReason}` : "",
-    link ? `View your order: ${link}` : "",
+    link ? `Track your order: ${link}` : "",
     "",
     "Cash on Delivery. Keep this email for your records.",
   ]

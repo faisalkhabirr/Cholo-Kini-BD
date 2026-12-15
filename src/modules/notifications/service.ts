@@ -132,15 +132,20 @@ async function loadEmailOrder(orderId: string): Promise<EmailOrder | null> {
     .select({
       orderNumber: orders.orderNumber,
       customerName: orders.customerName,
+      customerPhone: orders.customerPhone,
       status: orders.status,
       subtotalMinor: orders.subtotalMinor,
       deliveryFeeMinor: orders.deliveryFeeMinor,
       totalMinor: orders.totalMinor,
       itemCount: orders.itemCount,
+      addressLine: orders.addressLine,
+      city: orders.city,
+      postcode: orders.postcode,
+      shippingMethod: orders.shippingMethod,
+      divisionName: orders.divisionName,
       districtName: orders.districtName,
       upazilaName: orders.upazilaName,
       area: orders.area,
-      addressLine: orders.addressLine,
       cancelledReason: orders.cancelledReason,
     })
     .from(orders)
@@ -201,17 +206,14 @@ export async function processEmailOutbox(options: {
         );
       }
 
-      const payload = row.payload as { accessKey?: unknown };
-      const accessKey =
-        typeof payload.accessKey === "string" ? payload.accessKey : null;
-
       const message = renderOrderEmail({
         template: row.template,
         order,
         to: row.toEmail,
         from,
+        storeName: env.STORE_NAME,
         appUrl: env.APP_URL,
-        accessKey,
+        replyTo: env.EMAIL_REPLY_TO ?? env.SUPPORT_EMAIL,
       });
       message.idempotencyKey = row.id;
 

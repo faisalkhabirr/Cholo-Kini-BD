@@ -4,9 +4,9 @@ import { EmailError, type EmailMessage, type EmailProvider, type EmailSendResult
 function parseFrom(value: string): { name: string; email: string } {
   const match = value.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
   if (match) {
-    return { name: match[1] || "ThreeCart", email: match[2]! };
+    return { name: match[1] || env.STORE_NAME, email: match[2]! };
   }
-  return { name: "ThreeCart", email: value.trim() };
+  return { name: env.STORE_NAME, email: value.trim() };
 }
 
 export class ResendEmailProvider implements EmailProvider {

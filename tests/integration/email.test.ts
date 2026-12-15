@@ -55,12 +55,11 @@ function orderInput(email: string): CheckoutOrderInput {
       email,
     },
     address: {
-      divisionId: ids.division,
-      districtId: ids.district,
-      upazilaId: ids.upazila,
-      area: "Gulshan",
       addressLine: "House 1, Road 2",
+      city: "Chattogram",
+      postcode: "4100",
     },
+    shippingMethod: "inside_ctg",
     turnstileToken: "test-token",
   };
 }
@@ -221,7 +220,7 @@ describe.skipIf(!runIntegration)("email outbox", () => {
 
     const confirmation = sent.find((message) => message.to === emails.buyer)!;
     expect(confirmation.subject).toContain("received");
-    expect(confirmation.html).toContain("/order/");
+    expect(confirmation.html).toContain("/track?order=");
     expect(confirmation.html).not.toMatch(/on_hand|reserved/i);
 
     const second = await processEmailOutbox({ provider, now: new Date() });
