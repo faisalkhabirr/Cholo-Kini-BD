@@ -26,6 +26,14 @@ export type PublicProductSummary = {
   isFeatured: boolean;
   imageUrl: string | null;
   imageAlt: string | null;
+  variantCount: number;
+  /** Set only when the product has exactly one active variant. */
+  quickAdd: {
+    variantId: string;
+    sku: string;
+    variantTitle: string;
+    priceMinor: number;
+  } | null;
 };
 
 export type PublicProductDetail = {
@@ -170,6 +178,11 @@ export async function listPublicProducts(query: PublicProductQuery): Promise<{
       minPriceMinor: sql<number>`min(${productVariants.priceMinor})`,
       maxPriceMinor: sql<number>`max(${productVariants.priceMinor})`,
       inStock: sql<boolean>`bool_or(coalesce(${inventory.available}, 0) > 0)`,
+      variantCount: sql<number>`count(${productVariants.id})::int`,
+      variantId: sql<string>`min(${productVariants.id}::text)`,
+      variantSku: sql<string>`min(${productVariants.sku})`,
+      variantTitle: sql<string>`min(${productVariants.title})`,
+      variantPriceMinor: sql<number>`min(${productVariants.priceMinor})`,
       isFeatured: products.isFeatured,
       imageBaseUrl: productImages.baseUrl,
       imageR2Key: productImages.r2Key,
@@ -203,22 +216,35 @@ export async function listPublicProducts(query: PublicProductQuery): Promise<{
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
 
   return {
-    items: rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      slug: row.slug,
-      brand: row.brand,
-      categoryName: row.categoryName,
-      categorySlug: row.categorySlug,
-      minPriceMinor: Number(row.minPriceMinor),
-      maxPriceMinor: Number(row.maxPriceMinor),
-      inStock: Boolean(row.inStock),
-      isFeatured: row.isFeatured,
-      imageUrl: row.imageBaseUrl && row.imageR2Key
-        ? imageUrl(row.imageBaseUrl, row.imageR2Key, "400")
-        : null,
-      imageAlt: row.imageAlt,
-    })),
+    items: rows.map((row) => {
+      const variantCount = Number(row.variantCount);
+      return {
+        id: row.id,
+        name: row.name,
+        slug: row.slug,
+        brand: row.brand,
+        categoryName: row.categoryName,
+        categorySlug: row.categorySlug,
+        minPriceMinor: Number(row.minPriceMinor),
+        maxPriceMinor: Number(row.maxPriceMinor),
+        inStock: Boolean(row.inStock),
+        isFeatured: row.isFeatured,
+        imageUrl: row.imageBaseUrl && row.imageR2Key
+          ? imageUrl(row.imageBaseUrl, row.imageR2Key, "400")
+          : null,
+        imageAlt: row.imageAlt,
+        variantCount,
+        quickAdd:
+          variantCount === 1
+            ? {
+                variantId: row.variantId,
+                sku: row.variantSku,
+                variantTitle: row.variantTitle,
+                priceMinor: Number(row.variantPriceMinor),
+              }
+            : null,
+      };
+    }),
     total,
     page: query.page,
     pageSize: query.pageSize,

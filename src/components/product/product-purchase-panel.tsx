@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useCartStore } from "@/components/cart/cart-store";
+import { addLineToCart } from "@/components/product/product-cart-actions";
 import {
   PhoneIcon,
   ShopIcon,
@@ -11,12 +11,12 @@ import {
 import { trackClientEvent } from "@/lib/analytics-client";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "@/lib/contact";
 import { formatBdt } from "@/lib/money";
+import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import type { PublicProductDetail } from "@/modules/catalog/public";
 
 export function ProductPurchasePanel({ product }: { product: PublicProductDetail }) {
   const router = useRouter();
-  const addItem = useCartStore((state) => state.addItem);
   const initial = useMemo(
     () => product.variants.find((variant) => variant.inStock) ?? product.variants[0]!,
     [product.variants],
@@ -107,7 +107,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
   function addSelectedToCart(quantity = qty) {
     const image =
       product.images.find((item) => item.variantId === selected.id) ?? product.images[0];
-    addItem(
+    addLineToCart(
       {
         variantId: selected.id,
         productId: product.id,
@@ -116,24 +116,10 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
         variantTitle: selected.title,
         priceMinor: selected.priceMinor,
         imageUrl: image?.thumbUrl ?? null,
+        sku: selected.sku,
       },
       quantity,
     );
-    trackClientEvent("add_to_cart", "AddToCart", {
-      currency: "BDT",
-      value: (selected.priceMinor * quantity) / 100,
-      content_ids: [selected.sku],
-      content_type: "product",
-      items: [
-        {
-          item_id: selected.sku,
-          item_name: product.name,
-          item_variant: selected.title,
-          price: selected.priceMinor / 100,
-          quantity,
-        },
-      ],
-    });
     setAdded(true);
     if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);
     addedTimer.current = window.setTimeout(() => setAdded(false), 2500);
@@ -190,7 +176,7 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
                         : "border-line/60 bg-sand/40 text-ink/40 line-through"
                   }`}
                 >
-                  {variant.title}
+                  {displayVariantTitle(variant.title) ?? variant.sku}
                 </button>
               );
             })}

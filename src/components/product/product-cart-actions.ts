@@ -2,11 +2,62 @@
 
 import { useCartStore } from "@/components/cart/cart-store";
 import { trackClientEvent } from "@/lib/analytics-client";
-import type { PublicProductDetail } from "@/modules/catalog/public";
+import type {
+  PublicProductDetail,
+  PublicProductSummary,
+} from "@/modules/catalog/public";
 
 export type AddToCartResult =
   | { ok: true; name: string }
   | { ok: false; message: string };
+
+export type CartLineInput = {
+  variantId: string;
+  productId: string;
+  productSlug: string;
+  name: string;
+  variantTitle: string;
+  priceMinor: number;
+  imageUrl: string | null;
+  sku: string;
+};
+
+/**
+ * Shared add-to-cart path for the product page, quick add on product cards and
+ * related-product buttons. Keeps cart state and analytics in one place.
+ */
+export function addLineToCart(line: CartLineInput, qty = 1): AddToCartResult {
+  useCartStore.getState().addItem(
+    {
+      variantId: line.variantId,
+      productId: line.productId,
+      productSlug: line.productSlug,
+      name: line.name,
+      variantTitle: line.variantTitle,
+      priceMinor: line.priceMinor,
+      imageUrl: line.imageUrl,
+    },
+    qty,
+  );
+
+  trackClientEvent("add_to_cart", "AddToCart", {
+    currency: "BDT",
+    value: (line.priceMinor * qty) / 100,
+    content_ids: [line.sku],
+    content_type: "product",
+    items: [
+      {
+        item_id: line.sku,
+        item_name: line.name,
+        item_variant: line.variantTitle,
+        price: line.priceMinor / 100,
+        quantity: qty,
+      },
+    ],
+  });
+
+  return { ok: true, name: line.name };
+}
 
 export function addProductDetailToCart(
   product: PublicProductDetail,
@@ -23,7 +74,7 @@ export function addProductDetailToCart(
     product.images.find((item) => item.variantId === variant.id) ??
     product.images[0];
 
-  useCartStore.getState().addItem(
+  return addLineToCart(
     {
       variantId: variant.id,
       productId: product.id,
@@ -32,27 +83,36 @@ export function addProductDetailToCart(
       variantTitle: variant.title,
       priceMinor: variant.priceMinor,
       imageUrl: image?.thumbUrl ?? null,
+      sku: variant.sku,
     },
     qty,
   );
+}
 
-  trackClientEvent("add_to_cart", "AddToCart", {
-    currency: "BDT",
-    value: (variant.priceMinor * qty) / 100,
-    content_ids: [variant.sku],
-    content_type: "product",
-    items: [
-      {
-        item_id: variant.sku,
-        item_name: product.name,
-        item_variant: variant.title,
-        price: variant.priceMinor / 100,
-        quantity: qty,
-      },
-    ],
-  });
-
-  return { ok: true, name: product.name };
+/** Quick add from product cards; only valid when the card carries a single variant. */
+export function addSummaryProductToCart(
+  product: PublicProductSummary,
+  qty = 1,
+): AddToCartResult {
+  if (!product.inStock) {
+    return { ok: false, message: "This product is out of stock." };
+  }
+  if (!product.quickAdd) {
+    return { ok: false, message: "Choose an option on the product page." };
+  }
+  return addLineToCart(
+    {
+      variantId: product.quickAdd.variantId,
+      productId: product.id,
+      productSlug: product.slug,
+      name: product.name,
+      variantTitle: product.quickAdd.variantTitle,
+      priceMinor: product.quickAdd.priceMinor,
+      imageUrl: product.imageUrl,
+      sku: product.quickAdd.sku,
+    },
+    qty,
+  );
 }
 
 export async function addProductToCart(

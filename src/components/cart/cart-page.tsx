@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/product/product-image";
 import { formatBdt } from "@/lib/money";
+import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import { cartSubtotal, useCartStore } from "./cart-store";
 
@@ -79,7 +80,11 @@ export function CartPageView() {
                   >
                     {item.name}
                   </Link>
-                  <p className="mt-1 text-xs text-ink/60">{item.variantTitle}</p>
+                  {displayVariantTitle(item.variantTitle) ? (
+                    <p className="mt-1 text-xs text-ink/60">
+                      {displayVariantTitle(item.variantTitle)}
+                    </p>
+                  ) : null}
                   <p className="mt-1 text-xs text-ink/60">
                     {formatBdt(item.priceMinor)} each
                   </p>
