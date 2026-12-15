@@ -338,7 +338,7 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
     expect(noop.eventId).toBeNull();
   });
 
-  it("confirms, sets the 72-hour deadline, writes confirm-lock, and queues email", async () => {
+  it("confirms, sets the 72-hour deadline, writes confirm-lock, and queues no extra status email", async () => {
     const order = await seedOrder(ids.confirm, { email: "confirm@orders.test.local" });
 
     await transition(order.id, "pending", "confirmed", moderator);
@@ -372,10 +372,8 @@ describe.skipIf(!runIntegration)("admin order workflow", () => {
       `select template from email_outbox where order_id = $1`,
       [order.id],
     );
-    expect(outbox.map((row) => row.template).sort()).toEqual([
-      "order_confirmation",
-      "order_confirmed",
-    ]);
+    // One email per order: only the order-received confirmation is queued.
+    expect(outbox.map((row) => row.template)).toEqual(["order_confirmation"]);
   });
 
   it("cancels a pending order and releases the reservation", async () => {

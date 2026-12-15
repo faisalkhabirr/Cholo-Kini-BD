@@ -13,7 +13,6 @@ import {
 } from "drizzle-orm";
 import { db } from "@/db";
 import {
-  emailOutbox,
   orderEvents,
   orderItems,
   orderNotes,
@@ -201,18 +200,7 @@ export type AdminOrderDetail = {
   notes: AdminOrderNote[];
 };
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 const SHIP_BY_MS = 72 * 60 * 60 * 1000;
-
-const STATUS_EMAIL_TEMPLATES: Partial<Record<OrderStatus, string>> = {
-  confirmed: "order_confirmed",
-  shipped: "order_shipped",
-  delivered: "order_delivered",
-  cancelled: "order_cancelled",
-  failed: "order_failed",
-  returned: "order_returned",
-};
 
 function workerStatusCondition(): SQL | undefined {
   return inArray(orders.status, [...FULFILMENT_STATUSES]);
@@ -242,32 +230,6 @@ function toAdminItem(row: {
   };
 }
 
-async function queueStatusEmail(
-  tx: Transaction,
-  input: {
-    orderId: string;
-    orderNumber: string;
-    toStatus: OrderStatus;
-    customerEmail: string | null;
-    occurredAt: Date;
-  },
-): Promise<void> {
-  if (!input.customerEmail) return;
-  const template = STATUS_EMAIL_TEMPLATES[input.toStatus];
-  if (!template) return;
-
-  await tx.insert(emailOutbox).values({
-    orderId: input.orderId,
-    toEmail: input.customerEmail,
-    template,
-    payload: {
-      orderNumber: input.orderNumber,
-      status: input.toStatus,
-      updatedAt: input.occurredAt.toISOString(),
-    },
-    dedupeKey: `order-${input.toStatus}:${input.orderId}`,
-  });
-}
 
 async function loadOrderConfirmationRow(
   orderNumber: string,
@@ -852,14 +814,6 @@ export async function transitionOrder(
         condition: input.returnCondition!,
       });
     }
-
-    await queueStatusEmail(tx, {
-      orderId: input.orderId,
-      orderNumber: current.orderNumber,
-      toStatus: input.toStatus,
-      customerEmail: updated.customerEmail,
-      occurredAt: now,
-    });
 
     const eventNote =
       input.note?.trim() ||
