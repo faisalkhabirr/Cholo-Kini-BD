@@ -6,12 +6,8 @@ const base = {
   customerName: "Corrected Customer",
   customerPhone: "01711111111",
   customerEmail: "customer@example.com",
-  divisionId: "0b8f3a7e-2f43-4f5f-9f5e-0d6f1c9a8b71",
-  districtId: "2d5f5a41-6c31-4d0e-9f1e-3a7c5b9d2e64",
-  upazilaId: "9c1e7b52-8a4d-4c6f-a1b2-7e3d5f8c0a29",
-  area: "Agrabad",
   addressLine: "House 12, Road 3",
-  landmark: "Near Wellpark",
+  city: "Chattogram",
   postcode: "4100",
   reason: "Customer corrected the address",
 };
@@ -21,6 +17,7 @@ describe("order details update schema", () => {
     const parsed = orderDetailsUpdateSchema.parse(base);
     expect(parsed.version).toBe(3);
     expect(parsed.customerEmail).toBe("customer@example.com");
+    expect(parsed.city).toBe("Chattogram");
     expect(parsed.postcode).toBe("4100");
   });
 
@@ -28,13 +25,9 @@ describe("order details update schema", () => {
     const parsed = orderDetailsUpdateSchema.parse({
       ...base,
       customerEmail: "   ",
-      area: "",
-      landmark: "",
       postcode: "",
     });
     expect(parsed.customerEmail).toBeNull();
-    expect(parsed.area).toBeNull();
-    expect(parsed.landmark).toBeNull();
     expect(parsed.postcode).toBeNull();
   });
 
@@ -44,7 +37,7 @@ describe("order details update schema", () => {
     ).toThrow(/why the details changed/i);
   });
 
-  it("rejects a malformed email, postcode, and address", () => {
+  it("rejects a malformed email, postcode, phone, city and address", () => {
     expect(() =>
       orderDetailsUpdateSchema.parse({ ...base, customerEmail: "not-an-email" }),
     ).toThrow();
@@ -54,6 +47,24 @@ describe("order details update schema", () => {
     expect(() =>
       orderDetailsUpdateSchema.parse({ ...base, addressLine: "abc" }),
     ).toThrow(/full address/i);
+    expect(() =>
+      orderDetailsUpdateSchema.parse({ ...base, city: "" }),
+    ).toThrow(/city/i);
+    expect(() =>
+      orderDetailsUpdateSchema.parse({ ...base, customerPhone: "12345" }),
+    ).toThrow(/Bangladeshi/i);
+  });
+
+  it("rejects removed legacy address fields being required", () => {
+    // Old clients sending only division/district/upazila are no longer valid.
+    const parsed = orderDetailsUpdateSchema.safeParse({
+      version: 1,
+      customerName: "Old Client",
+      customerPhone: "01711111111",
+      addressLine: "House 12, Road 3",
+      reason: "Old payload",
+    });
+    expect(parsed.success).toBe(false);
   });
 
   it("rejects a missing version", () => {
