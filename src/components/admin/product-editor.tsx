@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { useToast } from "@/components/admin/toast-provider";
+import {
+  fieldErrorSummary,
+  readApiError,
+  type ApiFieldErrors,
+} from "@/lib/api-error";
 import type { AdminProduct } from "@/modules/catalog/service";
 import {
   MAX_IMAGES,
@@ -35,10 +40,7 @@ function toTaka(minor: number): string {
 }
 
 async function readError(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => null)) as
-    | { detail?: string; title?: string }
-    | null;
-  return body?.detail ?? body?.title ?? "Request failed.";
+  return (await readApiError(response)).message;
 }
 
 export function ProductEditor({
@@ -74,6 +76,12 @@ export function ProductEditor({
     price: "",
     compareAt: "",
   });
+  const [newVariantErrors, setNewVariantErrors] = useState<{
+    sku?: string;
+    title?: string;
+    price?: string;
+    compareAt?: string;
+  }>({});
   const {
     pendingImages,
     addFiles,
@@ -189,8 +197,49 @@ export function ProductEditor({
     dispatch({ type: "edit", field, value });
     if (fieldErrors[field]) {
       setFieldErrors((previous) => ({ ...previous, [field]: undefined }));
+      if (error) setError(null);
     }
     if (notice) setNotice(null);
+  }
+
+  function focusBasicField(field: keyof BasicFields) {
+    const element = document.getElementById(field);
+    element?.scrollIntoView({ block: "center", behavior: "smooth" });
+    element?.focus({ preventScroll: true });
+  }
+
+  function showBasicErrors(errors: BasicFieldErrors, detail?: string): boolean {
+    setFieldErrors(errors);
+    const keys = (Object.keys(errors) as Array<keyof BasicFields>).filter(
+      (key) => errors[key],
+    );
+    if (keys.length === 0) return false;
+    const summary = fieldErrorSummary(errors);
+    setError(summary);
+    toast.error(detail ?? summary);
+    window.requestAnimationFrame(() => focusBasicField(keys[0]!));
+    return true;
+  }
+
+  function applyServerBasicErrors(parsed: { message: string; errors: ApiFieldErrors }) {
+    const mapped: BasicFieldErrors = {};
+    const unmapped: string[] = [];
+    for (const [key, messages] of Object.entries(parsed.errors)) {
+      if (key in basicState.draft) {
+        mapped[key as keyof BasicFields] = messages[0] ?? "Invalid value.";
+      } else {
+        unmapped.push(...messages);
+      }
+    }
+    if (Object.keys(mapped).length > 0) {
+      showBasicErrors(mapped, parsed.message);
+      if (unmapped.length > 0) {
+        setError(`${fieldErrorSummary(mapped)} ${unmapped.join(" ")}`);
+      }
+    } else {
+      setError(parsed.message);
+      toast.error(parsed.message);
+    }
   }
 
   function handleFileSelection(event: React.ChangeEvent<HTMLInputElement>) {
@@ -287,12 +336,7 @@ export function ProductEditor({
       setFieldErrors(errors);
       const firstError = (Object.keys(errors) as Array<keyof BasicFields>)[0];
       if (firstError) {
-        const message = "Fix the highlighted fields before saving.";
-        setError(message);
-        toast.error(message);
-        window.requestAnimationFrame(() => {
-          document.getElementById(firstError)?.focus();
-        });
+        showBasicErrors(errors);
         return;
       }
     } else {
@@ -317,9 +361,7 @@ export function ProductEditor({
           signal: controller.signal,
         });
         if (!response.ok) {
-          const message = await readError(response);
-          setError(message);
-          toast.error(message);
+          applyServerBasicErrors(await readApiError(response));
           return;
         }
         const body = (await response.json()) as {
@@ -394,9 +436,9 @@ export function ProductEditor({
         method: "POST",
       });
       if (!response.ok) {
-        const message = await readError(response);
-        setError(message);
-        toast.error(message);
+        const parsed = await readApiError(response);
+        setError(parsed.message);
+        toast.error(parsed.message);
         return;
       }
       toast.success("Product published");
@@ -434,18 +476,41 @@ export function ProductEditor({
     event.preventDefault();
     setError(null);
     setNotice(null);
+    const title = newVariant.title.trim();
+    const priceValue = Number(newVariant.price);
+    const priceMinor = Math.round(priceValue * 100);
+    const compareValue = newVariant.compareAt.trim()
+      ? Number(newVariant.compareAt)
+      : null;
+    const compareAtMinor = compareValue === null ? null : Math.round(compareValue * 100);
+    const errors: { title?: string; price?: string; compareAt?: string } = {};
+    if (!title) errors.title = "Enter a variant title.";
+    if (!newVariant.price.trim() || !Number.isFinite(priceValue) || priceMinor <= 0) {
+      errors.price = "Enter a valid price.";
+    }
+    if (compareAtMinor !== null && (!Number.isFinite(compareAtMinor) || compareAtMinor < priceMinor)) {
+      errors.compareAt = "Compare-at price must be at least the price.";
+    }
+    const firstError = (Object.keys(errors) as Array<keyof typeof errors>)[0];
+    if (firstError) {
+      setNewVariantErrors(errors);
+      const summary = fieldErrorSummary(errors);
+      setError(summary);
+      toast.error(summary);
+      window.requestAnimationFrame(() => {
+        document.getElementById(`new-variant-${firstError}`)?.focus();
+      });
+      return;
+    }
+    setNewVariantErrors({});
     setSaving(true);
     try {
-      const priceMinor = toMinor(newVariant.price);
-      const compareAtMinor = newVariant.compareAt
-        ? toMinor(newVariant.compareAt)
-        : null;
       const response = await fetch(`/api/v1/admin/products/${product.id}/variants`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sku: newVariant.sku,
-          title: newVariant.title,
+          title,
           options: {},
           priceMinor,
           compareAtPriceMinor: compareAtMinor,
@@ -455,13 +520,34 @@ export function ProductEditor({
         }),
       });
       if (!response.ok) {
-        setError(await readError(response));
+        const parsed = await readApiError(response);
+        const mapped: typeof newVariantErrors = {};
+        for (const [key, messages] of Object.entries(parsed.errors)) {
+          if (key === "sku") mapped.sku = messages[0];
+          else if (key === "title") mapped.title = messages[0];
+          else if (key === "priceMinor") mapped.price = messages[0];
+          else if (key === "compareAtPriceMinor") mapped.compareAt = messages[0];
+        }
+        const keys = Object.keys(mapped) as Array<keyof typeof mapped>;
+        if (keys.length > 0) {
+          setNewVariantErrors(mapped);
+          setError(fieldErrorSummary(mapped));
+          toast.error(parsed.message);
+          window.requestAnimationFrame(() => {
+            document.getElementById(`new-variant-${keys[0]}`)?.focus();
+          });
+        } else {
+          setError(parsed.message);
+          toast.error(parsed.message);
+        }
         return;
       }
       setNewVariant({ sku: "", title: "Default", price: "", compareAt: "" });
+      setNewVariantErrors({});
       await reload("variant");
     } catch {
       setError("Network error. Try again.");
+      toast.error("Network error. Try again.");
     } finally {
       setSaving(false);
     }
@@ -870,57 +956,115 @@ export function ProductEditor({
         {canManage ? (
           <form
             onSubmit={addVariant}
+            noValidate
             className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-5"
           >
-            <input
-              placeholder="SKU (optional)"
-              aria-label="SKU (internal code)"
-              value={newVariant.sku}
-              onChange={(event) =>
-                setNewVariant({ ...newVariant, sku: event.target.value })
-              }
-              disabled={saving}
-              className="h-11 rounded-lg border border-line px-3 text-base"
-            />
-            <input
-              required
-              placeholder="Title"
-              value={newVariant.title}
-              onChange={(event) =>
-                setNewVariant({ ...newVariant, title: event.target.value })
-              }
-              disabled={saving}
-              className="h-11 rounded-lg border border-line px-3 text-base"
-            />
-            <input
-              required
-              type="number"
-              min="1"
-              step="0.01"
-              placeholder="Price ৳"
-              value={newVariant.price}
-              onChange={(event) =>
-                setNewVariant({ ...newVariant, price: event.target.value })
-              }
-              disabled={saving}
-              className="h-11 rounded-lg border border-line px-3 text-base"
-            />
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="Compare ৳"
-              value={newVariant.compareAt}
-              onChange={(event) =>
-                setNewVariant({ ...newVariant, compareAt: event.target.value })
-              }
-              disabled={saving}
-              className="h-11 rounded-lg border border-line px-3 text-base"
-            />
+            <div>
+              <input
+                id="new-variant-sku"
+                placeholder="SKU (optional)"
+                aria-label="SKU (internal code)"
+                value={newVariant.sku}
+                onChange={(event) => {
+                  setNewVariant({ ...newVariant, sku: event.target.value });
+                  if (newVariantErrors.sku) {
+                    setNewVariantErrors((previous) => ({ ...previous, sku: undefined }));
+                  }
+                }}
+                disabled={saving}
+                aria-invalid={Boolean(newVariantErrors.sku)}
+                className={`h-11 w-full rounded-lg border px-3 text-base ${
+                  newVariantErrors.sku ? "border-danger" : "border-line"
+                }`}
+              />
+              {newVariantErrors.sku ? (
+                <p role="alert" className="mt-1 text-xs text-danger">
+                  {newVariantErrors.sku}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <input
+                id="new-variant-title"
+                placeholder="Title"
+                value={newVariant.title}
+                onChange={(event) => {
+                  setNewVariant({ ...newVariant, title: event.target.value });
+                  if (newVariantErrors.title) {
+                    setNewVariantErrors((previous) => ({ ...previous, title: undefined }));
+                  }
+                }}
+                disabled={saving}
+                aria-invalid={Boolean(newVariantErrors.title)}
+                className={`h-11 w-full rounded-lg border px-3 text-base ${
+                  newVariantErrors.title ? "border-danger" : "border-line"
+                }`}
+              />
+              {newVariantErrors.title ? (
+                <p role="alert" className="mt-1 text-xs text-danger">
+                  {newVariantErrors.title}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <input
+                id="new-variant-price"
+                type="number"
+                min="1"
+                step="0.01"
+                placeholder="Price ৳"
+                value={newVariant.price}
+                onChange={(event) => {
+                  setNewVariant({ ...newVariant, price: event.target.value });
+                  if (newVariantErrors.price) {
+                    setNewVariantErrors((previous) => ({ ...previous, price: undefined }));
+                  }
+                }}
+                disabled={saving}
+                aria-invalid={Boolean(newVariantErrors.price)}
+                className={`h-11 w-full rounded-lg border px-3 text-base ${
+                  newVariantErrors.price ? "border-danger" : "border-line"
+                }`}
+              />
+              {newVariantErrors.price ? (
+                <p role="alert" className="mt-1 text-xs text-danger">
+                  {newVariantErrors.price}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <input
+                id="new-variant-compareAt"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Compare ৳"
+                value={newVariant.compareAt}
+                onChange={(event) => {
+                  setNewVariant({ ...newVariant, compareAt: event.target.value });
+                  if (newVariantErrors.compareAt) {
+                    setNewVariantErrors((previous) => ({
+                      ...previous,
+                      compareAt: undefined,
+                    }));
+                  }
+                }}
+                disabled={saving}
+                aria-invalid={Boolean(newVariantErrors.compareAt)}
+                className={`h-11 w-full rounded-lg border px-3 text-base ${
+                  newVariantErrors.compareAt ? "border-danger" : "border-line"
+                }`}
+              />
+              {newVariantErrors.compareAt ? (
+                <p role="alert" className="mt-1 text-xs text-danger">
+                  {newVariantErrors.compareAt}
+                </p>
+              ) : null}
+            </div>
             <button
               type="submit"
               disabled={saving}
-              className="min-h-11 rounded-lg border border-line px-3 text-sm disabled:opacity-50"
+              className="min-h-11 self-start rounded-lg border border-line px-3 text-sm disabled:opacity-50 sm:self-auto"
             >
               Add variant
             </button>
@@ -1043,8 +1187,29 @@ function VariantRow({
     variant.compareAtPriceMinor === null ? "" : toTaka(variant.compareAtPriceMinor),
   );
   const [active, setActive] = useState(variant.isActive);
+  const [fieldErrors, setFieldErrors] = useState<{ price?: string; compareAt?: string }>({});
 
   async function save() {
+    const priceValue = Number(price);
+    const priceMinor = toMinor(price);
+    const compareMinor = compareAt ? toMinor(compareAt) : null;
+    const errors: { price?: string; compareAt?: string } = {};
+    if (!price.trim() || !Number.isFinite(priceValue) || priceMinor < 0) {
+      errors.price = "Enter a valid price.";
+    }
+    if (compareMinor !== null && (!Number.isFinite(compareMinor) || compareMinor < priceMinor)) {
+      errors.compareAt = "Compare-at price must be at least the price.";
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      onError(fieldErrorSummary(errors));
+      const first = errors.price ? "price" : "compareAt";
+      window.requestAnimationFrame(() => {
+        document.getElementById(`variant-${variant.id}-${first}`)?.focus();
+      });
+      return;
+    }
+    setFieldErrors({});
     try {
       const response = await fetch(
         `/api/v1/admin/products/${productId}/variants/${variant.id}`,
@@ -1052,14 +1217,29 @@ function VariantRow({
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            priceMinor: toMinor(price),
-            compareAtPriceMinor: compareAt ? toMinor(compareAt) : null,
+            priceMinor,
+            compareAtPriceMinor: compareMinor,
             isActive: active,
           }),
         },
       );
       if (!response.ok) {
-        onError(await readError(response));
+        const parsed = await readApiError(response);
+        const mapped: { price?: string; compareAt?: string } = {};
+        for (const [key, messages] of Object.entries(parsed.errors)) {
+          if (key === "priceMinor") mapped.price = messages[0];
+          if (key === "compareAtPriceMinor") mapped.compareAt = messages[0];
+        }
+        if (Object.keys(mapped).length > 0) {
+          setFieldErrors(mapped);
+          onError(fieldErrorSummary(mapped));
+          const first = mapped.price ? "price" : "compareAt";
+          window.requestAnimationFrame(() => {
+            document.getElementById(`variant-${variant.id}-${first}`)?.focus();
+          });
+        } else {
+          onError(parsed.message);
+        }
         return;
       }
       await onChanged();
@@ -1094,26 +1274,52 @@ function VariantRow({
       <div>
         <p className="text-xs text-ink/60">Price ৳</p>
         <input
+          id={`variant-${variant.id}-price`}
           type="number"
           min="0"
           step="0.01"
           value={price}
-          onChange={(event) => setPrice(event.target.value)}
+          onChange={(event) => {
+            setPrice(event.target.value);
+            if (fieldErrors.price) setFieldErrors((previous) => ({ ...previous, price: undefined }));
+          }}
           disabled={!canManage || disabled}
-          className="mt-1 h-11 w-full rounded border border-line px-2 text-base"
+          aria-invalid={Boolean(fieldErrors.price)}
+          className={`mt-1 h-11 w-full rounded border px-2 text-base ${
+            fieldErrors.price ? "border-danger" : "border-line"
+          }`}
         />
+        {fieldErrors.price ? (
+          <p role="alert" className="mt-1 text-xs text-danger">
+            {fieldErrors.price}
+          </p>
+        ) : null}
       </div>
       <div>
         <p className="text-xs text-ink/60">Compare ৳</p>
         <input
+          id={`variant-${variant.id}-compareAt`}
           type="number"
           min="0"
           step="0.01"
           value={compareAt}
-          onChange={(event) => setCompareAt(event.target.value)}
+          onChange={(event) => {
+            setCompareAt(event.target.value);
+            if (fieldErrors.compareAt) {
+              setFieldErrors((previous) => ({ ...previous, compareAt: undefined }));
+            }
+          }}
           disabled={!canManage || disabled}
-          className="mt-1 h-11 w-full rounded border border-line px-2 text-base"
+          aria-invalid={Boolean(fieldErrors.compareAt)}
+          className={`mt-1 h-11 w-full rounded border px-2 text-base ${
+            fieldErrors.compareAt ? "border-danger" : "border-line"
+          }`}
         />
+        {fieldErrors.compareAt ? (
+          <p role="alert" className="mt-1 text-xs text-danger">
+            {fieldErrors.compareAt}
+          </p>
+        ) : null}
       </div>
       <div>
         <p className="text-xs text-ink/60">Stock</p>

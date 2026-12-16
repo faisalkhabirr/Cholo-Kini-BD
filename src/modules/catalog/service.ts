@@ -711,7 +711,7 @@ export async function publishProduct(id: string, actor: PublicUser) {
     throw new CatalogError(
       "NO_IMAGES",
       409,
-      "Add at least one product image before publishing.",
+      "Add at least one photo to publish.",
     );
   }
 

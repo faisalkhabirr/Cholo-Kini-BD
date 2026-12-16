@@ -3,6 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useToast } from "@/components/admin/toast-provider";
+import {
+  fieldErrorSummary,
+  readApiError,
+  type ApiFieldErrors,
+} from "@/lib/api-error";
 import { fetchWithTimeout, RequestTimeoutError } from "@/lib/fetch-timeout";
 import {
   MAX_IMAGES,
@@ -26,16 +31,28 @@ const FIELD_IDS: Record<ListingField, string> = {
   stockQty: "listing-stock-qty",
 };
 
-async function readError(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => null)) as
-    | { detail?: string; title?: string }
-    | null;
-  return body?.detail ?? body?.title ?? "Request failed.";
-}
+const SERVER_FIELD_MAP: Record<string, ListingField> = {
+  name: "name",
+  categoryId: "categoryId",
+  description: "description",
+  price: "price",
+  priceMinor: "price",
+  "variants.0.priceMinor": "price",
+  "availability.stockQty": "stockQty",
+  "availability.inStock": "stockQty",
+  stockQty: "stockQty",
+  photos: "photos",
+};
 
-function summaryFor(errors: FieldErrors): string {
-  const count = Object.keys(errors).filter((key) => errors[key as ListingField]).length;
-  return `${count} field${count === 1 ? " needs" : "s need"} attention.`;
+function mapListingServerErrors(errors: ApiFieldErrors): FieldErrors {
+  const mapped: FieldErrors = {};
+  for (const [key, messages] of Object.entries(errors)) {
+    const field = SERVER_FIELD_MAP[key];
+    if (field && !mapped[field]) {
+      mapped[field] = messages[0] ?? "Invalid value.";
+    }
+  }
+  return mapped;
 }
 
 export function ProductCreateForm({
@@ -94,10 +111,12 @@ export function ProductCreateForm({
       setError(null);
       return;
     }
-    setError(summaryFor(errors));
+    setError(fieldErrorSummary(errors));
     const first = keys[0]!;
     window.requestAnimationFrame(() => {
-      document.getElementById(FIELD_IDS[first])?.focus();
+      const element = document.getElementById(FIELD_IDS[first]);
+      element?.scrollIntoView({ block: "center", behavior: "smooth" });
+      element?.focus({ preventScroll: true });
     });
   }
 
@@ -126,6 +145,16 @@ export function ProductCreateForm({
       errors.photos = "Add at least one photo to publish.";
     }
     return { errors, priceMinor, stockQtyValue: stockValue };
+  }
+
+  function applyServerError(parsed: { message: string; errors: ApiFieldErrors }) {
+    const mapped = mapListingServerErrors(parsed.errors);
+    if (Object.keys(mapped).length > 0) {
+      showErrors(mapped);
+    } else {
+      setError(parsed.message);
+    }
+    toast.error(parsed.message);
   }
 
   function handleFiles(files: File[]) {
@@ -216,9 +245,7 @@ export function ProductCreateForm({
           20_000,
         );
         if (!response.ok) {
-          const message = await readError(response);
-          setError(message);
-          toast.error(message);
+          applyServerError(await readApiError(response));
           return;
         }
         const body = (await response.json()) as {
@@ -256,9 +283,7 @@ export function ProductCreateForm({
           20_000,
         );
         if (!response.ok) {
-          const message = await readError(response);
-          setError(message);
-          toast.error(message);
+          applyServerError(await readApiError(response));
           return;
         }
         toast.success("Product published");

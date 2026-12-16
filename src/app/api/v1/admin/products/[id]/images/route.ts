@@ -19,7 +19,9 @@ export async function POST(
     const form = await request.formData();
     const files = form.getAll("files");
     if (files.length === 0) {
-      return problem(400, "NO_FILES", "NO_FILES", "Choose at least one image.");
+      return problem(400, "NO_FILES", "NO_FILES", "Choose at least one image.", undefined, {
+        photos: ["Choose at least one image."],
+      });
     }
 
     const buffers: Buffer[] = [];
@@ -33,6 +35,8 @@ export async function POST(
           "FILE_TOO_LARGE",
           "FILE_TOO_LARGE",
           `${entry.name} is larger than 8 MB.`,
+          undefined,
+          { photos: [`${entry.name} is larger than 8 MB.`] },
         );
       }
       buffers.push(Buffer.from(await entry.arrayBuffer()));
