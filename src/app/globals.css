@@ -15,8 +15,9 @@
   --font-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;
 }
 
-/* Storefront-only brand theme derived from the logo background. */
-.storefront-brand {
+/* Storefront/admin-nav brand theme derived from the logo background. */
+.storefront-brand,
+.admin-brand-bar {
   --color-paper: var(--color-brand);
   --color-surface: #fffdf5;
   --color-sand: #ffe27a;

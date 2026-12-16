@@ -60,11 +60,11 @@ export function AdminEventStream() {
     status === "live" ? "Live" : status === "connecting" ? "Connecting" : "Reconnecting";
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink">
       <span className="inline-flex items-center gap-1.5" aria-live="polite">
         <span
           aria-hidden="true"
-          className={`h-2 w-2 rounded-full ${
+          className={`h-2.5 w-2.5 rounded-full ring-1 ring-ink/30 ${
             status === "live"
               ? "bg-success"
               : status === "connecting"
@@ -72,12 +72,12 @@ export function AdminEventStream() {
                 : "bg-danger"
           }`}
         />
-        {label}
+        <span className="sr-only sm:not-sr-only">{label}</span>
       </span>
       {latest ? (
         <Link
           href={`/admin/orders/${latest.orderId}`}
-          className="truncate underline hover:text-ink"
+          className="hidden max-w-36 truncate font-medium underline sm:inline"
         >
           {latest.orderNumber}
         </Link>
