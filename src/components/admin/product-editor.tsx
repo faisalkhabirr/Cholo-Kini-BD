@@ -898,6 +898,9 @@ export function ProductEditor({
 
       <section className="rounded-xl border border-line bg-surface p-6">
         <h2 className="text-lg font-medium">Variants</h2>
+        <p className="mt-1 text-xs text-ink/60">
+          SKU is an internal code — customers don’t see it.
+        </p>
         <div className="mt-4 space-y-3">
           {product.variants.map((variant) => (
             <VariantRow
@@ -917,8 +920,8 @@ export function ProductEditor({
             className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-5"
           >
             <input
-              required
-              placeholder="SKU"
+              placeholder="SKU (optional)"
+              aria-label="SKU (internal code)"
               value={newVariant.sku}
               onChange={(event) =>
                 setNewVariant({ ...newVariant, sku: event.target.value })

@@ -7,6 +7,11 @@ const options = z
   .record(z.string().max(40), z.string().max(80))
   .default({});
 
+const optionalSku = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().min(1).max(80).optional(),
+);
+
 export const categoryCreateSchema = z.object({
   name: z.string().trim().min(1).max(120),
   slug: slug.optional(),
@@ -22,7 +27,7 @@ export const categoryCreateSchema = z.object({
 export const categoryUpdateSchema = categoryCreateSchema.partial();
 
 export const variantInputSchema = z.object({
-  sku: z.string().trim().min(1).max(80),
+  sku: optionalSku,
   title: z.string().trim().min(1).max(120),
   options: options,
   priceMinor: z.number().int().min(0).max(100_000_000),

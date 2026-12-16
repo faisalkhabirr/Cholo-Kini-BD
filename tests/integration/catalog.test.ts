@@ -312,6 +312,61 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
     ).rejects.toMatchObject({ code: "SKU_EXISTS" });
   });
 
+  it("generates readable unique SKUs when omitted and leaves existing SKUs untouched", async () => {
+    const category = await createTestCategory();
+    const suffix = randomUUID().slice(0, 8);
+    const created = await createProduct(
+      {
+        name: `Auto SKU Product ${suffix}`,
+        slug: `auto-sku-product-${suffix}`,
+        categoryId: category.id,
+        isFeatured: false,
+        variants: [
+          {
+            title: "Black",
+            options: { color: "Black" },
+            priceMinor: 10000,
+            weightGrams: 0,
+            isActive: true,
+            sortOrder: 0,
+          },
+          {
+            title: "White",
+            options: { color: "White" },
+            priceMinor: 12000,
+            weightGrams: 0,
+            isActive: true,
+            sortOrder: 1,
+          },
+        ],
+      },
+      actor,
+    );
+    productId = created.id;
+    expect(created.variants).toHaveLength(2);
+    const skus = created.variants.map((variant) => variant.sku);
+    expect(skus.every((sku) => /^TC-AUTO-SKU-PRODUCT-[A-F0-9]{6}$/.test(sku))).toBe(true);
+    expect(new Set(skus).size).toBe(2);
+
+    const added = await createVariant(
+      created.id,
+      {
+        title: "Blue",
+        options: { color: "Blue" },
+        priceMinor: 13000,
+        weightGrams: 0,
+        isActive: true,
+        sortOrder: 2,
+      },
+      actor,
+    );
+    expect(added.sku).toMatch(/^TC-AUTO-SKU-PRODUCT-[A-F0-9]{6}$/);
+    expect(skus).not.toContain(added.sku);
+
+    const refreshed = await getProductAdmin(created.id);
+    expect(refreshed.variants.map((variant) => variant.sku).slice(0, 2)).toEqual(skus);
+  });
+
   it("rejects duplicate product slugs", async () => {
     const first = await createTestProduct();
     const suffix = randomUUID().slice(0, 8);

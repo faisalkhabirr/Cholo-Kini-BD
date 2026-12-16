@@ -25,6 +25,7 @@ import { mediaService } from "@/modules/media/service";
 import type { UploadedImage } from "@/modules/media/types";
 import { revalidateCatalogCache } from "./cache-invalidation";
 import { CatalogError } from "./errors";
+import { generateSku } from "./sku";
 import type {
   CategoryCreateInput,
   CategoryUpdateInput,
@@ -461,6 +462,49 @@ export async function getProductAdmin(id: string): Promise<AdminProduct> {
   };
 }
 
+async function resolveVariantSku(
+  productSlug: string,
+  requestedSku: string | undefined,
+  used: Set<string>,
+): Promise<string> {
+  const requested = requestedSku?.trim();
+  if (requested) {
+    if (used.has(requested)) {
+      throw new CatalogError("DUPLICATE_SKU", 409, "Variant SKUs must be unique.");
+    }
+    const [conflict] = await db
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .where(eq(productVariants.sku, requested))
+      .limit(1);
+    if (conflict) {
+      throw new CatalogError("SKU_EXISTS", 409, "This SKU is already in use.");
+    }
+    used.add(requested);
+    return requested;
+  }
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const candidate = generateSku(productSlug);
+    if (used.has(candidate)) continue;
+    const [conflict] = await db
+      .select({ id: productVariants.id })
+      .from(productVariants)
+      .where(eq(productVariants.sku, candidate))
+      .limit(1);
+    if (!conflict) {
+      used.add(candidate);
+      return candidate;
+    }
+  }
+
+  throw new CatalogError(
+    "SKU_GENERATION_FAILED",
+    500,
+    "Could not generate a unique SKU. Please try again.",
+  );
+}
+
 export async function createProduct(
   input: ProductCreateInput,
   actor: PublicUser,
@@ -482,13 +526,11 @@ export async function createProduct(
     throw new CatalogError("SLUG_EXISTS", 409, "A product with this slug already exists.");
   }
 
-  const skus = new Set<string>();
+  const usedSkus = new Set<string>();
+  const resolvedSkus: string[] = [];
   const signatures = new Set<string>();
   for (const variant of input.variants) {
-    if (skus.has(variant.sku)) {
-      throw new CatalogError("DUPLICATE_SKU", 409, "Variant SKUs must be unique.");
-    }
-    skus.add(variant.sku);
+    resolvedSkus.push(await resolveVariantSku(slug, variant.sku, usedSkus));
     const signature = optionSignature(variant.options);
     if (signatures.has(signature)) {
       throw new CatalogError("DUPLICATE_VARIANT", 409, "Variant options must be unique.");
@@ -515,12 +557,12 @@ export async function createProduct(
       })
       .returning();
 
-    for (const variant of input.variants) {
+    for (const [variantIndex, variant] of input.variants.entries()) {
       const [createdVariant] = await tx
         .insert(productVariants)
         .values({
           productId: created.id,
-          sku: variant.sku,
+          sku: resolvedSkus[variantIndex]!,
           title: variant.title,
           options: variant.options,
           optionSignature: optionSignature(variant.options),
@@ -699,17 +741,8 @@ export async function createVariant(
   input: VariantInput,
   actor: PublicUser,
 ) {
-  await requireProduct(productId);
-
-  const [skuConflict] = await db
-    .select({ id: productVariants.id })
-    .from(productVariants)
-    .where(eq(productVariants.sku, input.sku))
-    .limit(1);
-
-  if (skuConflict) {
-    throw new CatalogError("SKU_EXISTS", 409, "This SKU is already in use.");
-  }
+  const product = await requireProduct(productId);
+  const sku = await resolveVariantSku(product.slug, input.sku, new Set());
 
   const signature = optionSignature(input.options);
   const [signatureConflict] = await db
@@ -732,7 +765,7 @@ export async function createVariant(
       .insert(productVariants)
       .values({
         productId,
-        sku: input.sku,
+        sku,
         title: input.title,
         options: input.options,
         optionSignature: signature,

@@ -16,7 +16,6 @@ export function ProductCreateForm({ categories }: { categories: Category[] }) {
   const [isFeatured, setIsFeatured] = useState(false);
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
-  const [sku, setSku] = useState("");
   const [variantTitle, setVariantTitle] = useState("Default");
   const [price, setPrice] = useState("");
   const [compareAt, setCompareAt] = useState("");
@@ -56,7 +55,6 @@ export function ProductCreateForm({ categories }: { categories: Category[] }) {
           seoDescription: seoDescription || undefined,
           variants: [
             {
-              sku,
               title: variantTitle,
               options: {},
               priceMinor,
@@ -184,18 +182,6 @@ export function ProductCreateForm({ categories }: { categories: Category[] }) {
           Every product needs at least one variant. Add more on the edit screen.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="sku" className="text-sm font-medium">
-              SKU
-            </label>
-            <input
-              id="sku"
-              required
-              value={sku}
-              onChange={(event) => setSku(event.target.value)}
-              className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3"
-            />
-          </div>
           <div>
             <label htmlFor="variantTitle" className="text-sm font-medium">
               Variant title
