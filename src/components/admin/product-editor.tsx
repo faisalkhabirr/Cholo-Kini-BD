@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
+import { useToast } from "@/components/admin/toast-provider";
 import type { AdminProduct } from "@/modules/catalog/service";
 import {
   basicStateReducer,
@@ -108,6 +110,8 @@ export function ProductEditor({
   canUpload: boolean;
   canDeleteImages: boolean;
 }) {
+  const router = useRouter();
+  const toast = useToast();
   const [product, setProduct] = useState(initialProduct);
   const [basicState, dispatch] = useReducer(
     basicStateReducer,
@@ -451,12 +455,17 @@ export function ProductEditor({
         method: "POST",
       });
       if (!response.ok) {
-        setError(await readError(response));
+        const message = await readError(response);
+        setError(message);
+        toast.error(message);
         return;
       }
-      await reload("publish");
+      toast.success("Product published");
+      router.push("/admin/products");
     } catch {
-      setError("Network error. Try again.");
+      const message = "Network error. Try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
