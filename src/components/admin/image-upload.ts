@@ -3,7 +3,8 @@ import type { AdminProduct } from "@/modules/catalog/service";
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_IMAGES = 10;
 export const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-export const IMAGE_UPLOAD_TIMEOUT_MS = 30_000;
+// Phone photos up to 8 MB can take well over 30 seconds on mobile data.
+export const IMAGE_UPLOAD_TIMEOUT_MS = 120_000;
 
 export type PendingImageStatus = "pending" | "uploading" | "failed";
 

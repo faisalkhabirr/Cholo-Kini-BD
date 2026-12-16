@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  IMAGE_UPLOAD_TIMEOUT_MS,
   MAX_IMAGE_BYTES,
   formatBytes,
   validateImageCandidate,
@@ -34,6 +35,10 @@ describe("admin image upload validation", () => {
     expect(
       validateImageCandidate({ name: "ok.png", type: "image/png", size: 100 }, 0),
     ).toContain("at most 10 images");
+  });
+
+  it("allows slow phone uploads up to two minutes", () => {
+    expect(IMAGE_UPLOAD_TIMEOUT_MS).toBeGreaterThanOrEqual(120_000);
   });
 
   it("formats byte sizes for display", () => {
