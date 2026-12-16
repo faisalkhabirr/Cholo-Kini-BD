@@ -8,6 +8,7 @@ import {
   type BasicProductInput,
   type ServerReloadReason,
 } from "@/components/admin/product-editor-state";
+import { productUpdateSchema } from "@/modules/catalog/schemas";
 
 const baseProduct: BasicProductInput = {
   name: "Original product",
@@ -108,7 +109,7 @@ describe("product editor state", () => {
     const payload = buildProductUpdatePayload(state.draft);
     expect(payload.name).toBe("Saved product");
     expect(payload.slug).toBe("saved-product");
-    expect(payload.brand).toBeUndefined();
+    expect(payload.brand).toBeNull();
 
     state = basicStateReducer(state, {
       type: "basic-saved",
@@ -131,6 +132,24 @@ describe("product editor state", () => {
     });
     expect(state.draft.name).toBe("Saved product");
     expect(sameBasicFields(state.draft, state.saved)).toBe(true);
+  });
+
+  it("rejects an empty slug so clearing a required URL never silently resets", () => {
+    const state = basicStateReducer(
+      { draft: { ...createBasicState(baseProduct).draft, slug: "" }, saved: createBasicState(baseProduct).draft },
+      { type: "edit", field: "name", value: "Original product" },
+    );
+    expect(validateBasicFields(state.draft).slug).toBe("Enter a slug.");
+  });
+
+  it("accepts null clears and absent keys in the PATCH schema", () => {
+    expect(productUpdateSchema.parse({ brand: null, description: null })).toEqual({
+      brand: null,
+      description: null,
+    });
+    expect(productUpdateSchema.parse({ seoTitle: "Only SEO" })).toEqual({
+      seoTitle: "Only SEO",
+    });
   });
 
   it("validates slug, required category, and field length limits like the API schema", () => {
@@ -172,14 +191,14 @@ describe("product editor state", () => {
       }),
     ).toEqual({
       name: "Name",
-      slug: undefined,
+      slug: "",
       categoryId: "cat-id",
       brand: "Brand",
-      shortDescription: undefined,
+      shortDescription: null,
       description: "line one\nline two",
       isFeatured: true,
       seoTitle: "Title",
-      seoDescription: undefined,
+      seoDescription: null,
     });
   });
 });

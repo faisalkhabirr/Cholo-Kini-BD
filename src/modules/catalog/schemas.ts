@@ -48,9 +48,17 @@ export const productCreateSchema = z.object({
   variants: z.array(variantInputSchema).min(1, "At least one variant is required."),
 });
 
-export const productUpdateSchema = productCreateSchema
-  .omit({ variants: true })
-  .partial();
+export const productUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  slug: slug.optional(),
+  categoryId: z.string().uuid().optional(),
+  brand: z.string().trim().max(120).nullable().optional(),
+  shortDescription: z.string().trim().max(600).nullable().optional(),
+  description: z.string().max(20000).nullable().optional(),
+  isFeatured: z.boolean().optional(),
+  seoTitle: z.string().trim().max(200).nullable().optional(),
+  seoDescription: z.string().trim().max(500).nullable().optional(),
+});
 
 export const imageUpdateSchema = z.object({
   alt: z.string().trim().max(300).optional(),

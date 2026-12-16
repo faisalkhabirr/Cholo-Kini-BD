@@ -118,7 +118,9 @@ export function validateBasicFields(fields: BasicFields): BasicFieldErrors {
     errors.name = "Name must be 200 characters or fewer.";
   }
 
-  if (slug.length > 0 && !SLUG_PATTERN.test(slug)) {
+  if (slug.length === 0) {
+    errors.slug = "Enter a slug.";
+  } else if (!SLUG_PATTERN.test(slug)) {
     errors.slug = "Use lowercase letters, numbers, and hyphens.";
   }
 
@@ -146,15 +148,21 @@ export function validateBasicFields(fields: BasicFields): BasicFieldErrors {
 }
 
 export function buildProductUpdatePayload(fields: BasicFields) {
+  const brand = fields.brand.trim();
+  const shortDescription = fields.shortDescription.trim();
+  const seoTitle = fields.seoTitle.trim();
+  const seoDescription = fields.seoDescription.trim();
   return {
     name: fields.name.trim(),
-    slug: fields.slug.trim() || undefined,
+    slug: fields.slug.trim(),
     categoryId: fields.categoryId,
-    brand: fields.brand.trim() || undefined,
-    shortDescription: fields.shortDescription.trim() || undefined,
-    description: fields.description || undefined,
+    // Optional columns send null so PATCH can clear them. Absent keys are
+    // ignored by updateProduct(), preserving unchanged values.
+    brand: brand.length > 0 ? brand : null,
+    shortDescription: shortDescription.length > 0 ? shortDescription : null,
+    description: fields.description.trim().length > 0 ? fields.description : null,
     isFeatured: fields.isFeatured,
-    seoTitle: fields.seoTitle.trim() || undefined,
-    seoDescription: fields.seoDescription.trim() || undefined,
+    seoTitle: seoTitle.length > 0 ? seoTitle : null,
+    seoDescription: seoDescription.length > 0 ? seoDescription : null,
   };
 }

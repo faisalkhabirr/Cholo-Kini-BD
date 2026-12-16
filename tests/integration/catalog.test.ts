@@ -177,6 +177,44 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
     });
   });
 
+  it("clears nullable fields with null and leaves absent fields unchanged", async () => {
+    const product = await createTestProduct();
+    expect(product.brand).toBe("Test Brand");
+    expect(product.description).toBe("A test product description");
+
+    const cleared = await updateProduct(
+      product.id,
+      {
+        brand: null,
+        shortDescription: null,
+        description: null,
+        seoTitle: null,
+        seoDescription: null,
+      },
+      actor,
+    );
+    expect(cleared.brand).toBeNull();
+    expect(cleared.shortDescription).toBeNull();
+    expect(cleared.description).toBeNull();
+    expect(cleared.seoTitle).toBeNull();
+    expect(cleared.seoDescription).toBeNull();
+    expect(cleared.name).toBe(product.name);
+    expect(cleared.slug).toBe(product.slug);
+    expect(cleared.categoryId).toBe(product.categoryId);
+
+    const absentOnly = await updateProduct(product.id, { name: "Only Name Changed" }, actor);
+    expect(absentOnly.name).toBe("Only Name Changed");
+    expect(absentOnly.brand).toBeNull();
+    expect(absentOnly.description).toBeNull();
+    expect(absentOnly.isFeatured).toBe(product.isFeatured);
+
+    const partial = await updateProduct(product.id, { seoTitle: "SEO only" }, actor);
+    expect(partial.seoTitle).toBe("SEO only");
+    expect(partial.name).toBe("Only Name Changed");
+    expect(partial.brand).toBeNull();
+    expect(partial.description).toBeNull();
+  });
+
   it("uploads, reorders, primaries, and deletes images", async () => {
     const product = await createTestProduct();
 
