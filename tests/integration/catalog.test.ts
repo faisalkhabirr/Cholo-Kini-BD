@@ -138,6 +138,7 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
       role: "OWNER",
       status: "ACTIVE",
       twoFactorEnabled: false,
+      mustChangePassword: false,
       lastLoginAt: null,
     };
   });

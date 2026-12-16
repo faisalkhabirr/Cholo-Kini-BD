@@ -37,6 +37,7 @@ Coolify rollout is pending; follow `16-production-guide.md`.
 | `ops/backups.md` | Backup and restore runbook: R2 bucket, age, rclone, systemd timer, drill | WP19 |
 | `ops/monitoring.md` | UptimeRobot checks, the alert runbook, and the Sentry wiring | WP19 |
 | `ops/launch-runbook.md` | Production cutover, Cloudflare settings, go/no-go gate, hypercare | WP21 |
+| `ops/owner-recovery.md` | VPS break-glass recovery for an Owner's password or 2FA (and staff reset runbook) | WP21+ |
 | `ops/threecart-migration.md` | Brand/domain cutover: DNS records, staging rename, production launch, redirects, rollback | WP21 |
 | `uat/wp20-uat.md` | Staff UAT pack: 20-order matrix, stock assertions, role/mobile/report checks, sign-off | WP20 |
 | `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1+ |

@@ -34,6 +34,7 @@ const owner: PublicUser = {
   role: "OWNER",
   status: "ACTIVE",
   twoFactorEnabled: false,
+  mustChangePassword: false,
   lastLoginAt: null,
 };
 

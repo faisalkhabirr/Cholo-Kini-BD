@@ -4,9 +4,19 @@ import Link from "next/link";
 import { useState } from "react";
 
 type LoginResponse = {
-  data?: { twoFactorRequired: boolean };
+  data?: {
+    twoFactorRequired?: boolean;
+    user?: { mustChangePassword: boolean; twoFactorEnabled: boolean };
+  };
   detail?: string;
 };
+
+function nextPath(user?: { mustChangePassword: boolean; twoFactorEnabled: boolean }): string {
+  if (!user) return "/admin";
+  if (user.mustChangePassword) return "/admin/change-password";
+  if (!user.twoFactorEnabled) return "/admin/setup-2fa";
+  return "/admin";
+}
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
@@ -40,7 +50,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      window.location.href = "/admin";
+      window.location.href = nextPath(body.data?.user);
     } catch {
       setError("Network error. Try again.");
     } finally {
@@ -66,7 +76,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      window.location.href = "/admin";
+      window.location.href = nextPath(body.data?.user);
     } catch {
       setError("Network error. Try again.");
     } finally {

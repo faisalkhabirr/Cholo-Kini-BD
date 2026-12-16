@@ -10,7 +10,7 @@ import { setupTwoFactor } from "@/modules/auth/service";
 export async function POST(request: NextRequest) {
   try {
     assertSameOrigin(request);
-    const { user } = await requireRequestUser(request);
+    const { user } = await requireRequestUser(request, { allowTwoFactorSetup: true });
     const result = await setupTwoFactor(user.id);
     return NextResponse.json({ data: result });
   } catch (error) {

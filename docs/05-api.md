@@ -297,11 +297,15 @@ Negative delta that would make `on_hand < reserved` → 409 `INSUFFICIENT_STOCK`
 | `GET` | `/api/v1/admin/reports/top-products?from=&to=&by=qty|revenue` | Owner/Manager | Top products |
 | `GET` | `/api/v1/admin/reports/low-stock` | Owner/Manager | Low stock |
 | `GET` | `/api/v1/admin/reports/cancellations?from=&to=` | Owner/Manager | Reasons |
-| `GET` | `/api/v1/admin/staff` | Owner | Staff list |
-| `POST` | `/api/v1/admin/staff/invite` | Owner | Invite + role |
-| `PATCH` | `/api/v1/admin/staff/{id}` | Owner | Role/status; last-owner protection |
+| `GET` | `/api/v1/admin/staff` | Owner | Staff list + staff audit log |
+| `POST` | `/api/v1/admin/staff` | Owner | Create staff with one-time temporary password; forces password change |
+| `POST` | `/api/v1/admin/staff/invite` | Owner | Invite + role (one-time link, 48h) |
+| `PATCH` | `/api/v1/admin/staff/{id}` | Owner | Role/status; last-owner + self-change protection; revokes sessions |
+| `POST` | `/api/v1/admin/staff/{id}/reset-password` | Owner | New temporary password, forces change, revokes sessions (not self) |
 | `POST` | `/api/v1/admin/staff/{id}/reset-sessions` | Owner | Revoke sessions |
-| `POST` | `/api/v1/admin/staff/{id}/reset-2fa` | Owner | Reset TOTP |
+| `POST` | `/api/v1/admin/staff/{id}/reset-2fa` | Owner | Reset TOTP, revokes sessions, forces re-enrollment (not self) |
+| `POST` | `/api/v1/auth/change-password` | Staff session | Current + new password (12+ chars); clears forced-change flag; revokes other sessions |
+| `GET` | `/api/v1/auth/session` | Staff session | Current user; rejected with 403 `PASSWORD_CHANGE_REQUIRED` while forced change is pending |
 | `GET` | `/api/v1/admin/settings` | Owner | Settings (secrets masked) |
 | `PATCH` | `/api/v1/admin/settings` | Owner | Whitelisted keys |
 | `GET` | `/api/v1/admin/audit-log` | Owner | Filter by actor/entity/action/date |

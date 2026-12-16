@@ -28,6 +28,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    if (user.mustChangePassword) {
+      return problem(
+        403,
+        "PASSWORD_CHANGE_REQUIRED",
+        "Password change required",
+        "Change your password before continuing.",
+        "/api/v1/auth/session",
+      );
+    }
+
     return NextResponse.json({ data: { user } });
   } catch (error) {
     return handleApiError(error, "/api/v1/auth/session");

@@ -13,10 +13,20 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
   return getSessionUser(token);
 }
 
-export async function requireCurrentUser(): Promise<PublicUser> {
+export async function requireCurrentUser(
+  options: { allowIncomplete?: boolean } = {},
+): Promise<PublicUser> {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/admin/login");
+  }
+  if (!options.allowIncomplete) {
+    if (user.mustChangePassword) {
+      redirect("/admin/change-password");
+    }
+    if (!user.twoFactorEnabled) {
+      redirect("/admin/setup-2fa");
+    }
   }
   return user;
 }

@@ -16,19 +16,21 @@ Assumptions: single tenant; staff trusted but least-privilege; customers untrust
 
 ## 2. Authentication and sessions
 
-- Staff-only; no public signup.
+- Staff-only; no public signup; storefront has no staff-login link and `/admin` is `noindex`.
+- Direct Owner-created staff receive a one-time temporary password (shown once, never emailed/logged), `must_change_password=true`, and must change password then enroll TOTP before any admin page or API works.
+- `must_change_password` is enforced server-side in `requireRequestUser`/`requireRequestPermission` (403 `PASSWORD_CHANGE_REQUIRED`), not only by redirect; only change-password and logout are allowed while set.
 - Invitations: random 32-byte token, hashed, single-use, 48h expiry.
 - Password: minimum 12 chars, passphrases allowed, no forced composition/rotation, breached-password check optional.
 - Hash: **argon2id** (memory ≥64MB, iterations ≥3, parallelism 1; benchmark on VPS).
 - TOTP 2FA for Owner/Manager; optional for Moderator/Worker with strong recommendation.
 - Recovery codes: 10, hashed, single-use; regenerating invalidates old.
-- DB sessions: random token in `__Host-ck_session` cookie; only SHA-256 hash stored.
+- DB sessions: random token in `__Host-tc_session` cookie (production); only SHA-256 hash stored.
 - Cookie: HttpOnly, Secure, SameSite=Lax, Path=/, 7-day expiry; admin idle 12h.
-- Rotate on login/privilege change; revoke on password/role change, suspend, reset sessions.
+- Rotate on login/privilege change; revoke other sessions on password change; revoke all sessions on role change, suspend, password reset, or 2FA reset.
 - Logout deletes server-side session.
 - No JWT in localStorage; no tokens in URLs.
 - Login lockout: 5 failures/15min per IP+email; 20/hour/IP; generic errors.
-- Password reset: 1h single-use token; generic response; invalidate after use.
+- Password reset: Owner generates a one-time temporary password from the Staff page (target must change it at next sign-in); no self-service reset. Owner self-recovery (password or 2FA) uses the documented VPS break-glass command in `ops/owner-recovery.md`.
 - 2FA secrets encrypted AES-256-GCM with env key; not queryable.
 
 ## 3. Authorization
@@ -38,7 +40,7 @@ Assumptions: single tenant; staff trusted but least-privilege; customers untrust
 - Order transitions also check state machine; CAS.
 - Worker order queries scoped to fulfilment statuses in SQL; no Pending/Contacted PII.
 - IDOR: every resource fetch checks permission/scope; never trust client IDs.
-- Last active Owner cannot be deleted/suspended/demoted; enforce in transaction.
+- Last active Owner cannot be deleted/suspended/demoted; serialized with an advisory lock in the transaction. Self role change/deactivation is blocked. 2FA and password resets of other staff revoke their sessions.
 - Role change/suspend revokes sessions.
 - Exports/customer edits audited with row counts.
 - UI hiding is not authorization.

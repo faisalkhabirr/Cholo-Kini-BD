@@ -39,6 +39,7 @@ const manager: PublicUser = {
   role: "MANAGER",
   status: "ACTIVE",
   twoFactorEnabled: false,
+  mustChangePassword: false,
   lastLoginAt: null,
 };
 const moderator: PublicUser = {
@@ -48,6 +49,7 @@ const moderator: PublicUser = {
   role: "MODERATOR",
   status: "ACTIVE",
   twoFactorEnabled: false,
+  mustChangePassword: false,
   lastLoginAt: null,
 };
 const worker: PublicUser = {
@@ -57,6 +59,7 @@ const worker: PublicUser = {
   role: "WORKER",
   status: "ACTIVE",
   twoFactorEnabled: false,
+  mustChangePassword: false,
   lastLoginAt: null,
 };
 

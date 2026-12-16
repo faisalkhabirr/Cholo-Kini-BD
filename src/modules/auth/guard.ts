@@ -11,6 +11,7 @@ export function getTokenFromRequest(request: NextRequest): string | null {
 
 export async function requireRequestUser(
   request: NextRequest,
+  options: { allowPasswordChange?: boolean; allowTwoFactorSetup?: boolean } = {},
 ): Promise<{ user: PublicUser; token: string }> {
   const token = getTokenFromRequest(request);
   if (!token) {
@@ -20,6 +21,22 @@ export async function requireRequestUser(
   const user = await getSessionUser(token);
   if (!user) {
     throw new AuthError("UNAUTHORIZED", 401, "Session expired or invalid.");
+  }
+
+  if (user.mustChangePassword && !options.allowPasswordChange) {
+    throw new AuthError(
+      "PASSWORD_CHANGE_REQUIRED",
+      403,
+      "Change your password before continuing.",
+    );
+  }
+
+  if (!user.twoFactorEnabled && !options.allowTwoFactorSetup) {
+    throw new AuthError(
+      "TWO_FACTOR_SETUP_REQUIRED",
+      403,
+      "Set up two-factor authentication before continuing.",
+    );
   }
 
   return { user, token };

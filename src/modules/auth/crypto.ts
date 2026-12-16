@@ -28,6 +28,16 @@ export function generateSessionToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
+export function generateTemporaryPassword(length = 16): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const bytes = randomBytes(length);
+  let out = "";
+  for (let index = 0; index < length; index += 1) {
+    out += alphabet[bytes[index]! % alphabet.length];
+  }
+  return out;
+}
+
 export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }

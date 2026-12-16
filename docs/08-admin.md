@@ -1,6 +1,6 @@
 # 08. Admin portal plan
 
-**Implemented in WP9–WP20:** shell/navigation, dashboard counts, order queue and detail, role-aware transitions, notes, audit timeline, packing-slip print, SSE status/live refresh, customer-detail correction before shipping, inventory list/detail/ledger, delta adjustments, ship-by extension, delivery queue by district, manifest, CSV export, bulk shipping, email outbox log/requeue, operational reports with role limits. Deferred: staff/settings.
+**Implemented in WP9–WP20:** shell/navigation, dashboard counts, order queue and detail, role-aware transitions, notes, audit timeline, packing-slip print, SSE status/live refresh, customer-detail correction before shipping, inventory list/detail/ledger, delta adjustments, ship-by extension, delivery queue by district, manifest, CSV export, bulk shipping, email outbox log/requeue, operational reports with role limits, and Owner-only staff management. Deferred: settings/audit-log UI.
 
 ## 1. Shell and navigation
 
@@ -29,7 +29,7 @@
 | **Inventory** | SKU, product, variant, on hand, reserved, available, threshold, updated; low-stock filter | Never expose to customers |
 | **Stock history** | Ledger: type, qty, deltas, reason, order, actor, time; adjust dialog | Positive Worker; negative Owner/Manager |
 | **Reports** | Date range; orders/day; confirmed vs delivered revenue; top products; cancellations; low stock; CSV | Define revenue on screen |
-| **Staff** | List, invite, role, status, last login, 2FA; reset sessions/2FA | Owner only; last-owner protection |
+| **Staff** | List, create with one-time temporary password, invite by link, change role, activate/deactivate, reset password/2FA/sessions, audit log | Owner only; last-owner + self-protection; forced password change then 2FA at first sign in |
 | **Audit log** | Filter actor/entity/action/date; before/after diff | Read-only |
 | **Settings** | Store info, delivery fees/free-over, TTLs, max qty, thresholds, flags, Meta/GA IDs | Audited; secrets masked |
 | **Banners** | CRUD, desktop/mobile image, link, schedule, reorder, active | Max 3 active; preview |
@@ -108,10 +108,16 @@ Publish validation: name, slug, category, at least one active variant, price > 0
 
 ## 8. Staff and settings
 
-- Invite by email + role; token 48h.
-- Role change/suspend revokes sessions.
-- Last active Owner cannot be demoted/deleted.
-- Reset 2FA/sessions with confirmation.
+- Public storefront no longer links to the staff login; `/admin` still works by direct URL and every `/admin` page is `noindex`.
+- Owner-only staff page at `/admin/staff` (`staff.manage` permission).
+- Create directly with a generated one-time temporary password (shown once, never emailed or logged) and role. The account must change the password at first sign in, then enroll TOTP 2FA before any admin page or API works.
+- Invite by one-time link (48h) remains available; the invitee sets their own password and enrolls 2FA.
+- Deactivate/reactivate maps to `users.status` `SUSPENDED`/`ACTIVE`. Role changes and deactivation revoke the target's sessions.
+- Last active Owner cannot be demoted or deactivated. Nobody can change their own role or deactivate themselves; transaction-level locking serializes Owner changes.
+- Reset password generates a new one-time temporary password, sets `must_change_password`, and revokes all target sessions.
+- Reset 2FA clears TOTP secret/recovery codes and revokes sessions; the user must re-enroll before admin access.
+- Self password reset via the staff page is blocked (use `/admin/change-password` for your own password). Owner self-recovery uses the VPS break-glass command documented in `ops/owner-recovery.md`.
+- Every staff create/update/password reset/2FA reset/invite/accept is audited and visible in the Staff page audit log.
 - Settings whitelist only; every change audited.
 - Secrets (Resend key, R2 token, DB URL) are not editable in UI; env only.
 
