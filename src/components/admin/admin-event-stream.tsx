@@ -72,7 +72,7 @@ export function AdminEventStream() {
                 : "bg-danger"
           }`}
         />
-        <span className="sr-only sm:not-sr-only">{label}</span>
+        <span className="sr-only xl:not-sr-only">{label}</span>
       </span>
       {latest ? (
         <Link

@@ -72,7 +72,7 @@ export function AdminHeader({ user }: { user: PublicUser }) {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2 text-[13px] font-medium transition-colors ${focusRing} ${
+                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1.5 text-[13px] font-medium transition-colors ${focusRing} ${
                   active
                     ? "bg-ink text-brand"
                     : "text-ink hover:bg-ink/10"
