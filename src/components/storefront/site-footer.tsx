@@ -133,7 +133,6 @@ export async function SiteFooter() {
           <FooterColumn title="Company">
             <FooterLink href="/#about">About us</FooterLink>
             <FooterLink href="/contact">Contact us</FooterLink>
-            <FooterLink href="/admin/login">Staff sign in</FooterLink>
           </FooterColumn>
 
           <div>

@@ -7,7 +7,6 @@ import {
   HelpIcon,
   MoreIcon,
   PhoneIcon,
-  StaffIcon,
   WhatsappIcon,
 } from "./header-icons";
 
@@ -77,11 +76,6 @@ export function HeaderMoreMenu() {
             <WhatsappIcon className="h-[18px] w-[18px]" />
             WhatsApp
           </MenuPlaceholder>
-          <div className="my-2 h-px bg-line" />
-          <MenuLink href="/admin/login" onSelect={() => setOpen(false)}>
-            <StaffIcon className="h-[18px] w-[18px]" />
-            Staff sign in
-          </MenuLink>
         </div>
       ) : null}
     </div>
