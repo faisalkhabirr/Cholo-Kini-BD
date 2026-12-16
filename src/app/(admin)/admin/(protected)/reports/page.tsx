@@ -34,13 +34,13 @@ export default async function AdminReportsPage({
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
             Numbers
           </p>
-          <h1 className="mt-2 font-display text-4xl">Reports</h1>
+          <h1 className="mt-2 font-display text-3xl sm:text-4xl">Reports</h1>
           <p className="mt-2 text-sm text-ink/60">
             {range.from} to {range.to} · Asia/Dhaka ·{" "}
             {data.limited ? "order counts only" : "full operations view"}
@@ -56,8 +56,8 @@ export default async function AdminReportsPage({
         ) : null}
       </div>
 
-      <form method="get" className="mt-6 flex flex-wrap items-end gap-3 print:hidden">
-        <div>
+      <form method="get" className="mt-6 grid gap-3 sm:flex sm:flex-wrap sm:items-end print:hidden">
+        <div className="min-w-0 sm:w-auto">
           <label htmlFor="from" className="text-xs font-medium text-ink/60">
             From
           </label>
@@ -66,10 +66,10 @@ export default async function AdminReportsPage({
             name="from"
             type="date"
             defaultValue={range.from}
-            className="mt-1 h-11 rounded-lg border border-line bg-surface px-3 text-sm"
+            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base sm:w-auto sm:text-sm"
           />
         </div>
-        <div>
+        <div className="min-w-0 sm:w-auto">
           <label htmlFor="to" className="text-xs font-medium text-ink/60">
             To
           </label>
@@ -78,12 +78,12 @@ export default async function AdminReportsPage({
             name="to"
             type="date"
             defaultValue={range.to}
-            className="mt-1 h-11 rounded-lg border border-line bg-surface px-3 text-sm"
+            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base sm:w-auto sm:text-sm"
           />
         </div>
         <button
           type="submit"
-          className="h-11 rounded-lg bg-ink px-5 text-sm font-medium text-paper"
+          className="min-h-11 rounded-lg bg-ink px-5 text-sm font-medium text-paper"
         >
           Apply
         </button>
@@ -226,7 +226,7 @@ export default async function AdminReportsPage({
       </section>
 
       {!data.limited ? (
-        <div className="mt-8 grid gap-8 lg:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-2">
           <section aria-labelledby="top-products-heading">
             <h2 id="top-products-heading" className="font-display text-2xl">
               Top products
@@ -293,11 +293,11 @@ export default async function AdminReportsPage({
 
       {!data.limited ? (
         <section className="mt-8" aria-labelledby="low-stock-heading">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <h2 id="low-stock-heading" className="font-display text-2xl">
               Low stock
             </h2>
-            <Link href="/admin/inventory?lowStock=true" className="text-sm underline">
+            <Link href="/admin/inventory?lowStock=true" className="inline-flex min-h-11 items-center text-sm underline">
               Open inventory
             </Link>
           </div>

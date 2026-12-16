@@ -28,15 +28,15 @@ export default async function DeliveryManifestPage() {
   const total = orders.reduce((sum, order) => sum + order.totalMinor, 0);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/admin/delivery" className="text-sm text-ink/60 underline">
+        <Link href="/admin/delivery" className="inline-flex min-h-11 items-center text-sm text-ink/60 underline">
           ← Delivery
         </Link>
         <PrintButton />
       </div>
 
-      <h1 className="mt-4 font-display text-3xl">Delivery manifest</h1>
+      <h1 className="mt-3 font-display text-2xl sm:text-3xl">Delivery manifest</h1>
       <p className="mt-1 text-sm text-ink/60">
         {orders.length} order{orders.length === 1 ? "" : "s"} ·{" "}
         {formatBdt(total)} COD · generated {formatDhakaDateTime(new Date())}
@@ -55,7 +55,7 @@ export default async function DeliveryManifestPage() {
                   <h2 className="font-display text-xl">
                     {district} · {districtOrders.length} · {formatBdt(cod)}
                   </h2>
-                  <table className="mt-2 w-full border-collapse text-left text-xs">
+                  <div className="mt-2 w-full max-w-full overflow-x-auto rounded-xl border border-line bg-surface"><table className="w-full min-w-[640px] border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-line">
                         <th className="py-2 pr-2">Order</th>
@@ -107,7 +107,7 @@ export default async function DeliveryManifestPage() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 </section>
               );
             })}

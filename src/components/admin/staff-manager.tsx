@@ -359,7 +359,7 @@ export function StaffManager({
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-line bg-surface p-6">
+        <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
           <h2 className="font-display text-2xl">Create staff account</h2>
           <p className="mt-1 text-sm text-ink/60">
             A temporary password is shown once. The account must change it and set up
@@ -421,7 +421,7 @@ export function StaffManager({
           </form>
         </section>
 
-        <section className="rounded-xl border border-line bg-surface p-6">
+        <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
           <h2 className="font-display text-2xl">Invite by link</h2>
           <p className="mt-1 text-sm text-ink/60">
             Create a one-time link valid for 48 hours. The invitee sets their own password
@@ -470,12 +470,111 @@ export function StaffManager({
         </section>
       </div>
 
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <h2 className="font-display text-2xl">Staff accounts</h2>
         {staff.length === 0 ? (
           <p className="mt-3 text-sm text-ink/60">No staff accounts yet.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto">
+          <>
+            <div className="mt-4 space-y-3 lg:hidden">
+            {staff.map((member) => {
+              const isSelf = member.id === currentUserId;
+              return (
+                <article key={member.id} className="rounded-xl border border-line bg-surface p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium">
+                        {member.name}
+                        {isSelf ? <span className="ml-1 text-xs text-ink/60">(you)</span> : null}
+                      </p>
+                      <p className="break-all text-xs text-ink/60">{member.email}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-line px-2 py-1 text-xs">
+                      {member.status === "ACTIVE"
+                        ? "Active"
+                        : member.status === "SUSPENDED"
+                          ? "Deactivated"
+                          : "Invited"}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor={`staff-role-${member.id}`} className="text-xs font-medium text-ink/60">
+                        Role
+                      </label>
+                      <select
+                        id={`staff-role-${member.id}`}
+                        value={member.role}
+                        disabled={busy || isSelf}
+                        onChange={(event) =>
+                          void patchStaff(
+                            member,
+                            { role: event.target.value as StaffRole },
+                            `Role updated for ${member.email}.`,
+                          )
+                        }
+                        className="mt-1 min-h-11 w-full rounded-lg border border-line bg-surface px-3 text-base disabled:opacity-50"
+                      >
+                        {ROLE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="text-xs text-ink/60">
+                      <p>2FA: {member.twoFactorEnabled ? "Enabled" : "Setup pending"}</p>
+                      <p className="mt-1">Last login: {formatWhen(member.lastLoginAt)}</p>
+                      {member.mustChangePassword ? (
+                        <p className="mt-1">Password change pending</p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busy || isSelf}
+                      onClick={() => {
+                        if (member.status === "ACTIVE") {
+                          const confirmed = window.confirm(
+                            `Deactivate ${member.email}? Their sessions will be signed out and they will not be able to sign in until reactivated.`,
+                          );
+                          if (!confirmed) return;
+                        }
+                        void patchStaff(
+                          member,
+                          { status: member.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" },
+                          member.status === "ACTIVE"
+                            ? `${member.email} deactivated.`
+                            : `${member.email} reactivated.`,
+                        );
+                      }}
+                      className="min-h-11 flex-1 rounded-lg border border-line px-3 text-xs disabled:opacity-40"
+                    >
+                      {member.status === "ACTIVE" ? "Deactivate" : "Reactivate"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || isSelf}
+                      onClick={() => void resetPassword(member)}
+                      className="min-h-11 flex-1 rounded-lg border border-line px-3 text-xs disabled:opacity-40"
+                    >
+                      Reset password
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || isSelf}
+                      onClick={() => void resetTwoFactor(member)}
+                      className="min-h-11 flex-1 rounded-lg border border-line px-3 text-xs disabled:opacity-40"
+                    >
+                      Reset 2FA
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <div className="mt-4 hidden overflow-x-auto lg:block">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="border-b border-line text-xs uppercase tracking-wide text-ink/60">
                 <tr>
@@ -585,10 +684,11 @@ export function StaffManager({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <h2 className="font-display text-2xl">Staff audit log</h2>
         {audit.length === 0 ? (
           <p className="mt-3 text-sm text-ink/60">No staff changes recorded yet.</p>

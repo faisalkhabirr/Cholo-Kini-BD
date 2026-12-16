@@ -43,12 +43,12 @@ export default async function AdminInventoryPage({
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div>
         <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
           Stock
         </p>
-        <h1 className="mt-2 font-display text-4xl">Inventory</h1>
+        <h1 className="mt-2 font-display text-3xl sm:text-4xl">Inventory</h1>
         <p className="mt-2 text-sm text-ink/60">
           Staff-only counts. Customers only ever see In Stock / Out of Stock.
         </p>
@@ -91,14 +91,65 @@ export default async function AdminInventoryPage({
         {q || lowStock ? (
           <Link
             href="/admin/inventory"
-            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/60"
+            className="inline-flex min-h-11 items-center px-2 text-sm underline text-ink/60"
           >
             Clear
           </Link>
         ) : null}
       </form>
 
-      <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-surface">
+      <div className="mt-5 space-y-3 lg:hidden">
+        {result.items.length === 0 ? (
+          <p className="rounded-xl border border-line bg-surface px-4 py-10 text-center text-sm text-ink/60">
+            No inventory matches this filter.
+          </p>
+        ) : (
+          result.items.map((item) => (
+            <article key={item.variantId} className="rounded-xl border border-line bg-surface p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="break-words font-medium">{item.productName}</h2>
+                  <p className="break-all text-xs text-ink/60">
+                    {item.variantTitle} · {item.sku}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full border border-line px-2 py-1 text-xs">
+                  {item.productStatus}
+                  {!item.variantActive ? " · inactive" : ""}
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-sand/30 p-3 text-center text-sm">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-ink/60">On hand</p>
+                  <p className="mt-1 font-medium">{item.onHand}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-ink/60">Reserved</p>
+                  <p className="mt-1 font-medium">{item.reserved}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-ink/60">Available</p>
+                  <p className={`mt-1 font-medium ${item.isLowStock ? "text-danger" : ""}`}>
+                    {item.available}
+                    {item.isLowStock ? " · Low" : ""}
+                  </p>
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-ink/60">
+                Threshold {item.lowStockThreshold} · Updated {formatDhakaDateTime(item.updatedAt)}
+              </p>
+              <Link
+                href={`/admin/inventory/${item.variantId}`}
+                className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line px-4 text-sm font-medium"
+              >
+                History
+              </Link>
+            </article>
+          ))
+        )}
+      </div>
+
+      <div className="mt-5 hidden overflow-x-auto rounded-xl border border-line bg-surface lg:block">
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
             <tr>
@@ -161,7 +212,7 @@ export default async function AdminInventoryPage({
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/admin/inventory/${item.variantId}`}
-                      className="text-sm underline"
+                      className="inline-flex min-h-11 items-center justify-end text-sm underline"
                     >
                       History
                     </Link>

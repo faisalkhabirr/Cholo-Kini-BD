@@ -9,11 +9,11 @@ export default async function CategoriesPage() {
   const categories = await listCategories();
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
       <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
         Catalogue
       </p>
-      <h1 className="mt-2 font-display text-4xl">Categories</h1>
+      <h1 className="mt-2 font-display text-3xl sm:text-4xl">Categories</h1>
       <CategoryManager
         initialCategories={categories}
         canDelete={user.role === "OWNER"}

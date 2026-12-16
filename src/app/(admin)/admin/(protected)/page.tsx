@@ -46,13 +46,13 @@ export default async function AdminHomePage() {
         ];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
             Staff portal
           </p>
-          <h1 className="mt-2 font-display text-4xl">Dashboard</h1>
+          <h1 className="mt-2 font-display text-3xl sm:text-4xl">Dashboard</h1>
           <p className="mt-2 text-sm text-ink/60">
             {user.name} · {ROLE_LABELS[user.role]}
           </p>
@@ -84,7 +84,7 @@ export default async function AdminHomePage() {
           <h2 id="recent-orders-heading" className="font-display text-2xl">
             Recent orders
           </h2>
-          <Link href="/admin/orders" className="text-sm underline">
+          <Link href="/admin/orders" className="inline-flex min-h-11 items-center text-sm underline">
             View all
           </Link>
         </div>
@@ -111,7 +111,7 @@ export default async function AdminHomePage() {
                 recent.items.map((order) => (
                   <tr key={order.id} className="border-b border-line last:border-0">
                     <td className="px-4 py-3">
-                      <Link href={`/admin/orders/${order.id}`} className="font-medium underline">
+                      <Link href={`/admin/orders/${order.id}`} className="inline-flex min-h-11 items-center font-medium underline">
                         {order.orderNumber}
                       </Link>
                     </td>

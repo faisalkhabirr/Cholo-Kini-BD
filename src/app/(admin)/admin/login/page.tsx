@@ -85,12 +85,12 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-16">
+    <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
       <div className="w-full max-w-md">
-        <Link href="/" className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-medium uppercase tracking-[0.2em] text-accent">
           ThreeCart
         </Link>
-        <h1 className="mt-4 font-display text-4xl">Staff sign in</h1>
+        <h1 className="mt-3 font-display text-3xl sm:text-4xl">Staff sign in</h1>
         <p className="mt-2 text-sm text-ink/60">
           Private portal. Every action is recorded.
         </p>

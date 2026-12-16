@@ -49,12 +49,12 @@ export default async function AdminEmailsPage({
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div>
         <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
           Notifications
         </p>
-        <h1 className="mt-2 font-display text-4xl">Emails</h1>
+        <h1 className="mt-2 font-display text-3xl sm:text-4xl">Emails</h1>
         <p className="mt-2 text-sm text-ink/60">
           Outbox status. The worker sends queued mail every minute when Resend or
           Brevo is configured.
@@ -101,7 +101,7 @@ export default async function AdminEmailsPage({
         {q || status ? (
           <Link
             href="/admin/emails"
-            className="inline-flex h-11 items-center px-2 text-sm underline text-ink/60"
+            className="inline-flex min-h-11 items-center px-2 text-sm underline text-ink/60"
           >
             Clear
           </Link>
@@ -141,7 +141,7 @@ export default async function AdminEmailsPage({
                     {row.orderId && row.orderNumber ? (
                       <Link
                         href={`/admin/orders/${row.orderId}`}
-                        className="underline"
+                        className="inline-flex min-h-11 items-center underline"
                       >
                         {row.orderNumber}
                       </Link>

@@ -12,11 +12,11 @@ export default async function StaffPage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
         Admin
       </p>
-      <h1 className="mt-2 font-display text-4xl">Staff</h1>
+      <h1 className="mt-2 font-display text-3xl sm:text-4xl">Staff</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink/60">
         Create accounts, change roles, deactivate access and reset passwords or
         two-factor authentication. Every change is recorded in the audit log.

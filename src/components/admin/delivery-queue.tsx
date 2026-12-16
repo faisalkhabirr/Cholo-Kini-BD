@@ -252,7 +252,7 @@ export function DeliveryQueue({
                           <div className="flex flex-wrap items-center gap-2">
                             <Link
                               href={`/admin/orders/${order.id}`}
-                              className="font-medium underline"
+                              className="inline-flex min-h-11 items-center font-medium underline"
                             >
                               {order.orderNumber}
                             </Link>
@@ -264,7 +264,7 @@ export function DeliveryQueue({
 
                           <p className="mt-2 text-sm font-medium">
                             {order.customerName} ·{" "}
-                            <a href={`tel:${order.customerPhone}`} className="underline">
+                            <a href={`tel:${order.customerPhone}`} className="inline-flex min-h-11 items-center underline">
                               {order.customerPhone}
                             </a>
                           </p>

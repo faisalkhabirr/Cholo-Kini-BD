@@ -60,14 +60,14 @@ export default async function AdminOrderDetailPage({
       order.status === "ready");
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/admin/orders" className="text-sm text-ink/60 underline print:hidden">
+          <Link href="/admin/orders" className="inline-flex min-h-11 items-center text-sm text-ink/60 underline print:hidden">
             ← Orders
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-4xl">{order.orderNumber}</h1>
+            <h1 className="break-all font-display text-3xl sm:text-4xl">{order.orderNumber}</h1>
             <OrderStatusBadge status={order.status} />
           </div>
           <p className="mt-2 text-sm text-ink/60">
@@ -85,15 +85,18 @@ export default async function AdminOrderDetailPage({
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="order-2 space-y-8 lg:order-1">
-          <section aria-labelledby="customer-heading" className="rounded-xl border border-line bg-surface p-5">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="order-2 min-w-0 space-y-8 lg:order-1">
+          <section aria-labelledby="customer-heading" className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-5">
             <h2 id="customer-heading" className="font-display text-2xl">
               Customer
             </h2>
             <p className="mt-3 font-medium">{order.customerName}</p>
             <p className="mt-1 text-sm">
-              <a href={`tel:${order.customerPhone}`} className="underline">
+              <a
+                href={`tel:${order.customerPhone}`}
+                className="inline-flex min-h-11 items-center underline"
+              >
                 {order.customerPhone}
               </a>
             </p>
@@ -183,7 +186,29 @@ export default async function AdminOrderDetailPage({
             <h2 id="items-heading" className="font-display text-2xl">
               Items
             </h2>
-            <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
+            <ul className="mt-3 space-y-3 sm:hidden">
+              {order.items.map((item) => (
+                <li
+                  key={item.id}
+                  className="rounded-xl border border-line bg-surface p-4 text-sm"
+                >
+                  <p className="font-medium">{item.productName}</p>
+                  {displayVariantTitle(item.variantTitle) ? (
+                    <p className="text-xs text-ink/60">
+                      {displayVariantTitle(item.variantTitle)}
+                    </p>
+                  ) : null}
+                  <p className="mt-1 break-all text-xs text-ink/60">SKU: {item.sku}</p>
+                  <div className="mt-2 flex items-center justify-between gap-3">
+                    <span className="text-xs text-ink/60">
+                      {item.qty} × {formatBdt(item.unitPriceMinor)}
+                    </span>
+                    <span className="font-medium">{formatBdt(item.lineTotalMinor)}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 hidden overflow-x-auto rounded-xl border border-line bg-surface sm:block">
               <table className="w-full min-w-[560px] text-left text-sm">
                 <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
                   <tr>
@@ -259,7 +284,7 @@ export default async function AdminOrderDetailPage({
                 const kind = metaText(event.metadata, "kind");
                 const isDetailsUpdate = kind === "customer_details_updated";
                 return (
-                  <li key={event.id} className="rounded-xl border border-line bg-surface p-4">
+                  <li key={event.id} className="min-w-0 rounded-xl border border-line bg-surface p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="text-sm font-medium">
                         {isDetailsUpdate
@@ -295,7 +320,7 @@ export default async function AdminOrderDetailPage({
           </section>
         </div>
 
-        <aside className="order-1 space-y-6 lg:order-2">
+        <aside className="order-1 min-w-0 space-y-6 lg:order-2">
           <OrderActions
             orderId={order.id}
             status={order.status}
@@ -319,7 +344,7 @@ export default async function AdminOrderDetailPage({
             </section>
           ) : null}
 
-          <section aria-labelledby="notes-heading" className="rounded-xl border border-line bg-surface p-5">
+          <section aria-labelledby="notes-heading" className="min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-5">
             <h2 id="notes-heading" className="font-display text-2xl">
               Notes
             </h2>

@@ -30,14 +30,14 @@ export default async function InventoryDetailPage({
   const canAdjust = hasPermission(user.role, "inventory.adjust");
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-      <Link href="/admin/inventory" className="text-sm text-ink/60 underline">
+    <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      <Link href="/admin/inventory" className="inline-flex min-h-11 items-center text-sm text-ink/60 underline">
         ← Inventory
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-4xl">{inventory.productName}</h1>
-          <p className="mt-1 text-sm text-ink/60">
+          <h1 className="break-words font-display text-3xl sm:text-4xl">{inventory.productName}</h1>
+          <p className="mt-1 break-all text-sm text-ink/60">
             {inventory.variantTitle} · {inventory.sku} · {formatBdt(inventory.priceMinor)}
           </p>
         </div>
@@ -67,7 +67,7 @@ export default async function InventoryDetailPage({
         </p>
       ) : null}
 
-      <section className="mt-8 rounded-xl border border-line bg-surface p-5">
+      <section className="mt-6 rounded-xl border border-line bg-surface p-4 sm:p-5">
         <h2 className="font-display text-2xl">Adjust stock</h2>
         <StockAdjustmentForm
           variantId={inventory.variantId}
@@ -83,7 +83,7 @@ export default async function InventoryDetailPage({
         <p className="mt-1 text-sm text-ink/60">
           Append-only history. Latest 100 rows.
         </p>
-        <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-surface">
+        <div className="mt-3 w-full max-w-full overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
               <tr>
@@ -127,7 +127,7 @@ export default async function InventoryDetailPage({
                       {row.orderId && row.orderNumber ? (
                         <Link
                           href={`/admin/orders/${row.orderId}`}
-                          className="underline"
+                          className="inline-flex min-h-11 items-center underline"
                         >
                           {row.orderNumber}
                         </Link>

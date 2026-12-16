@@ -18,6 +18,7 @@ import {
 } from "./image-upload";
 import { PendingImageCard } from "./pending-image-card";
 import { usePendingImages } from "./use-pending-images";
+import { useKeyboardOffset } from "./use-keyboard-offset";
 import {
   basicStateReducer,
   buildProductUpdatePayload,
@@ -58,6 +59,7 @@ export function ProductEditor({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const keyboardOffset = useKeyboardOffset();
   const [product, setProduct] = useState(initialProduct);
   const [basicState, dispatch] = useReducer(
     basicStateReducer,
@@ -664,13 +666,13 @@ export function ProductEditor({
   }
 
   return (
-    <div className="space-y-8 pb-28">
+    <div className="space-y-6 pb-36 sm:space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/admin/products" className="text-sm underline">
+          <Link href="/admin/products" className="inline-flex min-h-11 items-center text-sm underline">
             ← Products
           </Link>
-          <h1 className="mt-3 font-display text-4xl">{product.name}</h1>
+          <h1 className="mt-2 break-words font-display text-3xl sm:text-4xl">{product.name}</h1>
           <p className="mt-1 text-sm text-ink/60">
             {product.status} · {product.slug}
           </p>
@@ -714,7 +716,7 @@ export function ProductEditor({
         </p>
       ) : null}
 
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <h2 className="text-lg font-medium">Basic details</h2>
         <form
           onSubmit={(event) => {
@@ -935,7 +937,7 @@ export function ProductEditor({
         </form>
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <h2 className="text-lg font-medium">Variants</h2>
         <p className="mt-1 text-xs text-ink/60">
           SKU is an internal code — customers don’t see it.
@@ -957,7 +959,7 @@ export function ProductEditor({
           <form
             onSubmit={addVariant}
             noValidate
-            className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-5"
+            className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-5"
           >
             <div>
               <input
@@ -1072,7 +1074,7 @@ export function ProductEditor({
         ) : null}
       </section>
 
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-lg font-medium">Images</h2>
           <p className="text-xs text-ink/60">
@@ -1133,8 +1135,11 @@ export function ProductEditor({
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div
+        style={keyboardOffset > 0 ? { bottom: keyboardOffset } : undefined}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur"
+      >
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p
             aria-live="polite"
             className={`text-sm ${
@@ -1266,7 +1271,7 @@ function VariantRow({
   }
 
   return (
-    <div className="grid items-center gap-3 rounded-lg border border-line p-3 text-sm sm:grid-cols-6">
+    <div className="grid grid-cols-1 items-center gap-3 rounded-lg border border-line p-3 text-sm sm:grid-cols-2 lg:grid-cols-6">
       <div>
         <p className="font-medium">{variant.sku}</p>
         <p className="text-xs text-ink/60">{variant.title}</p>

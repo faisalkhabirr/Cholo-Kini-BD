@@ -22,13 +22,13 @@ export default async function AdminDeliveryPage() {
   const confirmedCount = orders.filter((order) => order.status === "confirmed").length;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium uppercase tracking-[0.2em] text-accent">
             Fulfilment
           </p>
-          <h1 className="mt-2 font-display text-4xl">Delivery</h1>
+          <h1 className="mt-2 font-display text-3xl sm:text-4xl">Delivery</h1>
           <p className="mt-2 text-sm text-ink/60">
             {readyCount} ready · {confirmedCount} confirmed · grouped by district
           </p>

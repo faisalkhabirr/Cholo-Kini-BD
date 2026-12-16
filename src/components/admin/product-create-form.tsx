@@ -16,6 +16,7 @@ import {
 } from "./image-upload";
 import { PendingImageCard } from "./pending-image-card";
 import { usePendingImages } from "./use-pending-images";
+import { useKeyboardOffset } from "./use-keyboard-offset";
 
 type Category = { id: string; name: string };
 
@@ -64,6 +65,7 @@ export function ProductCreateForm({
 }) {
   const router = useRouter();
   const toast = useToast();
+  const keyboardOffset = useKeyboardOffset();
   const {
     pendingImages,
     addFiles,
@@ -318,7 +320,7 @@ export function ProductCreateForm({
         void submit("draft");
       }}
       noValidate
-      className="mt-6 pb-32"
+      className="mt-6 pb-36"
     >
       {error ? (
         <p
@@ -628,7 +630,10 @@ export function ProductCreateForm({
         </fieldset>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur">
+      <div
+        style={keyboardOffset > 0 ? { bottom: keyboardOffset } : undefined}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 backdrop-blur"
+      >
         <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p aria-live="polite" className="text-sm text-ink/70">
             {pendingUpload
