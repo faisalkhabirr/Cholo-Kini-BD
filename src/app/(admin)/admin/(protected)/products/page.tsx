@@ -206,7 +206,7 @@ export default async function AdminProductsPage({
                     <td className="px-4 py-3 text-right">
                       <Link
                         href={`/admin/products/${product.id}`}
-                        className="inline-flex min-h-11 items-center justify-end text-sm underline"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-sm underline"
                       >
                         Edit
                       </Link>

@@ -59,6 +59,7 @@ export function OrderNoteForm({ orderId }: { orderId: string }) {
             type="checkbox"
             checked={isPinned}
             onChange={(event) => setIsPinned(event.target.checked)}
+            className="h-5 w-5 accent-ink"
           />
           Pin note
         </label>

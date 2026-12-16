@@ -316,13 +316,15 @@ function CategoryRow({
         />
       </td>
       <td className="px-4 py-3">
-        <input
-          aria-label={`Active for ${category.name}`}
-          type="checkbox"
-          checked={isActive}
-          onChange={(event) => setIsActive(event.target.checked)}
-          className="h-5 w-5 accent-ink"
-        />
+        <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+          <input
+            aria-label={`Active for ${category.name}`}
+            type="checkbox"
+            checked={isActive}
+            onChange={(event) => setIsActive(event.target.checked)}
+            className="h-5 w-5 accent-ink"
+          />
+        </label>
       </td>
       <td className="px-4 py-3">
         <div className="flex justify-end gap-2">

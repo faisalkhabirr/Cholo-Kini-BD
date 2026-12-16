@@ -370,7 +370,7 @@ export function ProductCreateForm({
           >
             <label
               htmlFor="new-product-photos"
-              className="relative inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-5 text-sm font-medium focus-within:ring-2 focus-within:ring-accent/40"
+              className="relative inline-flex min-h-12 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface px-5 text-sm font-medium focus-within:ring-2 focus-within:ring-accent/40"
             >
               <input
                 id="new-product-photos"
@@ -559,7 +559,7 @@ export function ProductCreateForm({
                   setFieldErrors((previous) => ({ ...previous, stockQty: undefined }));
                 }}
                 disabled={formLocked}
-                className="h-4 w-4 accent-ink"
+                className="h-5 w-5 accent-ink"
               />
               <span>
                 <span className="block font-medium">Out of stock</span>
@@ -580,7 +580,7 @@ export function ProductCreateForm({
                 checked={inStock}
                 onChange={() => setInStock(true)}
                 disabled={formLocked}
-                className="h-4 w-4 accent-ink"
+                className="h-5 w-5 accent-ink"
               />
               <span>
                 <span className="block font-medium">In stock</span>

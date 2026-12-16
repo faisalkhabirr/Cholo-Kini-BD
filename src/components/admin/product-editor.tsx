@@ -871,7 +871,10 @@ export function ProductEditor({
                 </p>
               ) : null}
             </div>
-            <div className="flex items-center gap-2">
+            <label
+              htmlFor="isFeatured"
+              className="flex min-h-11 cursor-pointer items-center gap-2 self-end text-sm"
+            >
               <input
                 id="isFeatured"
                 type="checkbox"
@@ -880,11 +883,10 @@ export function ProductEditor({
                   updateField("isFeatured", event.target.checked)
                 }
                 disabled={basicDisabled}
+                className="h-5 w-5 accent-ink"
               />
-              <label htmlFor="isFeatured" className="text-sm">
-                Featured
-              </label>
-            </div>
+              Featured
+            </label>
             <div>
               <label htmlFor="seoTitle" className="text-sm font-medium">
                 SEO title
@@ -1097,7 +1099,7 @@ export function ProductEditor({
               accept="image/jpeg,image/png,image/webp"
               onChange={handleFileSelection}
               disabled={!canUpload || saving}
-              className="mt-1 block text-sm disabled:opacity-50"
+              className="mt-1 block min-h-11 w-full text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-surface file:px-4 file:text-sm file:font-medium disabled:opacity-50"
             />
           </div>
         ) : null}
@@ -1330,12 +1332,13 @@ function VariantRow({
         <p className="text-xs text-ink/60">Stock</p>
         <p className="mt-2">{variant.available} available</p>
       </div>
-      <label className="flex items-center gap-2">
+      <label className="flex min-h-11 cursor-pointer items-center gap-2">
         <input
           type="checkbox"
           checked={active}
           onChange={(event) => setActive(event.target.checked)}
           disabled={!canManage || disabled}
+          className="h-5 w-5 accent-ink"
         />
         Active
       </label>
