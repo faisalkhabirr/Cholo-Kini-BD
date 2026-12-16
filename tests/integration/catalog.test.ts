@@ -495,7 +495,10 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
     productId = created.id;
     expect(created.variants).toHaveLength(2);
     const skus = created.variants.map((variant) => variant.sku);
-    expect(skus.every((sku) => /^TC-AUTO-SKU-PRODUCT-[A-F0-9]{6}$/.test(sku))).toBe(true);
+    const skuPattern = new RegExp(
+      `^TC-AUTO-SKU-PRODUCT-${suffix.toUpperCase()}-[A-F0-9]{6}$`,
+    );
+    expect(skus.every((sku) => skuPattern.test(sku))).toBe(true);
     expect(new Set(skus).size).toBe(2);
 
     const added = await createVariant(
@@ -510,7 +513,7 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
       },
       actor,
     );
-    expect(added.sku).toMatch(/^TC-AUTO-SKU-PRODUCT-[A-F0-9]{6}$/);
+    expect(added.sku).toMatch(skuPattern);
     expect(skus).not.toContain(added.sku);
 
     const refreshed = await getProductAdmin(created.id);
