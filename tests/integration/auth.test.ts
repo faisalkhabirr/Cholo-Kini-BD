@@ -367,13 +367,13 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
     const temporaryPassword = createdBody.data?.temporaryPassword ?? "";
     expect(temporaryPassword.length).toBeGreaterThanOrEqual(12);
 
-    const auditRows = await cleanupPool!.query<{ action: string; after_text: string }>(
+    const auditRows = await cleanupPool!.query<{ action: string; after_text: string | null }>(
       `select action, after::text as after_text from audit_log where entity_id = $1 order by id`,
       [createdBody.data?.user?.id ?? ""],
     );
     expect(auditRows.rows.some((row) => row.action === "staff.created")).toBe(true);
     expect(
-      auditRows.rows.some((row) => row.after_text.includes(temporaryPassword)),
+      auditRows.rows.some((row) => (row.after_text ?? "").includes(temporaryPassword)),
     ).toBe(false);
 
     const inviteEmail = `api-invite-${randomUUID()}${TEST_DOMAIN}`;
@@ -617,14 +617,14 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
       }),
     ).rejects.toMatchObject({ code: "LAST_OWNER" });
 
-    const auditRows = await cleanupPool!.query<{ action: string; after_text: string }>(
+    const auditRows = await cleanupPool!.query<{ action: string; after_text: string | null }>(
       `select action, after::text as after_text from audit_log where entity_id = $1 order by id`,
       [secondOwner.user.id],
     );
     expect(auditRows.rows.some((row) => row.action === "staff.created")).toBe(true);
     expect(auditRows.rows.some((row) => row.action === "staff.updated")).toBe(true);
     expect(
-      auditRows.rows.some((row) => row.after_text.includes(secondOwner.temporaryPassword)),
+      auditRows.rows.some((row) => (row.after_text ?? "").includes(secondOwner.temporaryPassword)),
     ).toBe(false);
   }, 30_000);
 
@@ -749,13 +749,13 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
     );
     expect(allowedAgain.status).toBe(200);
 
-    const auditRows = await cleanupPool!.query<{ action: string; after_text: string }>(
+    const auditRows = await cleanupPool!.query<{ action: string; after_text: string | null }>(
       `select action, after::text as after_text from audit_log where entity_id = $1 order by id`,
       [target.user.id],
     );
     expect(auditRows.rows.some((row) => row.action === "staff.password_reset")).toBe(true);
     expect(
-      auditRows.rows.some((row) => row.after_text.includes(reset.temporaryPassword)),
+      auditRows.rows.some((row) => (row.after_text ?? "").includes(reset.temporaryPassword)),
     ).toBe(false);
 
     const twoFactorAudit = await cleanupPool!.query<{ action: string }>(
