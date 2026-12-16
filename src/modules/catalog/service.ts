@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   and,
   asc,
@@ -22,8 +23,12 @@ import {
 } from "@/db/schema/index";
 import { recordAudit } from "@/modules/audit/service";
 import type { PublicUser } from "@/modules/auth/service";
+import {
+  isProcessingImageKey,
+  imageVariantUrl,
+} from "@/modules/media/image-paths";
 import { mediaService } from "@/modules/media/service";
-import type { UploadedImage } from "@/modules/media/types";
+import type { ProcessedImage, UploadedImage } from "@/modules/media/types";
 import { revalidateCatalogCache } from "./cache-invalidation";
 import { CatalogError } from "./errors";
 import { generateSku } from "./sku";
@@ -41,6 +46,10 @@ export type ProductMediaService = {
     productId: string;
     buffer: Buffer;
   }): Promise<UploadedImage>;
+  processProductImage?(input: {
+    productId: string;
+    imageId: string;
+  }): Promise<ProcessedImage>;
   deleteProductImage(input: {
     productId: string;
     imageId: string;
@@ -104,6 +113,7 @@ export type AdminProduct = {
     sortOrder: number;
     isPrimary: boolean;
     variantId: string | null;
+    processing: boolean;
   }>;
 };
 
@@ -177,11 +187,9 @@ async function requireProduct(id: string) {
 }
 
 function imageDisplayUrls(baseUrl: string, r2Key: string) {
-  const base = baseUrl.replace(/\/+$/, "");
-  const keyBase = r2Key.replace(/original\.webp$/, "");
   return {
-    displayUrl: base ? `${base}/${keyBase}800.webp` : `/${keyBase}800.webp`,
-    thumbUrl: base ? `${base}/${keyBase}400.webp` : `/${keyBase}400.webp`,
+    displayUrl: imageVariantUrl(baseUrl, r2Key, 800, "webp"),
+    thumbUrl: imageVariantUrl(baseUrl, r2Key, 400, "webp"),
   };
 }
 
@@ -473,6 +481,7 @@ export async function getProductAdmin(id: string): Promise<AdminProduct> {
       sortOrder: image.sortOrder,
       isPrimary: image.isPrimary,
       variantId: image.variantId,
+      processing: isProcessingImageKey(image.r2Key),
     })),
   };
 }
@@ -520,26 +529,48 @@ async function resolveVariantSku(
   );
 }
 
+async function resolveCreateSlug(input: {
+  name: string;
+  requestedSlug?: string;
+}): Promise<string> {
+  if (input.requestedSlug) {
+    const [existing] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.slug, input.requestedSlug))
+      .limit(1);
+    if (existing) {
+      throw new CatalogError("SLUG_EXISTS", 409, "A product with this slug already exists.");
+    }
+    return input.requestedSlug;
+  }
+
+  const base =
+    slugify(input.name).slice(0, 80) ||
+    `product-${randomBytes(4).toString("hex")}`;
+
+  for (let suffix = 1; suffix <= 100; suffix += 1) {
+    const candidate = suffix === 1 ? base : `${base}-${suffix}`;
+    const [existing] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.slug, candidate))
+      .limit(1);
+    if (!existing) return candidate;
+  }
+
+  return `${base}-${randomBytes(3).toString("hex")}`;
+}
+
 export async function createProduct(
   input: ProductCreateInput,
   actor: PublicUser,
 ): Promise<AdminProduct> {
   await requireCategory(input.categoryId);
-
-  const slug = input.slug ?? slugify(input.name);
-  if (!slug) {
-    throw new CatalogError("INVALID_SLUG", 400, "Product slug is required.");
-  }
-
-  const [existing] = await db
-    .select({ id: products.id })
-    .from(products)
-    .where(eq(products.slug, slug))
-    .limit(1);
-
-  if (existing) {
-    throw new CatalogError("SLUG_EXISTS", 409, "A product with this slug already exists.");
-  }
+  const slug = await resolveCreateSlug({
+    name: input.name,
+    requestedSlug: input.slug,
+  });
 
   const usedSkus = new Set<string>();
   const resolvedSkus: string[] = [];
@@ -967,6 +998,10 @@ export async function uploadProductImages(input: {
   buffers: Buffer[];
   actor: PublicUser;
   media?: ProductMediaService;
+  enqueueImageProcessing?: (job: {
+    productId: string;
+    imageId: string;
+  }) => Promise<void>;
 }) {
   await requireProduct(input.productId);
 
@@ -1030,9 +1065,95 @@ export async function uploadProductImages(input: {
   await audit(input.actor, "product_images.uploaded", "product", input.productId, {
     count: uploadedIds.length,
   });
+
+  if (input.enqueueImageProcessing) {
+    for (const imageId of uploadedIds) {
+      try {
+        await input.enqueueImageProcessing({
+          productId: input.productId,
+          imageId,
+        });
+      } catch (error) {
+        // The quick WebP is already saved and usable; log for operators so a
+        // queue outage is visible instead of losing the image silently.
+        console.error(
+          "Failed to enqueue image variant processing",
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
+  }
+
   revalidateCatalogCache();
 
   return getProductAdmin(input.productId);
+}
+
+export async function processQueuedProductImage(input: {
+  productId: string;
+  imageId: string;
+  media?: ProductMediaService;
+}): Promise<boolean> {
+  const [image] = await db
+    .select()
+    .from(productImages)
+    .where(
+      and(
+        eq(productImages.id, input.imageId),
+        eq(productImages.productId, input.productId),
+      ),
+    )
+    .limit(1);
+
+  if (!image || !isProcessingImageKey(image.r2Key)) {
+    return false;
+  }
+
+  const media = input.media ?? mediaService;
+  if (!media.processProductImage) {
+    throw new CatalogError(
+      "IMAGE_PROCESSING_UNAVAILABLE",
+      500,
+      "Image processing is not available.",
+    );
+  }
+
+  const processed = await media.processProductImage({
+    productId: input.productId,
+    imageId: input.imageId,
+  });
+
+  const updated = await db
+    .update(productImages)
+    .set({
+      r2Key: processed.r2Key,
+      width: processed.width,
+      height: processed.height,
+      blurHash: processed.blurHash,
+    })
+    .where(
+      and(
+        eq(productImages.id, input.imageId),
+        eq(productImages.productId, input.productId),
+        eq(productImages.r2Key, image.r2Key),
+      ),
+    )
+    .returning({ id: productImages.id });
+
+  if (updated.length === 0) {
+    try {
+      await media.deleteProductImage({
+        productId: input.productId,
+        imageId: input.imageId,
+      });
+    } catch {
+      // Best effort cleanup for an image deleted while processing.
+    }
+    return false;
+  }
+
+  revalidateCatalogCache();
+  return true;
 }
 
 export async function reorderProductImages(input: {

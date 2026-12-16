@@ -1,7 +1,12 @@
 import { env } from "@/lib/env";
 import { R2Storage } from "./r2";
-import { imageKeys, prepareImage } from "./sharp";
-import type { MediaStorage, UploadedImage } from "./types";
+import {
+  isProcessingImageKey,
+  imageKeys,
+  originalImageKey,
+} from "./image-paths";
+import { prepareImageFast, prepareImageVariants } from "./sharp";
+import type { MediaStorage, ProcessedImage, UploadedImage } from "./types";
 
 export function createMediaService(
   storage: MediaStorage,
@@ -12,28 +17,62 @@ export function createMediaService(
       productId: string;
       buffer: Buffer;
     }): Promise<UploadedImage> {
-      const prepared = await prepareImage({
+      const prepared = await prepareImageFast({
         productId: input.productId,
         buffer: input.buffer,
         publicBaseUrl,
       });
 
-      for (const file of prepared.files) {
-        await storage.putObject({
-          key: file.key,
-          body: file.body,
-          contentType: file.contentType,
-        });
-      }
+      await Promise.all(
+        prepared.files.map((file) =>
+          storage.putObject({
+            key: file.key,
+            body: file.body,
+            contentType: file.contentType,
+          }),
+        ),
+      );
 
       return {
         imageId: prepared.imageId,
-        r2Key: prepared.r2Key,
+        r2Key: prepared.quickKey,
         baseUrl: prepared.baseUrl,
         width: prepared.width,
         height: prepared.height,
-        blurHash: prepared.blurHash,
-        variants: prepared.variants,
+        blurHash: null,
+      };
+    },
+
+    async processProductImage(input: {
+      productId: string;
+      imageId: string;
+    }): Promise<ProcessedImage> {
+      const source = await storage.getObject(
+        originalImageKey(input.productId, input.imageId),
+      );
+      const processed = await prepareImageVariants({
+        productId: input.productId,
+        imageId: input.imageId,
+        buffer: Buffer.from(source),
+        publicBaseUrl,
+      });
+
+      await Promise.all(
+        processed.files.map((file) =>
+          storage.putObject({
+            key: file.key,
+            body: file.body,
+            contentType: file.contentType,
+          }),
+        ),
+      );
+
+      return {
+        r2Key: processed.r2Key,
+        width: processed.width,
+        height: processed.height,
+        blurHash: processed.blurHash,
+        variants: processed.variants,
       };
     },
 
@@ -46,6 +85,10 @@ export function createMediaService(
       }
     },
   };
+}
+
+export function isImageProcessing(r2Key: string): boolean {
+  return isProcessingImageKey(r2Key);
 }
 
 export const mediaService = createMediaService(

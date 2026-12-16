@@ -12,6 +12,7 @@ import {
   deleteProductImage,
   getProductAdmin,
   listProductsAdmin,
+  processQueuedProductImage,
   publishProduct,
   reorderProductImages,
   updateProduct,
@@ -276,6 +277,73 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
     expect(deleted.images[0]?.isPrimary).toBe(true);
   });
 
+  it("uploads a quick WebP first, exposes processing state, then finalizes variants", async () => {
+    const product = await createTestProduct();
+    const enqueued: Array<{ productId: string; imageId: string }> = [];
+    const quickMedia: ProductMediaService = {
+      async uploadProductImage({ productId: pid }) {
+        const imageId = randomUUID();
+        return {
+          imageId,
+          r2Key: `products/${pid}/${imageId}/quick.webp`,
+          baseUrl: "https://cdn.test",
+          width: 2400,
+          height: 1800,
+          blurHash: null,
+        };
+      },
+      async processProductImage({ productId: pid, imageId }) {
+        return {
+          r2Key: `products/${pid}/${imageId}/original.webp`,
+          width: 2400,
+          height: 1800,
+          blurHash: "final-blur",
+          variants: {},
+        };
+      },
+      async deleteProductImage() {},
+    };
+
+    const uploaded = await uploadProductImages({
+      productId: product.id,
+      buffers: [Buffer.from("quick")],
+      actor,
+      media: quickMedia,
+      enqueueImageProcessing: async (job) => {
+        enqueued.push(job);
+      },
+    });
+    const image = uploaded.images[0]!;
+    expect(image.processing).toBe(true);
+    expect(image.displayUrl).toBe(
+      `https://cdn.test/products/${product.id}/${image.id}/quick.webp`,
+    );
+    expect(image.thumbUrl).toBe(image.displayUrl);
+    expect(enqueued).toEqual([{ productId: product.id, imageId: image.id }]);
+
+    expect(
+      await processQueuedProductImage({
+        productId: product.id,
+        imageId: image.id,
+        media: quickMedia,
+      }),
+    ).toBe(true);
+    const finalized = await getProductAdmin(product.id);
+    expect(finalized.images[0]).toMatchObject({
+      processing: false,
+      blurHash: "final-blur",
+      displayUrl: `https://cdn.test/products/${product.id}/${image.id}/800.webp`,
+      thumbUrl: `https://cdn.test/products/${product.id}/${image.id}/400.webp`,
+    });
+    expect(
+      await processQueuedProductImage({
+        productId: product.id,
+        imageId: image.id,
+        media: quickMedia,
+      }),
+    ).toBe(false);
+  });
+
   it("publishes, archives, and updates variants", async () => {
     const product = await createTestProduct();
     await uploadProductImages({
@@ -447,6 +515,81 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
 
     const refreshed = await getProductAdmin(created.id);
     expect(refreshed.variants.map((variant) => variant.sku).slice(0, 2)).toEqual(skus);
+  });
+
+  it("auto-generates unique slugs, suffixes duplicates, and falls back for Bangla titles", async () => {
+    const category = await createTestCategory();
+    const suffix = randomUUID().slice(0, 8);
+    const createdIds: string[] = [];
+    try {
+      const title = `Duplicate Auto Slug ${suffix}`;
+      const first = await createProduct(
+        {
+          name: title,
+          categoryId: category.id,
+          isFeatured: false,
+          variants: [
+            {
+              title: "Default",
+              options: {},
+              priceMinor: 10000,
+              weightGrams: 0,
+              isActive: true,
+              sortOrder: 0,
+            },
+          ],
+        },
+        actor,
+      );
+      createdIds.push(first.id);
+      expect(first.slug).toBe(`duplicate-auto-slug-${suffix}`);
+
+      const second = await createProduct(
+        {
+          name: title,
+          categoryId: category.id,
+          isFeatured: false,
+          variants: [
+            {
+              title: "Default",
+              options: {},
+              priceMinor: 10000,
+              weightGrams: 0,
+              isActive: true,
+              sortOrder: 0,
+            },
+          ],
+        },
+        actor,
+      );
+      createdIds.push(second.id);
+      expect(second.slug).toBe(`duplicate-auto-slug-${suffix}-2`);
+
+      const bangla = await createProduct(
+        {
+          name: "বাংলা পণ্যের নাম",
+          categoryId: category.id,
+          isFeatured: false,
+          variants: [
+            {
+              title: "Default",
+              options: {},
+              priceMinor: 10000,
+              weightGrams: 0,
+              isActive: true,
+              sortOrder: 0,
+            },
+          ],
+        },
+        actor,
+      );
+      createdIds.push(bangla.id);
+      expect(bangla.slug).toMatch(/^product-[a-f0-9]{8}$/);
+    } finally {
+      for (const id of createdIds) {
+        await deleteProduct(id, actor);
+      }
+    }
   });
 
   it("rejects duplicate product slugs", async () => {

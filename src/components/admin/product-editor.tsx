@@ -7,6 +7,13 @@ import { ProductImage } from "@/components/product/product-image";
 import { useToast } from "@/components/admin/toast-provider";
 import type { AdminProduct } from "@/modules/catalog/service";
 import {
+  MAX_IMAGES,
+  uploadProductImageFile,
+  type PendingImage,
+} from "./image-upload";
+import { PendingImageCard } from "./pending-image-card";
+import { usePendingImages } from "./use-pending-images";
+import {
   basicStateReducer,
   buildProductUpdatePayload,
   createBasicState,
@@ -19,19 +26,6 @@ import {
 
 type Category = { id: string; name: string };
 
-type PendingImage = {
-  id: string;
-  file: File;
-  previewUrl: string;
-  status: "pending" | "uploading" | "failed";
-  progress: number;
-  error: string | null;
-};
-
-const MAX_FILE_BYTES = 8 * 1024 * 1024;
-const MAX_IMAGES = 10;
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
 function toMinor(value: string): number {
   return Math.round(Number(value) * 100);
 }
@@ -40,61 +34,11 @@ function toTaka(minor: number): string {
   return (minor / 100).toFixed(2);
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 async function readError(response: Response): Promise<string> {
   const body = (await response.json().catch(() => null)) as
     | { detail?: string; title?: string }
     | null;
   return body?.detail ?? body?.title ?? "Request failed.";
-}
-
-function uploadImageRequest(
-  productId: string,
-  file: File,
-  onProgress: (percent: number) => void,
-): Promise<AdminProduct> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/v1/admin/products/${productId}/images`);
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
-      }
-    };
-    xhr.onload = () => {
-      type UploadResponse = {
-        data?: { product?: AdminProduct };
-        detail?: string;
-        title?: string;
-      };
-      let body: UploadResponse | null = null;
-      try {
-        body = JSON.parse(xhr.responseText) as UploadResponse;
-      } catch {
-        body = null;
-      }
-      if (xhr.status >= 200 && xhr.status < 300 && body?.data?.product) {
-        onProgress(100);
-        resolve(body.data.product);
-        return;
-      }
-      reject(
-        new Error(
-          body?.detail ?? body?.title ?? `Upload failed (HTTP ${xhr.status}).`,
-        ),
-      );
-    };
-    xhr.onerror = () => reject(new Error("Network error during upload."));
-    xhr.onabort = () => reject(new Error("Upload cancelled."));
-    const form = new FormData();
-    form.append("files", file);
-    xhr.send(form);
-  });
 }
 
 export function ProductEditor({
@@ -119,31 +63,31 @@ export function ProductEditor({
     createBasicState,
   );
   const [fieldErrors, setFieldErrors] = useState<BasicFieldErrors>({});
-  const [pendingImages, setPendingImages] = useState<PendingImage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadQueueActive, setUploadQueueActive] = useState(false);
+  const uploadingIdsRef = useRef<Set<string>>(new Set());
   const [newVariant, setNewVariant] = useState({
     sku: "",
     title: "Default",
     price: "",
     compareAt: "",
   });
+  const {
+    pendingImages,
+    addFiles,
+    updatePending,
+    removePending,
+    clearPending,
+  } = usePendingImages();
 
-  const objectUrlsRef = useRef<Map<string, string>>(new Map());
   const basic = basicState.draft;
   const basicDirty = !sameBasicFields(basicState.draft, basicState.saved);
   const dirty = basicDirty || pendingImages.length > 0;
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
-
-  useEffect(() => {
-    const urls = objectUrlsRef.current;
-    return () => {
-      for (const url of urls.values()) URL.revokeObjectURL(url);
-      urls.clear();
-    };
-  }, []);
+  const hasProcessingImages = product.images.some((image) => image.processing);
 
   useEffect(() => {
     function handleBeforeUnload(event: BeforeUnloadEvent) {
@@ -188,6 +132,36 @@ export function ProductEditor({
     };
   }, []);
 
+  useEffect(() => {
+    if (!hasProcessingImages) return;
+    let cancelled = false;
+    const interval = window.setInterval(async () => {
+      try {
+        const response = await fetch(`/api/v1/admin/products/${product.id}`, {
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const body = (await response.json()) as {
+          data?: { product?: AdminProduct };
+        };
+        if (!cancelled && body.data?.product) {
+          setProduct(body.data.product);
+          dispatch({
+            type: "server-reload",
+            product: body.data.product,
+            reason: "image",
+          });
+        }
+      } catch {
+        // Keep showing the quick WebP; the next poll retries.
+      }
+    }, 4000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [hasProcessingImages, product.id]);
+
   function applyServerProduct(next: AdminProduct, reason: ServerReloadReason) {
     setProduct(next);
     dispatch({ type: "server-reload", product: next, reason });
@@ -219,19 +193,6 @@ export function ProductEditor({
     if (notice) setNotice(null);
   }
 
-  function releasePendingUrl(id: string) {
-    const url = objectUrlsRef.current.get(id);
-    if (url) {
-      URL.revokeObjectURL(url);
-      objectUrlsRef.current.delete(id);
-    }
-  }
-
-  function removePendingImage(id: string) {
-    releasePendingUrl(id);
-    setPendingImages((previous) => previous.filter((item) => item.id !== id));
-  }
-
   function handleFileSelection(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -239,53 +200,14 @@ export function ProductEditor({
 
     setError(null);
     setNotice(null);
-
-    let slots = MAX_IMAGES - product.images.length - pendingImages.length;
-    const accepted: PendingImage[] = [];
-    const rejected: string[] = [];
-
-    for (const file of files) {
-      if (slots <= 0) {
-        rejected.push(`${file.name}: a product can have at most ${MAX_IMAGES} images.`);
-        continue;
-      }
-      if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-        rejected.push(`${file.name}: only JPEG, PNG, or WebP images are allowed.`);
-        continue;
-      }
-      if (file.size === 0) {
-        rejected.push(`${file.name}: the file is empty.`);
-        continue;
-      }
-      if (file.size > MAX_FILE_BYTES) {
-        rejected.push(`${file.name}: larger than 8 MB.`);
-        continue;
-      }
-      const id =
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const previewUrl = URL.createObjectURL(file);
-      objectUrlsRef.current.set(id, previewUrl);
-      accepted.push({
-        id,
-        file,
-        previewUrl,
-        status: "pending",
-        progress: 0,
-        error: null,
-      });
-      slots -= 1;
-    }
-
-    if (accepted.length > 0) {
-      setPendingImages((previous) => [...previous, ...accepted]);
-    }
-    if (rejected.length > 0) {
-      setError(rejected.join(" "));
-    } else if (accepted.length > 0) {
+    const result = addFiles(files, product.images.length);
+    if (result.rejected.length > 0) {
+      const message = result.rejected.join(" ");
+      setError(message);
+      toast.error(message);
+    } else if (result.accepted > 0) {
       setNotice(
-        `${accepted.length} image${accepted.length === 1 ? "" : "s"} ready. Choose Save to upload.`,
+        `${result.accepted} image${result.accepted === 1 ? "" : "s"} ready. Choose Save to upload.`,
       );
     }
   }
@@ -297,40 +219,54 @@ export function ProductEditor({
     let failed = 0;
 
     for (const item of items) {
-      setPendingImages((previous) =>
-        previous.map((entry) =>
-          entry.id === item.id
-            ? { ...entry, status: "uploading", progress: 0, error: null }
-            : entry,
-        ),
-      );
+      updatePending(item.id, { status: "uploading", progress: 0, error: null });
       try {
-        const updated = await uploadImageRequest(product.id, item.file, (percent) => {
-          setPendingImages((previous) =>
-            previous.map((entry) =>
-              entry.id === item.id ? { ...entry, progress: percent } : entry,
-            ),
-          );
+        const updated = await uploadProductImageFile(product.id, item.file, {
+          onProgress: (percent) => updatePending(item.id, { progress: percent }),
         });
         uploaded += 1;
-        releasePendingUrl(item.id);
-        setPendingImages((previous) => previous.filter((entry) => entry.id !== item.id));
+        removePending(item.id);
         applyServerProduct(updated, "upload");
       } catch (uploadError) {
         failed += 1;
-        const message =
+        const failedMessage =
           uploadError instanceof Error ? uploadError.message : "Upload failed.";
-        setPendingImages((previous) =>
-          previous.map((entry) =>
-            entry.id === item.id
-              ? { ...entry, status: "failed", progress: 0, error: message }
-              : entry,
-          ),
-        );
+        updatePending(item.id, {
+          status: "failed",
+          progress: 0,
+          error: failedMessage,
+        });
       }
     }
 
     return { uploaded, failed };
+  }
+
+  async function runUploadQueue(items: PendingImage[]) {
+    const queue = items.filter((item) => !uploadingIdsRef.current.has(item.id));
+    if (queue.length === 0) return;
+
+    for (const item of queue) uploadingIdsRef.current.add(item.id);
+    setUploadQueueActive(true);
+    try {
+      const result = await uploadPendingImages(queue);
+      if (result.failed > 0) {
+        const message = `${result.failed} image${
+          result.failed === 1 ? "" : "s"
+        } failed to upload. Use Retry on the failed preview below.`;
+        setError(message);
+        toast.error(message);
+      } else if (result.uploaded > 0) {
+        const message = `${result.uploaded} image${
+          result.uploaded === 1 ? "" : "s"
+        } uploaded.`;
+        setNotice(message);
+        toast.success(message);
+      }
+    } finally {
+      for (const item of queue) uploadingIdsRef.current.delete(item.id);
+      setUploadQueueActive(false);
+    }
   }
 
   async function save() {
@@ -340,7 +276,9 @@ export function ProductEditor({
 
     const isBasicDirty = !sameBasicFields(basicState.draft, basicState.saved);
     if (isBasicDirty && !canManage) {
-      setError("You do not have permission to edit product details.");
+      const message = "You do not have permission to edit product details.";
+      setError(message);
+      toast.error(message);
       return;
     }
 
@@ -349,7 +287,9 @@ export function ProductEditor({
       setFieldErrors(errors);
       const firstError = (Object.keys(errors) as Array<keyof BasicFields>)[0];
       if (firstError) {
-        setError("Fix the highlighted fields before saving.");
+        const message = "Fix the highlighted fields before saving.";
+        setError(message);
+        toast.error(message);
         window.requestAnimationFrame(() => {
           document.getElementById(firstError)?.focus();
         });
@@ -359,87 +299,75 @@ export function ProductEditor({
       setFieldErrors({});
     }
 
-    const imagesToUpload = pendingImages.filter((item) => item.status !== "uploading");
-    if (!isBasicDirty && imagesToUpload.length === 0) return;
+    const imagesToStart = pendingImages.filter(
+      (item) =>
+        item.status !== "uploading" && !uploadingIdsRef.current.has(item.id),
+    );
+    if (!isBasicDirty && imagesToStart.length === 0) return;
 
-    setSaving(true);
-    try {
-      if (isBasicDirty) {
+    if (isBasicDirty) {
+      setSaving(true);
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 15_000);
+      try {
         const response = await fetch(`/api/v1/admin/products/${product.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(buildProductUpdatePayload(basicState.draft)),
+          signal: controller.signal,
         });
         if (!response.ok) {
-          setError(await readError(response));
+          const message = await readError(response);
+          setError(message);
+          toast.error(message);
           return;
         }
         const body = (await response.json()) as {
           data?: { product?: AdminProduct };
         };
         if (!body.data?.product) {
-          setError("Could not read the saved product.");
+          const message = "Could not read the saved product.";
+          setError(message);
+          toast.error(message);
           return;
         }
         setProduct(body.data.product);
         dispatch({ type: "basic-saved", product: body.data.product });
         setFieldErrors({});
-        setNotice(
-          imagesToUpload.length === 0
-            ? "Details saved."
-            : "Details saved. Uploading images…",
-        );
+        setNotice("Details saved.");
+        toast.success("Details saved.");
+      } catch (saveError) {
+        const message =
+          saveError instanceof DOMException && saveError.name === "AbortError"
+            ? "Saving took too long. Check your connection and try again."
+            : "Network error. Try again.";
+        setError(message);
+        toast.error(message);
+        return;
+      } finally {
+        window.clearTimeout(timeout);
+        setSaving(false);
       }
+    }
 
-      if (imagesToUpload.length > 0) {
-        const result = await uploadPendingImages(imagesToUpload);
-        if (result.failed > 0) {
-          if (isBasicDirty) setNotice("Details saved.");
-          setError(
-            `${isBasicDirty ? "Details were saved, but " : ""}${result.failed} image${
-              result.failed === 1 ? "" : "s"
-            } failed to upload. Use Retry on the failed preview below.`,
-          );
-        } else if (isBasicDirty) {
-          setNotice("Details and images saved.");
-        } else {
-          setNotice(
-            result.uploaded === 1 ? "Image uploaded." : "Images uploaded.",
-          );
-        }
-      }
-    } catch {
-      setError("Network error. Try again.");
-    } finally {
-      setSaving(false);
+    if (imagesToStart.length > 0) {
+      void runUploadQueue(imagesToStart);
     }
   }
 
   async function retryPendingImage(item: PendingImage) {
-    if (saving) return;
+    if (uploadingIdsRef.current.has(item.id)) return;
     setError(null);
     setNotice(null);
-    setSaving(true);
-    try {
-      const result = await uploadPendingImages([item]);
-      if (result.failed > 0) {
-        setError(`Could not upload ${item.file.name}.`);
-      } else {
-        setNotice(`${item.file.name} uploaded.`);
-      }
-    } catch {
-      setError("Network error during upload.");
-    } finally {
-      setSaving(false);
-    }
+    await runUploadQueue([item]);
   }
 
   function cancelChanges() {
-    if (!dirty || saving) return;
+    if (!dirty || saving || uploadQueueActive || pendingImages.some((item) => item.status === "uploading")) {
+      return;
+    }
     if (!window.confirm("Discard all unsaved changes?")) return;
-    for (const url of objectUrlsRef.current.values()) URL.revokeObjectURL(url);
-    objectUrlsRef.current.clear();
-    setPendingImages([]);
+    clearPending();
     dispatch({ type: "discard" });
     setFieldErrors({});
     setError(null);
@@ -447,6 +375,17 @@ export function ProductEditor({
   }
 
   async function publish() {
+    if (
+      saving ||
+      basicDirty ||
+      pendingImages.length > 0 ||
+      uploadQueueActive
+    ) {
+      const message = "Save your changes before publishing.";
+      setError(message);
+      toast.error(message);
+      return;
+    }
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -611,16 +550,21 @@ export function ProductEditor({
 
   const basicDisabled = !canManage || saving;
   const uploadingItem = pendingImages.find((item) => item.status === "uploading");
+  const uploadingAny =
+    uploadQueueActive || pendingImages.some((item) => item.status === "uploading");
   const failedCount = pendingImages.filter((item) => item.status === "failed").length;
-  const canSave = (canManage && basicDirty) || (canUpload && pendingImages.length > 0);
-  const saveDisabled = saving || !canSave;
-  const cancelDisabled = saving || !dirty;
+  const uploadableCount = pendingImages.filter(
+    (item) => item.status === "pending" || item.status === "failed",
+  ).length;
+  const canSave = (canManage && basicDirty) || (canUpload && uploadableCount > 0);
+  const saveDisabled = saving || uploadQueueActive || !canSave;
+  const cancelDisabled = saving || uploadingAny || !dirty;
 
   let barStatus = "No unsaved changes";
-  if (uploadingItem) {
+  if (saving) {
+    barStatus = "Saving details…";
+  } else if (uploadingItem) {
     barStatus = `Uploading ${uploadingItem.file.name}… ${uploadingItem.progress}%`;
-  } else if (saving) {
-    barStatus = "Saving…";
   } else if (failedCount > 0) {
     barStatus = `${failedCount} image${failedCount === 1 ? "" : "s"} failed — retry below`;
   } else if (basicDirty && pendingImages.length > 0) {
@@ -1020,8 +964,8 @@ export function ProductEditor({
                 <PendingImageCard
                   key={item.id}
                   item={item}
-                  disabled={saving}
-                  onRemove={() => removePendingImage(item.id)}
+                  disabled={saving || uploadingAny}
+                  onRemove={() => removePending(item.id)}
                   onRetry={() => void retryPendingImage(item)}
                 />
               ))}
@@ -1074,70 +1018,6 @@ export function ProductEditor({
             </button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function PendingImageCard({
-  item,
-  disabled,
-  onRemove,
-  onRetry,
-}: {
-  item: PendingImage;
-  disabled: boolean;
-  onRemove: () => void;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="rounded-lg border border-line p-3">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-sand">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={item.previewUrl}
-          alt={`Preview of ${item.file.name}`}
-          className="h-full w-full object-cover"
-        />
-      </div>
-      <p className="mt-3 break-all text-xs font-medium">{item.file.name}</p>
-      <p className="text-xs text-ink/60">{formatBytes(item.file.size)}</p>
-      {item.status === "uploading" ? (
-        <div className="mt-2">
-          <progress
-            className="h-2 w-full"
-            max={100}
-            value={item.progress}
-            aria-label={`Upload progress for ${item.file.name}`}
-          />
-          <p className="mt-1 text-xs text-ink/60">Uploading… {item.progress}%</p>
-        </div>
-      ) : item.status === "failed" ? (
-        <p className="mt-2 text-xs text-danger" role="alert">
-          Failed: {item.error ?? "Upload failed."}
-        </p>
-      ) : (
-        <p className="mt-2 text-xs text-ink/60">Ready to upload</p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {item.status === "failed" ? (
-          <button
-            type="button"
-            onClick={onRetry}
-            disabled={disabled}
-            className="min-h-11 rounded-lg bg-ink px-3 text-xs text-paper disabled:opacity-40"
-          >
-            Retry
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={onRemove}
-          disabled={disabled || item.status === "uploading"}
-          className="min-h-11 rounded-lg border border-danger/30 px-3 text-xs text-danger disabled:opacity-40"
-        >
-          Remove
-        </button>
       </div>
     </div>
   );
@@ -1302,7 +1182,17 @@ function ImageCard({
           sizes="200px"
           className="h-full w-full object-cover"
         />
+        {image.processing ? (
+          <span className="absolute left-2 top-2 rounded-full bg-ink/85 px-2 py-1 text-[11px] font-medium text-paper">
+            Processing…
+          </span>
+        ) : null}
       </div>
+      {image.processing ? (
+        <p role="status" className="mt-2 text-xs text-ink/60">
+          Showing the quick WebP while larger sizes and AVIF finish in the background.
+        </p>
+      ) : null}
       <input
         value={alt}
         onChange={(event) => setAlt(event.target.value)}

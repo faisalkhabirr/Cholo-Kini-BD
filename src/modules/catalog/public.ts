@@ -8,6 +8,7 @@ import {
   products,
   productVariants,
 } from "@/db/schema/index";
+import { imageVariantUrl } from "@/modules/media/image-paths";
 import type { z } from "zod";
 import type { publicProductQuerySchema } from "./schemas";
 
@@ -72,10 +73,8 @@ export type PublicProductDetail = {
   }>;
 };
 
-function imageUrl(baseUrl: string, r2Key: string, size: "400" | "800" | "1600" | "2400") {
-  const base = baseUrl.replace(/\/+$/, "");
-  const key = r2Key.replace(/original\.webp$/, `${size}.webp`);
-  return base ? `${base}/${key}` : `/${key}`;
+function imageUrl(baseUrl: string, r2Key: string, size: 400 | 800 | 1600 | 2400) {
+  return imageVariantUrl(baseUrl, r2Key, size, "webp");
 }
 
 function addPriceConditions(conditions: ReturnType<typeof sql>[] , query: PublicProductQuery) {
@@ -230,7 +229,7 @@ export async function listPublicProducts(query: PublicProductQuery): Promise<{
         inStock: Boolean(row.inStock),
         isFeatured: row.isFeatured,
         imageUrl: row.imageBaseUrl && row.imageR2Key
-          ? imageUrl(row.imageBaseUrl, row.imageR2Key, "400")
+          ? imageUrl(row.imageBaseUrl, row.imageR2Key, 400)
           : null,
         imageAlt: row.imageAlt,
         variantCount,
@@ -375,9 +374,9 @@ export async function getPublicProductBySlug(
     inStock: variants.some((variant) => (variant.available ?? 0) > 0),
     images: images.map((image) => ({
       id: image.id,
-      url: imageUrl(image.baseUrl, image.r2Key, "800"),
-      thumbUrl: imageUrl(image.baseUrl, image.r2Key, "400"),
-      zoomUrl: imageUrl(image.baseUrl, image.r2Key, "2400"),
+      url: imageUrl(image.baseUrl, image.r2Key, 800),
+      thumbUrl: imageUrl(image.baseUrl, image.r2Key, 400),
+      zoomUrl: imageUrl(image.baseUrl, image.r2Key, 2400),
       alt: image.alt,
       width: image.width,
       height: image.height,

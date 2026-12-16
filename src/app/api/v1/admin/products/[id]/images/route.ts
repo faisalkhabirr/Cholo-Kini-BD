@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { handleApiError, problem } from "@/lib/api-problem";
 import { assertSameOrigin, requireRequestPermission } from "@/modules/auth/guard";
 import { uploadProductImages } from "@/modules/catalog/service";
+import { enqueueImageProcessing } from "@/server/jobs/images";
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
@@ -41,6 +42,7 @@ export async function POST(
       productId: id,
       buffers,
       actor: user,
+      enqueueImageProcessing,
     });
 
     return NextResponse.json({ data: { product } }, { status: 201 });

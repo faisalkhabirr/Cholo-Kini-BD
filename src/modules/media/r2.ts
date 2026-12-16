@@ -1,5 +1,6 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -69,6 +70,17 @@ export class R2Storage implements MediaStorage {
         CacheControl: "public, max-age=31536000, immutable",
       }),
     );
+  }
+
+  async getObject(key: string): Promise<Uint8Array> {
+    const { client, bucket } = this.getClient();
+    const response = await client.send(
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+    );
+    if (!response.Body) {
+      throw new MediaError("OBJECT_NOT_FOUND", "The stored image could not be read.", 404);
+    }
+    return response.Body.transformToByteArray();
   }
 
   async deleteObject(key: string): Promise<void> {

@@ -2,13 +2,30 @@ import { randomUUID } from "node:crypto";
 import { encode as encodeBlurhash } from "blurhash";
 import sharp from "sharp";
 import { MediaError } from "./errors";
-import type { ImageVariant, ImageVariantSet, PreparedImage } from "./types";
+import {
+  IMAGE_SIZES,
+  MAX_ORIGINAL_EDGE,
+  QUICK_WEBP_WIDTH,
+  imagePrefix,
+  originalImageKey,
+  quickImageKey,
+} from "./image-paths";
+import type {
+  FastPreparedImage,
+  ImageVariant,
+  ImageVariantSet,
+  PreparedImageFile,
+  ProcessedVariants,
+} from "./types";
+
+// Keep libvips single-threaded so request-time image work cannot starve
+// customer page rendering on the shared VPS.
+sharp.concurrency(1);
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MIN_IMAGE_WIDTH = 800;
 export const MIN_IMAGE_HEIGHT = 1000;
 export const MAX_IMAGE_DIMENSION = 6000;
-export const IMAGE_SIZES = [400, 800, 1600, 2400] as const;
 
 type ImageFormat = "jpeg" | "png" | "webp";
 
@@ -105,35 +122,95 @@ function variant(
   };
 }
 
-export async function prepareImage(input: {
+/**
+ * Synchronous request-time work: validate, rotate, cap the longest edge at
+ * 2400px, encode the canonical original.webp, and encode a small quick WebP
+ * the storefront can render immediately. Remaining sizes/AVIF run in the
+ * background worker.
+ */
+export async function prepareImageFast(input: {
   productId: string;
   buffer: Buffer;
   publicBaseUrl: string;
-}): Promise<PreparedImage> {
+}): Promise<FastPreparedImage> {
   await validateImage(input.buffer);
-
-  const imageId = randomUUID();
-  const prefix = `products/${input.productId}/${imageId}`;
-  const files: PreparedImage["files"] = [];
-  const variants: Record<string, ImageVariantSet> = {};
 
   const original = await sharp(input.buffer)
     .rotate()
     .resize({
-      width: MAX_IMAGE_DIMENSION,
-      height: MAX_IMAGE_DIMENSION,
+      width: MAX_ORIGINAL_EDGE,
+      height: MAX_ORIGINAL_EDGE,
       fit: "inside",
       withoutEnlargement: true,
     })
-    .webp({ quality: 90, effort: 4 })
+    .webp({ quality: 82, effort: 2 })
     .toBuffer({ resolveWithObject: true });
 
-  const originalKey = `${prefix}/original.webp`;
-  files.push({
-    key: originalKey,
-    body: original.data,
-    contentType: "image/webp",
-  });
+  const width = original.info.width;
+  const height = original.info.height;
+
+  let quick = { data: original.data, info: { width, height } };
+  if (width > QUICK_WEBP_WIDTH) {
+    quick = await sharp(original.data)
+      .rotate()
+      .resize({ width: QUICK_WEBP_WIDTH, withoutEnlargement: true })
+      .webp({ quality: 76, effort: 2 })
+      .toBuffer({ resolveWithObject: true });
+  }
+
+  const imageId = randomUUID();
+  const originalKey = originalImageKey(input.productId, imageId);
+  const quickKey = quickImageKey(input.productId, imageId);
+  const baseUrl = input.publicBaseUrl.replace(/\/+$/, "");
+
+  const files: PreparedImageFile[] = [
+    {
+      key: originalKey,
+      body: original.data,
+      contentType: "image/webp",
+    },
+    {
+      key: quickKey,
+      body: quick.data,
+      contentType: "image/webp",
+    },
+  ];
+
+  return {
+    imageId,
+    quickKey,
+    originalKey,
+    baseUrl,
+    width,
+    height,
+    quickWidth: quick.info.width,
+    quickHeight: quick.info.height,
+    files,
+  };
+}
+
+/**
+ * Background variant generation from the downscaled original.webp. Reuses the
+ * original bytes for the largest right-sized WebP, deduplicates sizes larger
+ * than the source, and keeps AVIF work background-only.
+ */
+export async function prepareImageVariants(input: {
+  productId: string;
+  imageId: string;
+  buffer: Buffer;
+  publicBaseUrl: string;
+}): Promise<ProcessedVariants> {
+  const metadata = await sharp(input.buffer).metadata();
+  const width = metadata.width ?? 0;
+  const height = metadata.height ?? 0;
+  if (!width || !height) {
+    throw new MediaError("INVALID_IMAGE", "The original image could not be decoded.");
+  }
+
+  const baseUrl = input.publicBaseUrl.replace(/\/+$/, "");
+  const prefix = imagePrefix(input.productId, input.imageId);
+  const files: PreparedImageFile[] = [];
+  const variants: Record<string, ImageVariantSet> = {};
 
   const blurSource = await sharp(input.buffer)
     .rotate()
@@ -150,64 +227,69 @@ export async function prepareImage(input: {
     4,
   );
 
-  for (const size of IMAGE_SIZES) {
-    const resized = sharp(input.buffer)
-      .rotate()
-      .resize({
-        width: size,
-        withoutEnlargement: true,
-      });
+  const cache = new Map<
+    number,
+    {
+      webp: { data: Buffer; width: number; height: number };
+      avif: { data: Buffer; width: number; height: number };
+    }
+  >();
 
-    const [avif, webp] = await Promise.all([
-      resized.clone().avif({ quality: 52, effort: 4 }).toBuffer({ resolveWithObject: true }),
-      resized.clone().webp({ quality: 82, effort: 4 }).toBuffer({ resolveWithObject: true }),
-    ]);
+  for (const size of IMAGE_SIZES) {
+    const targetWidth = Math.min(size, width);
+    let pair = cache.get(targetWidth);
+    if (!pair) {
+      let webp: { data: Buffer; width: number; height: number };
+      if (targetWidth === width) {
+        webp = { data: input.buffer, width, height };
+      } else {
+        const webpOutput = await sharp(input.buffer)
+          .rotate()
+          .resize({ width: size, withoutEnlargement: true })
+          .webp({ quality: 82, effort: 2 })
+          .toBuffer({ resolveWithObject: true });
+        webp = {
+          data: webpOutput.data,
+          width: webpOutput.info.width,
+          height: webpOutput.info.height,
+        };
+      }
+
+      const avifOutput = await sharp(input.buffer)
+        .rotate()
+        .resize({ width: size, withoutEnlargement: true })
+        .avif({ quality: 50, effort: 2 })
+        .toBuffer({ resolveWithObject: true });
+
+      pair = {
+        webp,
+        avif: {
+          data: avifOutput.data,
+          width: avifOutput.info.width,
+          height: avifOutput.info.height,
+        },
+      };
+      cache.set(targetWidth, pair);
+    }
 
     const avifKey = `${prefix}/${size}.avif`;
     const webpKey = `${prefix}/${size}.webp`;
-
     files.push(
-      { key: avifKey, body: avif.data, contentType: "image/avif" },
-      { key: webpKey, body: webp.data, contentType: "image/webp" },
+      { key: avifKey, body: pair.avif.data, contentType: "image/avif" },
+      { key: webpKey, body: pair.webp.data, contentType: "image/webp" },
     );
-
     variants[String(size)] = {
-      avif: variant(
-        input.publicBaseUrl,
-        avifKey,
-        avif.info.width,
-        avif.info.height,
-        "avif",
-      ),
-      webp: variant(
-        input.publicBaseUrl,
-        webpKey,
-        webp.info.width,
-        webp.info.height,
-        "webp",
-      ),
+      avif: variant(baseUrl, avifKey, pair.avif.width, pair.avif.height, "avif"),
+      webp: variant(baseUrl, webpKey, pair.webp.width, pair.webp.height, "webp"),
     };
   }
 
   return {
-    imageId,
-    r2Key: originalKey,
-    baseUrl: input.publicBaseUrl.replace(/\/+$/, ""),
-    width: original.info.width,
-    height: original.info.height,
+    r2Key: originalImageKey(input.productId, input.imageId),
+    width,
+    height,
     blurHash,
     variants,
     files,
   };
-}
-
-export function imageKeys(productId: string, imageId: string): string[] {
-  const prefix = `products/${productId}/${imageId}`;
-  return [
-    `${prefix}/original.webp`,
-    ...IMAGE_SIZES.flatMap((size) => [
-      `${prefix}/${size}.avif`,
-      `${prefix}/${size}.webp`,
-    ]),
-  ];
 }

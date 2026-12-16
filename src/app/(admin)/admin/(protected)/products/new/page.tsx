@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasPermission } from "@/modules/auth/permissions";
 import { requireCurrentPermission } from "@/modules/auth/server";
 import { listCategories } from "@/modules/catalog/service";
 import { ProductCreateForm } from "@/components/admin/product-create-form";
@@ -6,17 +7,18 @@ import { ProductCreateForm } from "@/components/admin/product-create-form";
 export const dynamic = "force-dynamic";
 
 export default async function NewProductPage() {
-  await requireCurrentPermission("products.manage");
+  const user = await requireCurrentPermission("products.manage");
   const categories = await listCategories();
+  const canUpload = hasPermission(user.role, "products.images");
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main className="mx-auto max-w-3xl px-4 pb-8 pt-6 sm:px-6 sm:py-10">
       <Link href="/admin/products" className="text-sm underline">
         ← Products
       </Link>
-      <h1 className="mt-4 font-display text-4xl">New product</h1>
+      <h1 className="mt-4 font-display text-4xl">Add product</h1>
       <p className="mt-2 text-sm text-ink/60">
-        Create a draft, then add variants and images on the edit screen.
+        Add photos and the basics. Publish now, or save as a draft and finish later.
       </p>
 
       {categories.length === 0 ? (
@@ -30,7 +32,7 @@ export default async function NewProductPage() {
           </p>
         </div>
       ) : (
-        <ProductCreateForm categories={categories} />
+        <ProductCreateForm categories={categories} canUpload={canUpload} />
       )}
     </main>
   );

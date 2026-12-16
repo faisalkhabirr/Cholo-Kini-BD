@@ -4,12 +4,19 @@ import { env } from "@/lib/env";
 import { runEmailOutboxJob } from "./jobs/email";
 import { runOrderExpiryJob, runShipDeadlineAlertJob } from "./jobs/expiry";
 import { runInventoryReconciliationJob } from "./jobs/reconcile";
+import {
+  IMAGE_PROCESSING_QUEUE,
+  IMAGE_QUEUE_OPTIONS,
+  runImageProcessingJob,
+  type ImageProcessingJob,
+} from "./jobs/images";
 
 const QUEUES = {
   expire: "orders.expire-due",
   alerts: "orders.ship-deadline-alerts",
   reconcile: "inventory.reconcile",
   email: "emails.send",
+  images: IMAGE_PROCESSING_QUEUE,
 } as const;
 
 async function main() {
@@ -25,7 +32,10 @@ async function main() {
   await boss.start();
 
   for (const queue of Object.values(QUEUES)) {
-    await boss.createQueue(queue);
+    await boss.createQueue(
+      queue,
+      queue === IMAGE_PROCESSING_QUEUE ? IMAGE_QUEUE_OPTIONS : undefined,
+    );
   }
 
   await boss.schedule(QUEUES.expire, "*/5 * * * *", null, {
@@ -61,9 +71,19 @@ async function main() {
     await runEmailOutboxJob();
     return jobs.length;
   });
+  await boss.work<ImageProcessingJob, number>(
+    IMAGE_PROCESSING_QUEUE,
+    { batchSize: 1, localConcurrency: 1 },
+    async (jobs) => {
+      for (const job of jobs) {
+        await runImageProcessingJob(job.data);
+      }
+      return jobs.length;
+    },
+  );
 
   console.log(
-    "Worker started: order expiry every 5 min, dispatch alerts every 15 min, email outbox every minute, inventory reconciliation daily at 02:00 Asia/Dhaka.",
+    "Worker started: order expiry every 5 min, dispatch alerts every 15 min, email outbox every minute, inventory reconciliation daily at 02:00 Asia/Dhaka, image variants in background.",
   );
 
   let stopping = false;
