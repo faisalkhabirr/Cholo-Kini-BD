@@ -46,7 +46,7 @@ export function AdminHeader({ user }: { user: PublicUser }) {
 
   return (
     <header className="admin-brand-bar sticky top-0 z-40 bg-brand text-ink shadow-sm print:hidden">
-      <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-1.5 px-3 sm:gap-2 sm:px-6 lg:min-h-18">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-1.5 px-3 sm:min-h-20 sm:gap-2 sm:px-6">
         <Link
           href="/admin"
           aria-label="ThreeCart staff home"
@@ -57,11 +57,8 @@ export function AdminHeader({ user }: { user: PublicUser }) {
             alt="ThreeCart"
             width={393}
             height={113}
-            className="h-9 w-auto sm:h-10"
+            className="h-10 w-auto sm:h-12"
           />
-          <span className="hidden rounded-full bg-ink/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink sm:inline">
-            Staff
-          </span>
         </Link>
 
         <nav
@@ -75,7 +72,7 @@ export function AdminHeader({ user }: { user: PublicUser }) {
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium transition-colors ${focusRing} ${
+                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2 text-[13px] font-medium transition-colors ${focusRing} ${
                   active
                     ? "bg-ink text-brand"
                     : "text-ink hover:bg-ink/10"
@@ -99,7 +96,7 @@ export function AdminHeader({ user }: { user: PublicUser }) {
             aria-label="Open admin menu"
             aria-expanded={menuOpen}
             aria-controls="admin-mobile-menu"
-            className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-ink/30 bg-surface/70 px-2.5 text-sm font-medium text-ink lg:hidden ${focusRing}`}
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-ink/50 bg-surface/70 px-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface lg:hidden ${focusRing}`}
           >
             <svg
               aria-hidden="true"
@@ -134,12 +131,12 @@ export function AdminHeader({ user }: { user: PublicUser }) {
             className="absolute inset-y-0 right-0 flex w-[min(21rem,calc(100vw-2rem))] flex-col bg-surface text-ink shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-line bg-brand px-4 py-3 text-ink">
-              <span className="font-display text-2xl">Menu</span>
+              <span className="font-display text-2xl">Staff menu</span>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-ink/30 bg-surface/70 px-4 text-sm font-medium text-ink ${focusRing}`}
+                className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-ink/50 bg-surface/70 px-4 text-sm font-medium text-ink transition-colors hover:bg-surface ${focusRing}`}
               >
                 Close
               </button>
