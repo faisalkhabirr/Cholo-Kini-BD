@@ -18,6 +18,7 @@ import {
   productImages,
   products,
   productVariants,
+  stockLedger,
 } from "@/db/schema/index";
 import { recordAudit } from "@/modules/audit/service";
 import type { PublicUser } from "@/modules/auth/service";
@@ -54,6 +55,8 @@ export type AdminProductSummary = {
   isFeatured: boolean;
   categoryId: string;
   categoryName: string | null;
+  inStock: boolean;
+  availableStock: number;
   updatedAt: Date;
 };
 
@@ -366,6 +369,18 @@ export async function listProductsAdmin(input: {
       isFeatured: products.isFeatured,
       categoryId: products.categoryId,
       categoryName: categories.name,
+      availableStock: sql<number>`coalesce((
+        select sum(inv.available)
+        from product_variants pv
+        join inventory inv on inv.variant_id = pv.id
+        where pv.product_id = ${products.id} and pv.is_active
+      ), 0)::int`,
+      inStock: sql<boolean>`coalesce((
+        select sum(inv.available)
+        from product_variants pv
+        join inventory inv on inv.variant_id = pv.id
+        where pv.product_id = ${products.id} and pv.is_active
+      ), 0) > 0`,
       updatedAt: products.updatedAt,
     })
     .from(products)
@@ -557,6 +572,9 @@ export async function createProduct(
       })
       .returning();
 
+    const initialStockQty =
+      input.availability?.inStock === true ? input.availability.stockQty : 0;
+
     for (const [variantIndex, variant] of input.variants.entries()) {
       const [createdVariant] = await tx
         .insert(productVariants)
@@ -575,12 +593,26 @@ export async function createProduct(
         })
         .returning();
 
+      const openingQty = variantIndex === 0 ? initialStockQty : 0;
       await tx.insert(inventory).values({
         variantId: createdVariant.id,
-        onHand: 0,
+        onHand: openingQty,
         reserved: 0,
         lowStockThreshold: 5,
       });
+
+      if (openingQty > 0) {
+        await tx.insert(stockLedger).values({
+          variantId: createdVariant.id,
+          type: "initial",
+          qty: openingQty,
+          onHandDelta: openingQty,
+          reservedDelta: 0,
+          reason: "Initial stock on product creation",
+          actorId: actor.id,
+          idempotencyKey: `initial:${createdVariant.id}`,
+        });
+      }
     }
 
     return created;

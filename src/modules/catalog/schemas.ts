@@ -40,6 +40,28 @@ export const variantInputSchema = z.object({
 
 export const variantUpdateSchema = variantInputSchema.partial();
 
+export const productAvailabilitySchema = z
+  .object({
+    inStock: z.boolean().default(false),
+    stockQty: z.number().int().min(0).max(1_000_000).default(0),
+  })
+  .superRefine((value, ctx) => {
+    if (value.inStock && value.stockQty < 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stockQty"],
+        message: "Enter at least 1 unit for an in-stock product.",
+      });
+    }
+    if (!value.inStock && value.stockQty !== 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["stockQty"],
+        message: "Stock quantity must be 0 when the product is out of stock.",
+      });
+    }
+  });
+
 export const productCreateSchema = z.object({
   name: z.string().trim().min(1).max(200),
   slug: slug.optional(),
@@ -50,6 +72,7 @@ export const productCreateSchema = z.object({
   isFeatured: z.boolean().default(false),
   seoTitle: z.string().trim().max(200).optional(),
   seoDescription: z.string().trim().max(500).optional(),
+  availability: productAvailabilitySchema.optional(),
   variants: z.array(variantInputSchema).min(1, "At least one variant is required."),
 });
 

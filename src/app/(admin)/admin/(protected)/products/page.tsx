@@ -97,12 +97,13 @@ export default async function AdminProductsPage({
       </form>
 
       <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-surface">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-line bg-sand/40 text-xs uppercase tracking-wide text-ink/60">
             <tr>
               <th className="px-4 py-3">Product</th>
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Availability</th>
               <th className="px-4 py-3">Featured</th>
               <th className="px-4 py-3">Updated</th>
               <th className="px-4 py-3" />
@@ -111,7 +112,7 @@ export default async function AdminProductsPage({
           <tbody>
             {products.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-ink/60">
+                <td colSpan={7} className="px-4 py-10 text-center text-ink/60">
                   No products yet.
                 </td>
               </tr>
@@ -126,6 +127,19 @@ export default async function AdminProductsPage({
                   <td className="px-4 py-3">
                     <span className="rounded-full border border-line px-2 py-1 text-xs">
                       {product.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-full border px-2 py-1 text-xs font-medium ${
+                        product.inStock
+                          ? "border-success/30 bg-success/5 text-success"
+                          : "border-danger/30 bg-danger/5 text-danger"
+                      }`}
+                    >
+                      {product.inStock
+                        ? `In stock · ${product.availableStock}`
+                        : "Out of stock"}
                     </span>
                   </td>
                   <td className="px-4 py-3">{product.isFeatured ? "Yes" : "—"}</td>

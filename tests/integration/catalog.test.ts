@@ -11,6 +11,7 @@ import {
   deleteProduct,
   deleteProductImage,
   getProductAdmin,
+  listProductsAdmin,
   publishProduct,
   reorderProductImages,
   updateProduct,
@@ -111,6 +112,10 @@ async function createTestProduct() {
 
 async function cleanupTestRows() {
   if (productId) {
+    await pool!.query(
+      `delete from stock_ledger where variant_id in (select id from product_variants where product_id = $1)`,
+      [productId],
+    );
     await pool!.query(`delete from products where id = $1`, [productId]);
     productId = null;
   }
@@ -310,6 +315,83 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
         actor,
       ),
     ).rejects.toMatchObject({ code: "SKU_EXISTS" });
+  });
+
+  it("sets opening availability and writes an initial stock ledger row", async () => {
+    const category = await createTestCategory();
+    const suffix = randomUUID().slice(0, 8);
+    const created = await createProduct(
+      {
+        name: `Stocked Product ${suffix}`,
+        slug: `stocked-product-${suffix}`,
+        categoryId: category.id,
+        isFeatured: false,
+        availability: { inStock: true, stockQty: 7 },
+        variants: [
+          {
+            title: "Default",
+            options: {},
+            priceMinor: 10000,
+            weightGrams: 0,
+            isActive: true,
+            sortOrder: 0,
+          },
+        ],
+      },
+      actor,
+    );
+    productId = created.id;
+    expect(created.variants[0]).toMatchObject({ onHand: 7, reserved: 0, available: 7 });
+    const ledger = await pool!.query<{
+      type: string;
+      qty: number;
+      on_hand_delta: number;
+      reason: string;
+      actor_id: string | null;
+    }>(
+      `select type, qty, on_hand_delta, reason, actor_id from stock_ledger where variant_id = $1`,
+      [created.variants[0]!.id],
+    );
+    expect(ledger.rows).toEqual([
+      {
+        type: "initial",
+        qty: 7,
+        on_hand_delta: 7,
+        reason: "Initial stock on product creation",
+        actor_id: actor.id,
+      },
+    ]);
+
+    const listed = await listProductsAdmin({ q: `Stocked Product ${suffix}` });
+    expect(listed[0]).toMatchObject({ inStock: true, availableStock: 7 });
+
+    const draftProduct = await createProduct(
+      {
+        name: `Unstocked Product ${suffix}`,
+        slug: `unstocked-product-${suffix}`,
+        categoryId: category.id,
+        isFeatured: false,
+        variants: [
+          {
+            title: "Default",
+            options: {},
+            priceMinor: 10000,
+            weightGrams: 0,
+            isActive: true,
+            sortOrder: 0,
+          },
+        ],
+      },
+      actor,
+    );
+    expect(draftProduct.variants[0]).toMatchObject({
+      onHand: 0,
+      reserved: 0,
+      available: 0,
+    });
+    const draftListed = await listProductsAdmin({ q: `Unstocked Product ${suffix}` });
+    expect(draftListed[0]).toMatchObject({ inStock: false, availableStock: 0 });
+    await pool!.query(`delete from products where id = $1`, [draftProduct.id]);
   });
 
   it("generates readable unique SKUs when omitted and leaves existing SKUs untouched", async () => {
