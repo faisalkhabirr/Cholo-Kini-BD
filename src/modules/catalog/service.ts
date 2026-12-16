@@ -23,6 +23,7 @@ import { recordAudit } from "@/modules/audit/service";
 import type { PublicUser } from "@/modules/auth/service";
 import { mediaService } from "@/modules/media/service";
 import type { UploadedImage } from "@/modules/media/types";
+import { revalidateCatalogCache } from "./cache-invalidation";
 import { CatalogError } from "./errors";
 import type {
   CategoryCreateInput,
@@ -254,6 +255,7 @@ export async function createCategory(
     name: category.name,
     slug: category.slug,
   });
+  revalidateCatalogCache();
 
   return category;
 }
@@ -294,6 +296,7 @@ export async function updateCategory(
     name: category.name,
     slug: category.slug,
   });
+  revalidateCatalogCache();
 
   return category;
 }
@@ -325,6 +328,7 @@ export async function deleteCategory(id: string, actor: PublicUser) {
 
   await db.delete(categories).where(eq(categories.id, id));
   await audit(actor, "category.deleted", "category", id);
+  revalidateCatalogCache();
 }
 
 export async function listProductsAdmin(input: {
@@ -544,6 +548,7 @@ export async function createProduct(
     name: product.name,
     slug: product.slug,
   });
+  revalidateCatalogCache();
 
   return getProductAdmin(product.id);
 }
@@ -580,6 +585,7 @@ export async function updateProduct(
     name: input.name,
     slug: input.slug,
   });
+  revalidateCatalogCache();
 
   return getProductAdmin(id);
 }
@@ -615,6 +621,7 @@ export async function publishProduct(id: string, actor: PublicUser) {
     .where(eq(products.id, id));
 
   await audit(actor, "product.published", "product", id);
+  revalidateCatalogCache();
   return getProductAdmin(id);
 }
 
@@ -630,6 +637,7 @@ export async function archiveProduct(id: string, actor: PublicUser) {
     .where(eq(products.id, id));
 
   await audit(actor, "product.archived", "product", id);
+  revalidateCatalogCache();
   return getProductAdmin(id);
 }
 
@@ -683,6 +691,7 @@ export async function deleteProduct(
   }
 
   await audit(actor, "product.deleted", "product", id);
+  revalidateCatalogCache();
 }
 
 export async function createVariant(
@@ -750,6 +759,7 @@ export async function createVariant(
     productId,
     sku: variant.sku,
   });
+  revalidateCatalogCache();
 
   return variant;
 }
@@ -836,6 +846,7 @@ export async function updateVariant(
     productId,
     sku: updated.sku,
   });
+  revalidateCatalogCache();
 
   return updated;
 }
@@ -883,6 +894,7 @@ export async function deleteVariant(
   }
 
   await audit(actor, "variant.deleted", "variant", variantId, { productId });
+  revalidateCatalogCache();
 }
 
 export async function uploadProductImages(input: {
@@ -953,6 +965,7 @@ export async function uploadProductImages(input: {
   await audit(input.actor, "product_images.uploaded", "product", input.productId, {
     count: uploadedIds.length,
   });
+  revalidateCatalogCache();
 
   return getProductAdmin(input.productId);
 }
@@ -994,6 +1007,7 @@ export async function reorderProductImages(input: {
   });
 
   await audit(input.actor, "product_images.reordered", "product", input.productId);
+  revalidateCatalogCache();
   return getProductAdmin(input.productId);
 }
 
@@ -1056,6 +1070,7 @@ export async function updateProductImage(input: {
   await audit(input.actor, "product_image.updated", "product_image", input.imageId, {
     productId: input.productId,
   });
+  revalidateCatalogCache();
 
   return getProductAdmin(input.productId);
 }
@@ -1111,6 +1126,7 @@ export async function deleteProductImage(input: {
   await audit(input.actor, "product_image.deleted", "product_image", input.imageId, {
     productId: input.productId,
   });
+  revalidateCatalogCache();
 
   return getProductAdmin(input.productId);
 }

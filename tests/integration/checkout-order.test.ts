@@ -471,7 +471,11 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
         }),
         meta: { ip: null, userAgent: "vitest" },
       }),
-    ).rejects.toMatchObject({ code: "OUT_OF_STOCK", status: 409 });
+    ).rejects.toMatchObject({
+      code: "OUT_OF_STOCK",
+      status: 409,
+      message: expect.stringContaining(`Order product ${suffix} just went out of stock`),
+    });
 
     const { rows } = await pool!.query<{ count: number }>(
       `select count(*)::int as count from orders where idempotency_key = $1`,

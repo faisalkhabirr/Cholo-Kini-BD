@@ -23,6 +23,7 @@ import { verifyOrderAccessKey } from "@/lib/order-access-key";
 import { maskBdPhone, normalizeBdPhone } from "@/lib/phone";
 import { sendPurchaseAnalytics } from "@/modules/analytics/purchase";
 import { recordAudit } from "@/modules/audit/service";
+import { revalidateCatalogCache } from "@/modules/catalog/cache-invalidation";
 import { hasPermission } from "@/modules/auth/permissions";
 import type { PublicUser } from "@/modules/auth/service";
 import { hasCityShippingMismatch, type ShippingMethod } from "@/lib/shipping";
@@ -870,6 +871,15 @@ export async function transitionOrder(
     userAgent: input.meta?.userAgent ?? null,
   });
 
+  if (
+    input.toStatus === "cancelled" ||
+    input.toStatus === "expired" ||
+    input.toStatus === "shipped" ||
+    input.toStatus === "returned"
+  ) {
+    revalidateCatalogCache();
+  }
+
   if (input.toStatus === "confirmed") {
     void sendPurchaseAnalytics(input.orderId).catch((error) => {
       console.error(
@@ -1034,6 +1044,7 @@ export async function expireOrderSystem(input: {
     before: { status: input.expectedStatus },
     after: { status: "expired", reason: input.reason, system: true },
   });
+  revalidateCatalogCache();
 
   return true;
 }

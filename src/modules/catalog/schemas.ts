@@ -75,6 +75,10 @@ export const publicProductQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(48).default(12),
 });
 
+export const variantAvailabilityRequestSchema = z.object({
+  variantIds: z.array(z.string().uuid()).min(1).max(20),
+});
+
 export const productListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).optional(),

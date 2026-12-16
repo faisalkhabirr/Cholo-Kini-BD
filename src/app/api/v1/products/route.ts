@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const result = await getCachedProductList(query);
     return NextResponse.json(
       { data: result.items, meta: { total: result.total, page: result.page, pageSize: result.pageSize, pageCount: result.pageCount } },
-      { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } },
+      { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
     return handleApiError(error, "/api/v1/products");

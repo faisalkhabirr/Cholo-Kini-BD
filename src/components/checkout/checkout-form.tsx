@@ -219,11 +219,15 @@ export function CheckoutForm() {
       const body = (await response.json()) as {
         data?: { orderNumber: string; redirectTo?: string };
         detail?: string;
+        code?: string;
       };
 
       if (!response.ok || !body.data) {
         setOrderError(body.detail ?? "Could not place the order. Please try again.");
         if (response.status < 500) idempotencyKeyRef.current = null;
+        if (body.code === "OUT_OF_STOCK" || body.code === "CART_ITEM_UNAVAILABLE") {
+          setQuoteReload((value) => value + 1);
+        }
         return;
       }
 

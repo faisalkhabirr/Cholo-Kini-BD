@@ -10,6 +10,7 @@ import {
   users,
 } from "@/db/schema/index";
 import { recordAudit } from "@/modules/audit/service";
+import { revalidateCatalogCache } from "@/modules/catalog/cache-invalidation";
 import { hasPermission } from "@/modules/auth/permissions";
 import type { PublicUser } from "@/modules/auth/service";
 import { InventoryError } from "./errors";
@@ -534,6 +535,8 @@ export async function adjustStock(input: {
       ip: input.meta?.ip ?? null,
       userAgent: input.meta?.userAgent ?? null,
     });
+
+    revalidateCatalogCache();
 
     return {
       duplicate: false,

@@ -490,6 +490,43 @@ export async function getPublicCheckoutVariants(
   }));
 }
 
+export async function getPublicVariantAvailability(
+  variantIds: string[],
+): Promise<{ variants: Array<{ variantId: string; inStock: boolean }> }> {
+  const uniqueIds = [...new Set(variantIds)];
+  if (uniqueIds.length === 0) return { variants: [] };
+
+  const rows = await db
+    .select({
+      variantId: productVariants.id,
+      available: inventory.available,
+      variantActive: productVariants.isActive,
+      productStatus: products.status,
+      deletedAt: products.deletedAt,
+    })
+    .from(productVariants)
+    .innerJoin(products, eq(productVariants.productId, products.id))
+    .leftJoin(inventory, eq(inventory.variantId, productVariants.id))
+    .where(inArray(productVariants.id, uniqueIds));
+
+  const byId = new Map(rows.map((row) => [row.variantId, row]));
+  return {
+    variants: uniqueIds.map((variantId) => {
+      const row = byId.get(variantId);
+      return {
+        variantId,
+        inStock: Boolean(
+          row &&
+            row.variantActive &&
+            row.productStatus === "ACTIVE" &&
+            !row.deletedAt &&
+            (row.available ?? 0) > 0,
+        ),
+      };
+    }),
+  };
+}
+
 export async function listSitemapEntries() {
   const [productRows, categoryRows] = await Promise.all([
     db

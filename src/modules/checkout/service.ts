@@ -16,6 +16,7 @@ import {
   shippingMethodLabel,
   type ShippingMethod,
 } from "@/lib/shipping";
+import { revalidateCatalogCache } from "@/modules/catalog/cache-invalidation";
 import { getPublicCheckoutVariants } from "@/modules/catalog/public";
 import { notifyOrderEvent } from "@/modules/orders/realtime";
 import { CheckoutError } from "./errors";
@@ -219,6 +220,14 @@ function unwrapPgError(error: unknown): { code?: string; constraint?: string } {
   return {};
 }
 
+function outOfStockDetail(lines: Array<{ productName: string }>): string {
+  const names = [...new Set(lines.map((line) => line.productName))];
+  if (names.length === 1) {
+    return `${names[0]} just went out of stock. Remove it from your cart and try again.`;
+  }
+  return `These items just went out of stock: ${names.join(", ")}. Remove them and try again.`;
+}
+
 export async function createOrder(input: CreateOrderInput): Promise<CreateOrderResult> {
   const accessKey = deriveOrderAccessKey(input.idempotencyKey);
   const accessKeyHash = hashOrderAccessKey(accessKey);
@@ -250,11 +259,12 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     shippingMethod: input.shippingMethod,
   });
 
-  if (quote.lines.some((line) => !line.inStock)) {
+  const unavailableLines = quote.lines.filter((line) => !line.inStock);
+  if (unavailableLines.length > 0) {
     throw new CheckoutError(
       "OUT_OF_STOCK",
       409,
-      "One or more items are out of stock. Remove them and try again.",
+      outOfStockDetail(unavailableLines),
     );
   }
 
@@ -367,7 +377,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
           throw new CheckoutError(
             "OUT_OF_STOCK",
             409,
-            "One or more items just sold out. Remove them and try again.",
+            outOfStockDetail([line]),
           );
         }
 
@@ -429,6 +439,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       status: createdOrder.status,
       previousStatus: null,
     });
+    revalidateCatalogCache();
 
     return toOrderResult(createdOrder, true);
   } catch (error) {

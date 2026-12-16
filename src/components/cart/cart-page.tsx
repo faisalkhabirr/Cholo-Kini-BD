@@ -6,6 +6,7 @@ import { formatBdt } from "@/lib/money";
 import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import { cartSubtotal, useCartStore } from "./cart-store";
+import { useCartAvailability } from "./use-cart-availability";
 
 export function CartPageView() {
   const items = useCartStore((state) => state.items);
@@ -13,6 +14,8 @@ export function CartPageView() {
   const setQty = useCartStore((state) => state.setQty);
   const removeItem = useCartStore((state) => state.removeItem);
   const clear = useCartStore((state) => state.clear);
+  const { unavailable } = useCartAvailability(items);
+  const hasUnavailable = items.some((item) => unavailable[item.variantId]);
 
   if (!hasHydrated) {
     return (
@@ -88,6 +91,11 @@ export function CartPageView() {
                   <p className="mt-1 text-xs text-ink/60">
                     {formatBdt(item.priceMinor)} each
                   </p>
+                  {unavailable[item.variantId] ? (
+                    <p role="status" className="mt-1 text-xs font-medium text-danger">
+                      Out of stock — remove this item to checkout
+                    </p>
+                  ) : null}
                 </div>
                 <p className="shrink-0 text-sm font-medium">
                   {formatBdt(item.priceMinor * item.qty)}
@@ -141,12 +149,26 @@ export function CartPageView() {
           Choose Inside CTG or Outside CTG delivery at checkout.
         </p>
 
-        <Link
-          href="/checkout"
-          className="mt-5 flex h-12 items-center justify-center rounded-full bg-ink text-sm font-medium text-paper"
-        >
-          Continue to checkout
-        </Link>
+        {hasUnavailable ? (
+          <>
+            <p role="alert" className="mt-4 rounded-lg border border-danger/30 bg-danger/5 p-3 text-xs text-danger">
+              Some items are out of stock. Remove them to continue to checkout.
+            </p>
+            <span
+              aria-disabled="true"
+              className="mt-3 flex h-12 cursor-not-allowed items-center justify-center rounded-full bg-ink/40 text-sm font-medium text-paper"
+            >
+              Continue to checkout
+            </span>
+          </>
+        ) : (
+          <Link
+            href="/checkout"
+            className="mt-5 flex h-12 items-center justify-center rounded-full bg-ink text-sm font-medium text-paper"
+          >
+            Continue to checkout
+          </Link>
+        )}
         <Link
           href="/shop"
           className="mt-1 flex h-11 items-center justify-center text-sm underline"

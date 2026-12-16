@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import {
   getProductAvailability,
   getPublicProductBySlug,
+  getPublicVariantAvailability,
   listActiveBanners,
   listBrands,
   listPublicCategories,
@@ -234,6 +235,26 @@ describe.skipIf(!runIntegration)("public storefront queries", () => {
     expect(availability?.variants).toHaveLength(2);
     for (const variant of availability!.variants) {
       expect(Object.keys(variant).sort()).toEqual(["id", "inStock"]);
+    }
+  });
+
+  it("returns bulk variant availability as booleans only", async () => {
+    const result = await getPublicVariantAvailability([
+      ids.variantA1,
+      ids.variantA2,
+      ids.variantB,
+      ids.variantDraft,
+      randomUUID(),
+    ]);
+    expect(result.variants).toEqual([
+      { variantId: ids.variantA1, inStock: true },
+      { variantId: ids.variantA2, inStock: false },
+      { variantId: ids.variantB, inStock: false },
+      { variantId: ids.variantDraft, inStock: false },
+      { variantId: expect.any(String), inStock: false },
+    ]);
+    for (const variant of result.variants) {
+      expect(Object.keys(variant).sort()).toEqual(["inStock", "variantId"]);
     }
   });
 

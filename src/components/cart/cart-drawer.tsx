@@ -8,6 +8,7 @@ import { formatBdt } from "@/lib/money";
 import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import { cartSubtotal, useCartStore } from "./cart-store";
+import { useCartAvailability } from "./use-cart-availability";
 
 export function CartDrawer() {
   const items = useCartStore((state) => state.items);
@@ -17,6 +18,8 @@ export function CartDrawer() {
   const removeItem = useCartStore((state) => state.removeItem);
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const { unavailable } = useCartAvailability(items, isOpen);
+  const hasUnavailable = items.some((item) => unavailable[item.variantId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -129,6 +132,11 @@ export function CartDrawer() {
                           {displayVariantTitle(item.variantTitle)}
                         </p>
                       ) : null}
+                      {unavailable[item.variantId] ? (
+                        <p role="status" className="mt-1 text-xs font-medium text-danger">
+                          Out of stock — remove to checkout
+                        </p>
+                      ) : null}
                     </div>
                     <p className="shrink-0 text-sm font-medium">
                       {formatBdt(item.priceMinor * item.qty)}
@@ -182,13 +190,27 @@ export function CartDrawer() {
             <p className="mt-1 text-xs text-ink/60">
               Delivery is calculated at checkout. Every order is confirmed by phone.
             </p>
-            <Link
-              href="/checkout"
-              onClick={closeCart}
-              className="mt-4 flex h-12 items-center justify-center rounded-full bg-ink text-sm font-medium text-paper"
-            >
-              Checkout
-            </Link>
+            {hasUnavailable ? (
+              <>
+                <p role="alert" className="mt-3 rounded-lg border border-danger/30 bg-danger/5 p-3 text-xs text-danger">
+                  Remove out-of-stock items to continue.
+                </p>
+                <span
+                  aria-disabled="true"
+                  className="mt-3 flex h-12 cursor-not-allowed items-center justify-center rounded-full bg-ink/40 text-sm font-medium text-paper"
+                >
+                  Checkout
+                </span>
+              </>
+            ) : (
+              <Link
+                href="/checkout"
+                onClick={closeCart}
+                className="mt-4 flex h-12 items-center justify-center rounded-full bg-ink text-sm font-medium text-paper"
+              >
+                Checkout
+              </Link>
+            )}
           </div>
         ) : null}
       </div>
