@@ -105,6 +105,65 @@ function toPublicUser(user: PublicUserSource, mustChangePassword = false): Publi
   };
 }
 
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Insert a user using only the pre-0007 columns. Drizzle's typed insert()
+ * includes every schema column (even omitted/default ones) in the column list,
+ * which would fail if the new must_change_password column is not applied yet.
+ */
+async function insertLegacyUser(
+  tx: DbTransaction,
+  input: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: StaffRole;
+    status: "INVITED" | "ACTIVE" | "SUSPENDED";
+    twoFactorSecretEncrypted: string | null;
+    twoFactorEnabled: boolean;
+    recoveryCodesEncrypted: string | null;
+  },
+): Promise<PublicUserSource> {
+  const result = await tx.execute(sql`
+    insert into "users" (
+      "name",
+      "email",
+      "email_verified",
+      "password_hash",
+      "role",
+      "status",
+      "two_factor_secret_encrypted",
+      "two_factor_enabled",
+      "recovery_codes_encrypted"
+    ) values (
+      ${input.name},
+      ${input.email},
+      true,
+      ${input.passwordHash},
+      ${input.role},
+      ${input.status},
+      ${input.twoFactorSecretEncrypted},
+      ${input.twoFactorEnabled},
+      ${input.recoveryCodesEncrypted}
+    )
+    returning
+      "id",
+      "name",
+      "email",
+      "role",
+      "status",
+      "two_factor_enabled" as "twoFactorEnabled",
+      "last_login_at" as "lastLoginAt"
+  `);
+  const rows = (result as unknown as { rows?: PublicUserSource[] }).rows ?? [];
+  const row = rows[0];
+  if (!row) {
+    throw new AuthError("CREATE_FAILED", 500, "Could not create the user.");
+  }
+  return row;
+}
+
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
@@ -516,22 +575,18 @@ export async function createOwner(input: {
     const recoveryCodes = generateRecoveryCodes();
     const passwordHash = await hashPassword(input.password);
 
-    const [created] = await tx
-      .insert(users)
-      .values({
-        name: input.name,
-        email,
-        emailVerified: true,
-        passwordHash,
-        role: "OWNER",
-        status: "ACTIVE",
-        twoFactorSecretEncrypted: encryptSecret(secret),
-        twoFactorEnabled: true,
-        recoveryCodesEncrypted: encryptSecret(
-          JSON.stringify(recoveryCodes.map(hashRecoveryCode)),
-        ),
-      })
-      .returning(publicUserColumns);
+    const created = await insertLegacyUser(tx, {
+      name: input.name,
+      email,
+      passwordHash,
+      role: "OWNER",
+      status: "ACTIVE",
+      twoFactorSecretEncrypted: encryptSecret(secret),
+      twoFactorEnabled: true,
+      recoveryCodesEncrypted: encryptSecret(
+        JSON.stringify(recoveryCodes.map(hashRecoveryCode)),
+      ),
+    });
 
     return { created, secret, recoveryCodes };
   });
@@ -630,22 +685,18 @@ export async function acceptInvitation(input: {
   const email = normalizeEmail(invitation.email);
 
   const created = await db.transaction(async (tx) => {
-    const [user] = await tx
-      .insert(users)
-      .values({
-        name: input.name.trim(),
-        email,
-        emailVerified: true,
-        passwordHash,
-        role: invitation.role,
-        status: "ACTIVE",
-        twoFactorSecretEncrypted: encryptSecret(secret),
-        twoFactorEnabled: true,
-        recoveryCodesEncrypted: encryptSecret(
-          JSON.stringify(recoveryCodes.map(hashRecoveryCode)),
-        ),
-      })
-      .returning(publicUserColumns);
+    const user = await insertLegacyUser(tx, {
+      name: input.name.trim(),
+      email,
+      passwordHash,
+      role: invitation.role,
+      status: "ACTIVE",
+      twoFactorSecretEncrypted: encryptSecret(secret),
+      twoFactorEnabled: true,
+      recoveryCodesEncrypted: encryptSecret(
+        JSON.stringify(recoveryCodes.map(hashRecoveryCode)),
+      ),
+    });
 
     await tx
       .update(staffInvitations)
