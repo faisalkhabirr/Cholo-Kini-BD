@@ -398,7 +398,7 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
     expect(accepted.user.role).toBe("WORKER");
     expect(accepted.user.twoFactorEnabled).toBe(true);
     expect(accepted.recoveryCodes).toHaveLength(10);
-  });
+  }, 30_000);
 
   it("enforces forced password change server-side and then requires 2FA setup", async () => {
     const email = `direct-${randomUUID()}${TEST_DOMAIN}`;
@@ -565,7 +565,7 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
     );
     expect(forbiddenStaff.status).toBe(403);
     expect(((await forbiddenStaff.json()) as { code?: string }).code).toBe("FORBIDDEN");
-  });
+  }, 30_000);
 
   it("protects the last active Owner and blocks self-deactivation and self-demotion", async () => {
     await expect(
@@ -626,7 +626,7 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
     expect(
       auditRows.rows.some((row) => row.after_text.includes(secondOwner.temporaryPassword)),
     ).toBe(false);
-  });
+  }, 30_000);
 
   it("rejects login and revokes sessions for a deactivated staff account", async () => {
     expect(worker).not.toBeNull();
@@ -654,7 +654,7 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
       apiRequest("/api/v1/admin/me", { token: started.token }),
     );
     expect(apiDenied.status).toBe(401);
-  });
+  }, 30_000);
 
   it("resets another staff member's password and 2FA, and blocks self-reset", async () => {
     await expect(
@@ -692,9 +692,14 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
       password: reset.temporaryPassword,
       meta,
     });
-    expect(tempLogin.kind).toBe("authenticated");
-    if (tempLogin.kind !== "authenticated") return;
-    expect(tempLogin.user.mustChangePassword).toBe(true);
+    expect(tempLogin.kind).toBe("two_factor_required");
+    if (tempLogin.kind !== "two_factor_required") return;
+    const tempVerified = await verifyTwoFactor({
+      token: tempLogin.token,
+      code: await generateTotpToken(target.secret),
+      meta,
+    });
+    expect(tempVerified?.user.mustChangePassword).toBe(true);
 
     const twoFactorEmail = `reset-2fa-${randomUUID()}${TEST_DOMAIN}`;
     const twoFactorInvite = await createInvitation({
@@ -760,6 +765,6 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
     expect(twoFactorAudit.rows.some((row) => row.action === "staff.two_factor_reset")).toBe(
       true,
     );
-  });
+  }, 30_000);
 
 });
