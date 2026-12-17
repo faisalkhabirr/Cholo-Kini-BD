@@ -7,10 +7,11 @@ import { trapTabKey } from "@/lib/focus-trap";
 import { formatBdt } from "@/lib/money";
 import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
+import { CartNoticeBar } from "./cart-notice-bar";
 import { cartSubtotal, useCartStore } from "./cart-store";
 import { useCartAvailability } from "./use-cart-availability";
 
-export function CartDrawer() {
+export function CartDrawer({ notice }: { notice: string }) {
   const items = useCartStore((state) => state.items);
   const isOpen = useCartStore((state) => state.isOpen);
   const closeCart = useCartStore((state) => state.closeCart);
@@ -79,6 +80,8 @@ export function CartDrawer() {
             Close
           </button>
         </div>
+
+        <CartNoticeBar notice={notice} className="mx-4 mt-3 shrink-0" />
 
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">

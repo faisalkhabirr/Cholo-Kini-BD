@@ -280,6 +280,18 @@ inventory and writes an `initial` stock-ledger row when greater than 0. If it
 is omitted, the legacy `availability.stockQty` applies to the first variant
 only. Color variants use the color name as `title` and `options: { "color": ... }`.
 
+
+Store notice settings:
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/admin/settings/cart-notice` | `settings.manage` | Read the always-visible cart/checkout notice |
+| `PATCH` | `/api/v1/admin/settings/cart-notice` | `settings.manage` | Update the notice text (UTF-8/Bangla supported; max 500 chars) |
+
+The notice is stored in `settings` under `store.cart_notice` and falls back to
+the delivery-charge non-refundable notice until edited. It is rendered on the
+cart page, cart drawer and checkout page.
+
 ### 5.4 Inventory
 
 | Method | Path | Permission | Purpose |

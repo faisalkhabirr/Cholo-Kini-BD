@@ -7,8 +7,14 @@ import { CartHydrator } from "@/components/cart/cart-hydrator";
 import { MiniCart } from "@/components/cart/mini-cart";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { SiteHeader } from "@/components/storefront/site-header";
+import { getCachedCartNotice } from "@/modules/settings/service";
 
-export default function StorefrontLayout({ children }: { children: ReactNode }) {
+export default async function StorefrontLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const cartNotice = await getCachedCartNotice();
   return (
     <div className="storefront-brand min-h-screen bg-page">
       <a
@@ -26,7 +32,7 @@ export default function StorefrontLayout({ children }: { children: ReactNode }) 
         {children}
       </div>
       <SiteFooter />
-      <CartDrawer />
+      <CartDrawer notice={cartNotice} />
       <ConsentBanner />
     </div>
   );

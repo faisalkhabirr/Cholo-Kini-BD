@@ -19,6 +19,7 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<{
   { href: "/admin/categories", label: "Categories", permission: "categories.manage" },
   { href: "/admin/reports", label: "Reports", permission: "reports.view" },
   { href: "/admin/emails", label: "Emails", permission: "emails.manage" },
+  { href: "/admin/settings", label: "Settings", permission: "settings.manage" },
   { href: "/admin/staff", label: "Staff", permission: "staff.manage" },
 ];
 

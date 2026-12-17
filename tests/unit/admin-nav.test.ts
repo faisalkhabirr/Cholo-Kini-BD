@@ -14,11 +14,13 @@ describe("admin navigation", () => {
       "/admin/categories",
       "/admin/reports",
       "/admin/emails",
+      "/admin/settings",
       "/admin/staff",
     ]);
     for (const role of ["MANAGER", "MODERATOR", "WORKER"] as const) {
       const links = getAdminNavLinks(role).map((link) => link.href);
       expect(links).not.toContain("/admin/staff");
+      expect(links).not.toContain("/admin/settings");
     }
     expect(getAdminNavLinks("WORKER").map((link) => link.href)).toEqual([
       "/admin",
