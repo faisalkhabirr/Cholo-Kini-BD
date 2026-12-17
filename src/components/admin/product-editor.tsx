@@ -10,6 +10,12 @@ import {
   readApiError,
   type ApiFieldErrors,
 } from "@/lib/api-error";
+import {
+  MAX_COLOR_NAME_LENGTH,
+  PRODUCT_COLOR_PALETTE,
+  colorSwatchClass,
+  normalizeColorName,
+} from "@/lib/product-colors";
 import type { AdminProduct } from "@/modules/catalog/service";
 import {
   MAX_IMAGES,
@@ -74,12 +80,14 @@ export function ProductEditor({
   const uploadingIdsRef = useRef<Set<string>>(new Set());
   const [newVariant, setNewVariant] = useState({
     sku: "",
+    color: "",
     title: "Default",
     price: "",
     compareAt: "",
   });
   const [newVariantErrors, setNewVariantErrors] = useState<{
     sku?: string;
+    color?: string;
     title?: string;
     price?: string;
     compareAt?: string;
@@ -478,14 +486,34 @@ export function ProductEditor({
     event.preventDefault();
     setError(null);
     setNotice(null);
-    const title = newVariant.title.trim();
+    const color = normalizeColorName(newVariant.color);
+    const rawTitle = newVariant.title.trim();
+    let title = rawTitle || color;
+    if (color && (!title || /^default$/i.test(title))) title = color;
     const priceValue = Number(newVariant.price);
     const priceMinor = Math.round(priceValue * 100);
     const compareValue = newVariant.compareAt.trim()
       ? Number(newVariant.compareAt)
       : null;
     const compareAtMinor = compareValue === null ? null : Math.round(compareValue * 100);
-    const errors: { title?: string; price?: string; compareAt?: string } = {};
+    const errors: {
+      color?: string;
+      title?: string;
+      price?: string;
+      compareAt?: string;
+    } = {};
+    if (color.length > MAX_COLOR_NAME_LENGTH) {
+      errors.color = `Color name must be ${MAX_COLOR_NAME_LENGTH} characters or fewer.`;
+    } else if (
+      color &&
+      product.variants.some(
+        (variant) =>
+          normalizeColorName(variant.options.color ?? "").toLowerCase() ===
+          color.toLowerCase(),
+      )
+    ) {
+      errors.color = "That color already exists on this product.";
+    }
     if (!title) errors.title = "Enter a variant title.";
     if (!newVariant.price.trim() || !Number.isFinite(priceValue) || priceMinor <= 0) {
       errors.price = "Enter a valid price.";
@@ -513,7 +541,7 @@ export function ProductEditor({
         body: JSON.stringify({
           sku: newVariant.sku,
           title,
-          options: {},
+          options: color ? { color } : {},
           priceMinor,
           compareAtPriceMinor: compareAtMinor,
           weightGrams: 0,
@@ -526,6 +554,7 @@ export function ProductEditor({
         const mapped: typeof newVariantErrors = {};
         for (const [key, messages] of Object.entries(parsed.errors)) {
           if (key === "sku") mapped.sku = messages[0];
+          else if (key === "options") mapped.color = messages[0];
           else if (key === "title") mapped.title = messages[0];
           else if (key === "priceMinor") mapped.price = messages[0];
           else if (key === "compareAtPriceMinor") mapped.compareAt = messages[0];
@@ -544,7 +573,13 @@ export function ProductEditor({
         }
         return;
       }
-      setNewVariant({ sku: "", title: "Default", price: "", compareAt: "" });
+      setNewVariant({
+        sku: "",
+        color: "",
+        title: "Default",
+        price: "",
+        compareAt: "",
+      });
       setNewVariantErrors({});
       await reload("variant");
     } catch {
@@ -942,8 +977,13 @@ export function ProductEditor({
       <section className="rounded-xl border border-line bg-surface p-4 sm:p-6">
         <h2 className="text-lg font-medium">Variants</h2>
         <p className="mt-1 text-xs text-ink/60">
-          SKU is an internal code — customers don’t see it.
+          Color is shown to customers. SKU is an internal code — customers don’t see it.
         </p>
+        <datalist id="product-color-presets">
+          {PRODUCT_COLOR_PALETTE.map((color) => (
+            <option key={color.name} value={color.name} />
+          ))}
+        </datalist>
         <div className="mt-4 space-y-3">
           {product.variants.map((variant) => (
             <VariantRow
@@ -961,7 +1001,7 @@ export function ProductEditor({
           <form
             onSubmit={addVariant}
             noValidate
-            className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-5"
+            className="mt-5 grid gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
           >
             <div>
               <input
@@ -984,6 +1024,33 @@ export function ProductEditor({
               {newVariantErrors.sku ? (
                 <p role="alert" className="mt-1 text-xs text-danger">
                   {newVariantErrors.sku}
+                </p>
+              ) : null}
+            </div>
+            <div>
+              <input
+                id="new-variant-color"
+                list="product-color-presets"
+                autoComplete="off"
+                maxLength={MAX_COLOR_NAME_LENGTH}
+                placeholder="Color (optional)"
+                aria-label="Color (optional)"
+                value={newVariant.color}
+                onChange={(event) => {
+                  setNewVariant({ ...newVariant, color: event.target.value });
+                  if (newVariantErrors.color) {
+                    setNewVariantErrors((previous) => ({ ...previous, color: undefined }));
+                  }
+                }}
+                disabled={saving}
+                aria-invalid={Boolean(newVariantErrors.color)}
+                className={`h-11 w-full rounded-lg border px-3 text-base ${
+                  newVariantErrors.color ? "border-danger" : "border-line"
+                }`}
+              />
+              {newVariantErrors.color ? (
+                <p role="alert" className="mt-1 text-xs text-danger">
+                  {newVariantErrors.color}
                 </p>
               ) : null}
             </div>
@@ -1194,13 +1261,26 @@ function VariantRow({
     variant.compareAtPriceMinor === null ? "" : toTaka(variant.compareAtPriceMinor),
   );
   const [active, setActive] = useState(variant.isActive);
-  const [fieldErrors, setFieldErrors] = useState<{ price?: string; compareAt?: string }>({});
+  const [color, setColor] = useState(
+    normalizeColorName(variant.options.color ?? ""),
+  );
+  const [fieldErrors, setFieldErrors] = useState<{
+    price?: string;
+    compareAt?: string;
+    color?: string;
+  }>({});
 
   async function save() {
     const priceValue = Number(price);
     const priceMinor = toMinor(price);
     const compareMinor = compareAt ? toMinor(compareAt) : null;
-    const errors: { price?: string; compareAt?: string } = {};
+    const nextColor = normalizeColorName(color);
+    const oldColor = normalizeColorName(variant.options.color ?? "");
+    const colorChanged = nextColor !== oldColor;
+    const errors: { price?: string; compareAt?: string; color?: string } = {};
+    if (nextColor.length > MAX_COLOR_NAME_LENGTH) {
+      errors.color = `Color name must be ${MAX_COLOR_NAME_LENGTH} characters or fewer.`;
+    }
     if (!price.trim() || !Number.isFinite(priceValue) || priceMinor < 0) {
       errors.price = "Enter a valid price.";
     }
@@ -1210,7 +1290,7 @@ function VariantRow({
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       onError(fieldErrorSummary(errors));
-      const first = errors.price ? "price" : "compareAt";
+      const first = errors.price ? "price" : errors.compareAt ? "compareAt" : "color";
       window.requestAnimationFrame(() => {
         document.getElementById(`variant-${variant.id}-${first}`)?.focus();
       });
@@ -1218,6 +1298,18 @@ function VariantRow({
     }
     setFieldErrors({});
     try {
+      const nextOptions = { ...variant.options };
+      if (nextColor) {
+        nextOptions.color = nextColor;
+      } else {
+        delete nextOptions.color;
+      }
+      const nextTitle = colorChanged
+        ? nextColor ||
+          (variant.title === oldColor || /^default$/i.test(variant.title)
+            ? "Default"
+            : variant.title)
+        : variant.title;
       const response = await fetch(
         `/api/v1/admin/products/${productId}/variants/${variant.id}`,
         {
@@ -1227,20 +1319,24 @@ function VariantRow({
             priceMinor,
             compareAtPriceMinor: compareMinor,
             isActive: active,
+            ...(colorChanged ? { title: nextTitle, options: nextOptions } : {}),
           }),
         },
       );
       if (!response.ok) {
         const parsed = await readApiError(response);
-        const mapped: { price?: string; compareAt?: string } = {};
+        const mapped: { price?: string; compareAt?: string; color?: string } = {};
         for (const [key, messages] of Object.entries(parsed.errors)) {
           if (key === "priceMinor") mapped.price = messages[0];
           if (key === "compareAtPriceMinor") mapped.compareAt = messages[0];
+          if (key === "options" || key.startsWith("options.") || key === "title") {
+            mapped.color = messages[0];
+          }
         }
         if (Object.keys(mapped).length > 0) {
           setFieldErrors(mapped);
           onError(fieldErrorSummary(mapped));
-          const first = mapped.price ? "price" : "compareAt";
+          const first = mapped.price ? "price" : mapped.compareAt ? "compareAt" : "color";
           window.requestAnimationFrame(() => {
             document.getElementById(`variant-${variant.id}-${first}`)?.focus();
           });
@@ -1273,10 +1369,48 @@ function VariantRow({
   }
 
   return (
-    <div className="grid grid-cols-1 items-center gap-3 rounded-lg border border-line p-3 text-sm sm:grid-cols-2 lg:grid-cols-6">
+    <div className="grid grid-cols-1 items-start gap-3 rounded-lg border border-line p-3 text-sm sm:grid-cols-2 lg:grid-cols-6">
       <div>
         <p className="font-medium">{variant.sku}</p>
-        <p className="text-xs text-ink/60">{variant.title}</p>
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-ink/60">
+          {color ? (
+            <span
+              aria-hidden="true"
+              className={`h-3.5 w-3.5 shrink-0 rounded-full border border-ink/20 ${colorSwatchClass(color)}`}
+            />
+          ) : null}
+          <span>{variant.title}</span>
+        </p>
+        <label
+          htmlFor={`variant-${variant.id}-color`}
+          className="mt-2 block text-xs text-ink/60"
+        >
+          Color (optional)
+        </label>
+        <input
+          id={`variant-${variant.id}-color`}
+          list="product-color-presets"
+          autoComplete="off"
+          maxLength={MAX_COLOR_NAME_LENGTH}
+          placeholder="e.g. Black"
+          value={color}
+          onChange={(event) => {
+            setColor(event.target.value);
+            if (fieldErrors.color) {
+              setFieldErrors((previous) => ({ ...previous, color: undefined }));
+            }
+          }}
+          disabled={!canManage || disabled}
+          aria-invalid={Boolean(fieldErrors.color)}
+          className={`mt-1 h-11 w-full rounded border px-2 text-base disabled:opacity-60 ${
+            fieldErrors.color ? "border-danger" : "border-line"
+          }`}
+        />
+        {fieldErrors.color ? (
+          <p role="alert" className="mt-1 text-xs text-danger">
+            {fieldErrors.color}
+          </p>
+        ) : null}
       </div>
       <div>
         <p className="text-xs text-ink/60">Price ৳</p>

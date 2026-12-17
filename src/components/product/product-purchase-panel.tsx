@@ -11,6 +11,7 @@ import {
 import { trackClientEvent } from "@/lib/analytics-client";
 import { SUPPORT_PHONE, SUPPORT_WHATSAPP } from "@/lib/contact";
 import { formatBdt } from "@/lib/money";
+import { colorSwatchClass } from "@/lib/product-colors";
 import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
 import type { PublicProductDetail } from "@/modules/catalog/public";
@@ -94,6 +95,10 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
   const selected =
     product.variants.find((variant) => variant.id === selectedId) ?? initial;
   const selectedInStock = availability[selected.id] ?? selected.inStock;
+  const hasColorOptions = product.variants.some(
+    (variant) => (variant.options?.color ?? "").trim().length > 0,
+  );
+  const selectedColor = (selected.options?.color ?? "").trim();
   const compareAt = selected.compareAtPriceMinor;
   const hasDiscount = compareAt !== null && compareAt > selected.priceMinor;
   const savePercent =
@@ -160,19 +165,33 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
         <p className="mt-2 text-sm font-medium text-danger">Out of stock</p>
       ) : null}
 
+      {product.variants.length === 1 && selectedColor ? (
+        <p className="mt-2 flex items-center gap-2 text-sm text-ink/70">
+          <span>Color:</span>
+          <span
+            aria-hidden="true"
+            className={`h-4 w-4 rounded-full border border-ink/15 ${colorSwatchClass(selectedColor)}`}
+          />
+          <span className="font-medium text-ink">{selectedColor}</span>
+        </p>
+      ) : null}
+
       {product.variants.length > 1 ? (
         <div className="mt-5">
-          <p className="text-sm font-medium">Option</p>
+          <p className="text-sm font-medium">
+            {hasColorOptions ? "Color" : "Option"}
+          </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {product.variants.map((variant) => {
               const inStock = availability[variant.id] ?? variant.inStock;
+              const color = (variant.options?.color ?? "").trim();
               return (
                 <button
                   key={variant.id}
                   type="button"
                   aria-pressed={variant.id === selected.id}
                   onClick={() => selectVariant(variant.id)}
-                  className={`min-h-11 rounded-full border px-4 py-2 text-sm transition-colors ${
+                  className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
                     variant.id === selected.id
                       ? "border-accent bg-accent text-surface"
                       : inStock
@@ -180,6 +199,12 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
                         : "border-line/60 bg-sand/40 text-ink/40 line-through"
                   }`}
                 >
+                  {color ? (
+                    <span
+                      aria-hidden="true"
+                      className={`h-4 w-4 rounded-full border border-ink/15 ${colorSwatchClass(color)}`}
+                    />
+                  ) : null}
                   {displayVariantTitle(variant.title) ?? variant.sku}
                 </button>
               );

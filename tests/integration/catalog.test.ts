@@ -462,6 +462,127 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
     await pool!.query(`delete from products where id = $1`, [draftProduct.id]);
   });
 
+  it("creates color variants with per-color opening stock and ledger rows", async () => {
+    const category = await createTestCategory();
+    const suffix = randomUUID().slice(0, 8);
+    const created = await createProduct(
+      {
+        name: `Color Product ${suffix}`,
+        slug: `color-product-${suffix}`,
+        categoryId: category.id,
+        isFeatured: false,
+        variants: [
+          {
+            title: "Black",
+            options: { color: "Black" },
+            priceMinor: 10000,
+            weightGrams: 0,
+            isActive: true,
+            sortOrder: 0,
+            openingStockQty: 2,
+          },
+          {
+            title: "White",
+            options: { color: "White" },
+            priceMinor: 10000,
+            weightGrams: 0,
+            isActive: true,
+            sortOrder: 1,
+            openingStockQty: 0,
+          },
+          {
+            title: "Blue",
+            options: { color: "Blue" },
+            priceMinor: 12000,
+            weightGrams: 0,
+            isActive: true,
+            sortOrder: 2,
+            openingStockQty: 5,
+          },
+        ],
+      },
+      actor,
+    );
+    productId = created.id;
+
+    expect(created.variants).toHaveLength(3);
+    expect(
+      created.variants.map((variant) => ({
+        title: variant.title,
+        color: variant.options.color,
+        onHand: variant.onHand,
+        available: variant.available,
+      })),
+    ).toEqual([
+      { title: "Black", color: "Black", onHand: 2, available: 2 },
+      { title: "White", color: "White", onHand: 0, available: 0 },
+      { title: "Blue", color: "Blue", onHand: 5, available: 5 },
+    ]);
+    expect(new Set(created.variants.map((variant) => variant.sku)).size).toBe(3);
+
+    const ledger = await pool!.query<{
+      variant_id: string;
+      qty: number;
+      type: string;
+    }>(
+      `select variant_id, qty, type from stock_ledger
+       where variant_id = any($1::uuid[]) order by qty`,
+      [created.variants.map((variant) => variant.id)],
+    );
+    expect(ledger.rows).toEqual([
+      { variant_id: created.variants[0]!.id, qty: 2, type: "initial" },
+      { variant_id: created.variants[2]!.id, qty: 5, type: "initial" },
+    ]);
+
+    const updatedColor = await updateVariant(
+      created.id,
+      created.variants[1]!.id,
+      { title: "Navy", options: { color: "Navy" } },
+      actor,
+    );
+    expect(updatedColor).toMatchObject({
+      title: "Navy",
+      options: { color: "Navy" },
+    });
+    await expect(
+      updateVariant(
+        created.id,
+        created.variants[1]!.id,
+        { options: { color: "Black" } },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: "DUPLICATE_VARIANT" });
+
+    await expect(
+      createProduct(
+        {
+          name: `Duplicate Color Product ${suffix}`,
+          categoryId: category.id,
+          isFeatured: false,
+          variants: [
+            {
+              title: "Black",
+              options: { color: "Black" },
+              priceMinor: 10000,
+              weightGrams: 0,
+              isActive: true,
+              sortOrder: 0,
+            },
+            {
+              title: "Black",
+              options: { color: "Black" },
+              priceMinor: 10000,
+              weightGrams: 0,
+              isActive: true,
+              sortOrder: 1,
+            },
+          ],
+        },
+        actor,
+      ),
+    ).rejects.toMatchObject({ code: "DUPLICATE_VARIANT" });
+  });
+
   it("generates readable unique SKUs when omitted and leaves existing SKUs untouched", async () => {
     const category = await createTestCategory();
     const suffix = randomUUID().slice(0, 8);

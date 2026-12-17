@@ -603,7 +603,7 @@ export async function createProduct(
       })
       .returning();
 
-    const initialStockQty =
+    const fallbackOpeningStock =
       input.availability?.inStock === true ? input.availability.stockQty : 0;
 
     for (const [variantIndex, variant] of input.variants.entries()) {
@@ -624,7 +624,12 @@ export async function createProduct(
         })
         .returning();
 
-      const openingQty = variantIndex === 0 ? initialStockQty : 0;
+      const openingQty =
+        variant.openingStockQty !== undefined
+          ? variant.openingStockQty
+          : variantIndex === 0
+            ? fallbackOpeningStock
+            : 0;
       await tx.insert(inventory).values({
         variantId: createdVariant.id,
         onHand: openingQty,

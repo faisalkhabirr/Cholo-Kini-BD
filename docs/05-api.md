@@ -268,11 +268,17 @@ Product create:
       "priceMinor": 129900,
       "compareAtPriceMinor": 159900,
       "weightGrams": 120,
-      "isActive": true
+      "isActive": true,
+      "openingStockQty": 3
     }
   ]
 }
 ```
+
+`variants[].openingStockQty` (optional, create only) sets each variant's opening
+inventory and writes an `initial` stock-ledger row when greater than 0. If it
+is omitted, the legacy `availability.stockQty` applies to the first variant
+only. Color variants use the color name as `title` and `options: { "color": ... }`.
 
 ### 5.4 Inventory
 

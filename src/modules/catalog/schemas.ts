@@ -40,6 +40,16 @@ export const variantInputSchema = z.object({
 
 export const variantUpdateSchema = variantInputSchema.partial();
 
+const openingStockQty = z
+  .number()
+  .int("Enter a whole number.")
+  .min(0, "Opening stock cannot be negative.")
+  .max(1_000_000, "Opening stock is too large.");
+
+export const productCreateVariantSchema = variantInputSchema.extend({
+  openingStockQty: openingStockQty.optional(),
+});
+
 export const productAvailabilitySchema = z
   .object({
     inStock: z.boolean().default(false),
@@ -73,7 +83,9 @@ export const productCreateSchema = z.object({
   seoTitle: z.string().trim().max(200).optional(),
   seoDescription: z.string().trim().max(500).optional(),
   availability: productAvailabilitySchema.optional(),
-  variants: z.array(variantInputSchema).min(1, "At least one variant is required."),
+  variants: z
+    .array(productCreateVariantSchema)
+    .min(1, "At least one variant is required."),
 });
 
 export const productUpdateSchema = z.object({
@@ -124,6 +136,7 @@ export const productListQuerySchema = z.object({
 export type CategoryCreateInput = z.infer<typeof categoryCreateSchema>;
 export type CategoryUpdateInput = z.infer<typeof categoryUpdateSchema>;
 export type VariantInput = z.infer<typeof variantInputSchema>;
+export type ProductCreateVariantInput = z.infer<typeof productCreateVariantSchema>;
 export type ProductCreateInput = z.infer<typeof productCreateSchema>;
 export type ProductUpdateInput = z.infer<typeof productUpdateSchema>;
 export type ImageUpdateInput = z.infer<typeof imageUpdateSchema>;

@@ -10,6 +10,14 @@ import {
 } from "@/lib/api-error";
 import { fetchWithTimeout, RequestTimeoutError } from "@/lib/fetch-timeout";
 import {
+  MAX_COLOR_NAME_LENGTH,
+  PRODUCT_COLOR_PALETTE,
+  colorSwatchClass,
+  isPresetColor,
+  normalizeColorName,
+  validateCustomColorName,
+} from "@/lib/product-colors";
+import {
   MAX_IMAGES,
   uploadProductImageFile,
   type PendingImage,
@@ -20,8 +28,16 @@ import { useKeyboardOffset } from "./use-keyboard-offset";
 
 type Category = { id: string; name: string };
 
-type ListingField = "photos" | "name" | "price" | "categoryId" | "description" | "stockQty";
+type ListingField =
+  | "photos"
+  | "name"
+  | "price"
+  | "categoryId"
+  | "description"
+  | "stockQty"
+  | "colors";
 type FieldErrors = Partial<Record<ListingField, string>>;
+type ColorStockErrors = Record<string, string>;
 
 const FIELD_IDS: Record<ListingField, string> = {
   photos: "new-product-photos",
@@ -30,6 +46,7 @@ const FIELD_IDS: Record<ListingField, string> = {
   categoryId: "listing-category",
   description: "listing-description",
   stockQty: "listing-stock-qty",
+  colors: "listing-color-custom",
 };
 
 const SERVER_FIELD_MAP: Record<string, ListingField> = {
@@ -38,22 +55,38 @@ const SERVER_FIELD_MAP: Record<string, ListingField> = {
   description: "description",
   price: "price",
   priceMinor: "price",
-  "variants.0.priceMinor": "price",
   "availability.stockQty": "stockQty",
   "availability.inStock": "stockQty",
   stockQty: "stockQty",
   photos: "photos",
+  options: "colors",
 };
 
-function mapListingServerErrors(errors: ApiFieldErrors): FieldErrors {
-  const mapped: FieldErrors = {};
+function mapListingServerErrors(
+  errors: ApiFieldErrors,
+  colors: string[],
+): { fields: FieldErrors; colorStock: ColorStockErrors } {
+  const fields: FieldErrors = {};
+  const colorStock: ColorStockErrors = {};
   for (const [key, messages] of Object.entries(errors)) {
-    const field = SERVER_FIELD_MAP[key];
-    if (field && !mapped[field]) {
-      mapped[field] = messages[0] ?? "Invalid value.";
+    const message = messages[0] ?? "Invalid value.";
+    const stockMatch = key.match(/^variants\.(\d+)\.openingStockQty$/);
+    if (stockMatch) {
+      const color = colors[Number(stockMatch[1])];
+      if (color && !colorStock[color]) colorStock[color] = message;
+      continue;
+    }
+    const field =
+      /^variants\.\d+\.priceMinor$/.test(key)
+        ? "price"
+        : /^variants\.\d+\.(options|title)$/.test(key)
+          ? "colors"
+          : SERVER_FIELD_MAP[key];
+    if (field && !fields[field]) {
+      fields[field] = message;
     }
   }
-  return mapped;
+  return { fields, colorStock };
 }
 
 export function ProductCreateForm({
@@ -80,6 +113,11 @@ export function ProductCreateForm({
   const [description, setDescription] = useState("");
   const [inStock, setInStock] = useState(false);
   const [stockQty, setStockQty] = useState("1");
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [customColor, setCustomColor] = useState("");
+  const [colorInputError, setColorInputError] = useState<string | null>(null);
+  const [colorStock, setColorStock] = useState<Record<string, string>>({});
+  const [colorStockErrors, setColorStockErrors] = useState<ColorStockErrors>({});
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -104,19 +142,97 @@ export function ProductCreateForm({
     if (notice) setNotice(null);
   }
 
-  function showErrors(errors: FieldErrors) {
+  function clearColorInputError() {
+    if (colorInputError) setColorInputError(null);
+    if (fieldErrors.colors) clearFieldError("colors");
+  }
+
+  function addColor(rawColor: string) {
+    const color = normalizeColorName(rawColor);
+    setSelectedColors((previous) => [...previous, color]);
+    setColorStock((previous) => ({ ...previous, [color]: previous[color] ?? "1" }));
+    setColorStockErrors((previous) => {
+      if (!(color in previous)) return previous;
+      const next = { ...previous };
+      delete next[color];
+      return next;
+    });
+    clearColorInputError();
+    if (notice) setNotice(null);
+  }
+
+  function removeColor(color: string) {
+    setSelectedColors((previous) => previous.filter((item) => item !== color));
+    setColorStockErrors((previous) => {
+      if (!(color in previous)) return previous;
+      const next = { ...previous };
+      delete next[color];
+      return next;
+    });
+    clearColorInputError();
+    if (notice) setNotice(null);
+  }
+
+  function togglePresetColor(color: string) {
+    if (formLocked) return;
+    if (selectedColors.some((item) => item.toLowerCase() === color.toLowerCase())) {
+      removeColor(color);
+    } else {
+      addColor(color);
+    }
+  }
+
+  function addCustomColor() {
+    if (formLocked) return;
+    const result = validateCustomColorName(customColor, selectedColors);
+    if (!result.ok) {
+      setColorInputError(result.message);
+      return;
+    }
+    addColor(result.value);
+    setCustomColor("");
+  }
+
+  function updateColorStock(color: string, value: string) {
+    setColorStock((previous) => ({ ...previous, [color]: value }));
+    setColorStockErrors((previous) => {
+      if (!(color in previous)) return previous;
+      const next = { ...previous };
+      delete next[color];
+      return next;
+    });
+  }
+
+  function showErrors(errors: FieldErrors, stockErrors: ColorStockErrors = {}) {
     setFieldErrors(errors);
+    setColorStockErrors(stockErrors);
     const keys = Object.keys(errors).filter(
       (key) => errors[key as ListingField],
     ) as ListingField[];
-    if (keys.length === 0) {
+    const stockKeys = Object.keys(stockErrors);
+    if (keys.length === 0 && stockKeys.length === 0) {
       setError(null);
       return;
     }
-    setError(fieldErrorSummary(errors));
-    const first = keys[0]!;
+    const summaryErrors: Record<string, string> = {};
+    for (const key of keys) {
+      const message = errors[key];
+      if (message) summaryErrors[key] = message;
+    }
+    for (const key of stockKeys) {
+      summaryErrors[`color:${key}`] = stockErrors[key]!;
+    }
+    setError(fieldErrorSummary(summaryErrors));
     window.requestAnimationFrame(() => {
-      const element = document.getElementById(FIELD_IDS[first]);
+      let element: HTMLElement | null = null;
+      if (keys.length > 0) {
+        element = document.getElementById(FIELD_IDS[keys[0]!]);
+      } else {
+        const index = selectedColors.indexOf(stockKeys[0]!);
+        element = document.getElementById(
+          `listing-color-stock-${index >= 0 ? index : 0}`,
+        );
+      }
       element?.scrollIntoView({ block: "center", behavior: "smooth" });
       element?.focus({ preventScroll: true });
     });
@@ -124,10 +240,14 @@ export function ProductCreateForm({
 
   function validate(action: "publish" | "draft"): {
     errors: FieldErrors;
+    colorStockErrors: ColorStockErrors;
     priceMinor: number;
     stockQtyValue: number;
+    colorStockValues: Record<string, number>;
   } {
     const errors: FieldErrors = {};
+    const stockErrors: ColorStockErrors = {};
+    const colorStockValues: Record<string, number> = {};
     const trimmedName = name.trim();
     const priceValue = Number(price);
     const priceMinor = Math.round(priceValue * 100);
@@ -139,20 +259,59 @@ export function ProductCreateForm({
     if (description.length > 20_000) {
       errors.description = "Description must be 20,000 characters or fewer.";
     }
-    const stockValue = inStock ? Number(stockQty) : 0;
-    if (inStock && (!Number.isInteger(stockValue) || stockValue < 1 || stockValue > 1_000_000)) {
+    const hasColors = selectedColors.length > 0;
+    const stockValue = inStock && !hasColors ? Number(stockQty) : 0;
+    if (
+      inStock &&
+      !hasColors &&
+      (!Number.isInteger(stockValue) || stockValue < 1 || stockValue > 1_000_000)
+    ) {
       errors.stockQty = "Enter at least 1 unit in stock.";
+    }
+    if (inStock && hasColors) {
+      for (const color of selectedColors) {
+        const raw = (colorStock[color] ?? "1").trim();
+        const value = Number(raw);
+        if (
+          !raw ||
+          !Number.isInteger(value) ||
+          value < 0 ||
+          value > 1_000_000
+        ) {
+          stockErrors[color] = `Enter a whole number (0 or more) for ${color}.`;
+        } else {
+          colorStockValues[color] = value;
+        }
+      }
+      if (Object.keys(stockErrors).length === 0) {
+        const total = selectedColors.reduce(
+          (sum, color) => sum + (colorStockValues[color] ?? 0),
+          0,
+        );
+        if (total === 0) {
+          stockErrors[selectedColors[0]!] = "Enter stock for at least one color.";
+        }
+      }
     }
     if (action === "publish" && uploadedCount === 0 && pendingImages.length === 0) {
       errors.photos = "Add at least one photo to publish.";
     }
-    return { errors, priceMinor, stockQtyValue: stockValue };
+    return {
+      errors,
+      colorStockErrors: stockErrors,
+      priceMinor,
+      stockQtyValue: stockValue,
+      colorStockValues,
+    };
   }
 
   function applyServerError(parsed: { message: string; errors: ApiFieldErrors }) {
-    const mapped = mapListingServerErrors(parsed.errors);
-    if (Object.keys(mapped).length > 0) {
-      showErrors(mapped);
+    const mapped = mapListingServerErrors(parsed.errors, selectedColors);
+    if (
+      Object.keys(mapped.fields).length > 0 ||
+      Object.keys(mapped.colorStock).length > 0
+    ) {
+      showErrors(mapped.fields, mapped.colorStock);
     } else {
       setError(parsed.message);
     }
@@ -210,15 +369,47 @@ export function ProductCreateForm({
     if (submitting) return;
     setError(null);
     setNotice(null);
-    const { errors, priceMinor, stockQtyValue } = validate(action);
-    showErrors(errors);
-    if (Object.keys(errors).some((key) => errors[key as ListingField])) return;
+    const {
+      errors,
+      colorStockErrors: stockErrors,
+      priceMinor,
+      stockQtyValue,
+      colorStockValues,
+    } = validate(action);
+    showErrors(errors, stockErrors);
+    if (
+      Object.keys(errors).some((key) => errors[key as ListingField]) ||
+      Object.keys(stockErrors).length > 0
+    ) {
+      return;
+    }
 
     setSubmitting(true);
     setPendingAction(action);
     let productId = createdProductId;
     try {
       if (!productId) {
+        const hasColors = selectedColors.length > 0;
+        const variants = hasColors
+          ? selectedColors.map((color, index) => ({
+              title: color,
+              options: { color },
+              priceMinor,
+              weightGrams: 0,
+              isActive: true,
+              sortOrder: index,
+              openingStockQty: inStock ? (colorStockValues[color] ?? 0) : 0,
+            }))
+          : [
+              {
+                title: "Default",
+                options: {},
+                priceMinor,
+                weightGrams: 0,
+                isActive: true,
+                sortOrder: 0,
+              },
+            ];
         const response = await fetchWithTimeout(
           "/api/v1/admin/products",
           {
@@ -228,20 +419,15 @@ export function ProductCreateForm({
               name: name.trim(),
               categoryId,
               description: description.trim() ? description : undefined,
-              availability: {
-                inStock,
-                stockQty: inStock ? stockQtyValue : 0,
-              },
-              variants: [
-                {
-                  title: "Default",
-                  options: {},
-                  priceMinor,
-                  weightGrams: 0,
-                  isActive: true,
-                  sortOrder: 0,
-                },
-              ],
+              ...(hasColors
+                ? {}
+                : {
+                    availability: {
+                      inStock,
+                      stockQty: inStock ? stockQtyValue : 0,
+                    },
+                  }),
+              variants,
             }),
           },
           20_000,
@@ -311,6 +497,7 @@ export function ProductCreateForm({
     `mt-1.5 h-11 w-full rounded-lg border bg-surface px-3 text-base outline-none focus:border-accent disabled:opacity-60 ${
       fieldErrors[field] ? "border-danger" : "border-line"
     }`;
+  const customSelectedColors = selectedColors.filter((color) => !isPresetColor(color));
 
   return (
     <form
@@ -539,6 +726,130 @@ export function ProductCreateForm({
 
       <section className="mt-5 rounded-xl border border-line bg-surface p-4 sm:p-6">
         <fieldset>
+          <legend className="text-lg font-medium">Colors</legend>
+          <p id="listing-colors-help" className="mt-1 text-sm text-ink/60">
+            Optional. Select one or more colors. Each color becomes its own variant
+            with a separate stock count and SKU.
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {PRODUCT_COLOR_PALETTE.map((color) => {
+              const selected = selectedColors.some(
+                (item) => item.toLowerCase() === color.name.toLowerCase(),
+              );
+              return (
+                <button
+                  key={color.name}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => togglePresetColor(color.name)}
+                  disabled={formLocked}
+                  className={`flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors disabled:opacity-50 ${
+                    selected
+                      ? "border-ink bg-sand/40 font-medium"
+                      : "border-line bg-surface"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-5 w-5 shrink-0 rounded-full border border-ink/20 ${color.swatchClass}`}
+                  />
+                  <span className="min-w-0 flex-1 break-words">{color.name}</span>
+                  {selected ? (
+                    <span aria-hidden="true" className="text-xs font-semibold">
+                      ✓
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          {customSelectedColors.length > 0 ? (
+            <div
+              className="mt-3 flex flex-wrap gap-2"
+              aria-label="Selected custom colors"
+            >
+              {customSelectedColors.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => removeColor(color)}
+                  disabled={formLocked}
+                  aria-label={`Remove ${color}`}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink bg-sand/40 px-3 text-sm disabled:opacity-50"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-4 w-4 rounded-full border border-ink/20 ${colorSwatchClass(color)}`}
+                  />
+                  <span>{color}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className="mt-4">
+            <label htmlFor="listing-color-custom" className="text-sm font-medium">
+              Other color
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <input
+                id="listing-color-custom"
+                value={customColor}
+                maxLength={MAX_COLOR_NAME_LENGTH}
+                placeholder="e.g. Olive Green"
+                onChange={(event) => {
+                  setCustomColor(event.target.value);
+                  if (colorInputError) setColorInputError(null);
+                  if (fieldErrors.colors) clearFieldError("colors");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addCustomColor();
+                  }
+                }}
+                disabled={formLocked}
+                aria-invalid={Boolean(colorInputError || fieldErrors.colors)}
+                aria-describedby={
+                  colorInputError || fieldErrors.colors
+                    ? "listing-colors-error"
+                    : "listing-colors-help"
+                }
+                className={`h-11 min-w-0 flex-1 rounded-lg border bg-surface px-3 text-base outline-none focus:border-accent disabled:opacity-60 ${
+                  colorInputError || fieldErrors.colors
+                    ? "border-danger"
+                    : "border-line"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={addCustomColor}
+                disabled={formLocked}
+                className="min-h-11 shrink-0 rounded-lg border border-line px-4 text-sm font-medium disabled:opacity-50"
+              >
+                Add color
+              </button>
+            </div>
+            {colorInputError || fieldErrors.colors ? (
+              <p
+                id="listing-colors-error"
+                role="alert"
+                className="mt-1 text-xs text-danger"
+              >
+                {colorInputError ?? fieldErrors.colors}
+              </p>
+            ) : null}
+          </div>
+          <p className="mt-3 text-xs text-ink/60" aria-live="polite">
+            {selectedColors.length === 0
+              ? "No colors selected — the product will use one Default variant."
+              : `${selectedColors.length} color${selectedColors.length === 1 ? "" : "s"} selected. The price applies to every color and can be edited per color later.`}
+          </p>
+        </fieldset>
+      </section>
+
+      <section className="mt-5 rounded-xl border border-line bg-surface p-4 sm:p-6">
+        <fieldset>
           <legend className="text-lg font-medium">Availability</legend>
           <p className="mt-1 text-sm text-ink/60">
             Customers only see “In Stock” or “Out of Stock”. The quantity is for staff.
@@ -557,6 +868,7 @@ export function ProductCreateForm({
                 onChange={() => {
                   setInStock(false);
                   setFieldErrors((previous) => ({ ...previous, stockQty: undefined }));
+                  setColorStockErrors({});
                 }}
                 disabled={formLocked}
                 className="h-5 w-5 accent-ink"
@@ -591,37 +903,99 @@ export function ProductCreateForm({
             </label>
           </div>
           {inStock ? (
-            <div className="mt-4 max-w-xs">
-              <label htmlFor="listing-stock-qty" className="text-sm font-medium">
-                Stock quantity
-              </label>
-              <input
-                id="listing-stock-qty"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
-                value={stockQty}
-                onChange={(event) => {
-                  setStockQty(event.target.value);
-                  clearFieldError("stockQty");
-                }}
-                disabled={formLocked}
-                aria-invalid={Boolean(fieldErrors.stockQty)}
-                aria-describedby={
-                  fieldErrors.stockQty ? "listing-stock-qty-error" : "stock-qty-hint"
-                }
-                className={inputClass("stockQty")}
-              />
-              <p id="stock-qty-hint" className="mt-1 text-xs text-ink/60">
-                Only staff see this number. Customers see In Stock / Out of Stock.
-              </p>
-              {fieldErrors.stockQty ? (
-                <p id="listing-stock-qty-error" role="alert" className="mt-1 text-xs text-danger">
-                  {fieldErrors.stockQty}
+            selectedColors.length > 0 ? (
+              <div className="mt-4">
+                <p className="text-sm font-medium">Stock quantity by color</p>
+                <p className="mt-1 text-xs text-ink/60">
+                  Each selected color starts with its own quantity. Enter 0 for any
+                  color that is out of stock. Only staff see these numbers.
                 </p>
-              ) : null}
-            </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {selectedColors.map((color, index) => {
+                    const error = colorStockErrors[color];
+                    const inputId = `listing-color-stock-${index}`;
+                    return (
+                      <div key={color} className="min-w-0">
+                        <label
+                          htmlFor={inputId}
+                          className="flex items-center gap-2 text-sm font-medium"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-4 w-4 rounded-full border border-ink/20 ${colorSwatchClass(color)}`}
+                          />
+                          {color} quantity
+                        </label>
+                        <input
+                          id={inputId}
+                          type="number"
+                          inputMode="numeric"
+                          min="0"
+                          step="1"
+                          value={colorStock[color] ?? "1"}
+                          onChange={(event) =>
+                            updateColorStock(color, event.target.value)
+                          }
+                          disabled={formLocked}
+                          aria-invalid={Boolean(error)}
+                          aria-describedby={
+                            error ? `${inputId}-error` : undefined
+                          }
+                          className={`mt-1.5 h-11 w-full rounded-lg border bg-surface px-3 text-base outline-none focus:border-accent disabled:opacity-60 ${
+                            error ? "border-danger" : "border-line"
+                          }`}
+                        />
+                        {error ? (
+                          <p
+                            id={`${inputId}-error`}
+                            role="alert"
+                            className="mt-1 text-xs text-danger"
+                          >
+                            {error}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 max-w-xs">
+                <label htmlFor="listing-stock-qty" className="text-sm font-medium">
+                  Stock quantity
+                </label>
+                <input
+                  id="listing-stock-qty"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  step="1"
+                  value={stockQty}
+                  onChange={(event) => {
+                    setStockQty(event.target.value);
+                    clearFieldError("stockQty");
+                  }}
+                  disabled={formLocked}
+                  aria-invalid={Boolean(fieldErrors.stockQty)}
+                  aria-describedby={
+                    fieldErrors.stockQty ? "listing-stock-qty-error" : "stock-qty-hint"
+                  }
+                  className={inputClass("stockQty")}
+                />
+                <p id="stock-qty-hint" className="mt-1 text-xs text-ink/60">
+                  Only staff see this number. Customers see In Stock / Out of Stock.
+                </p>
+                {fieldErrors.stockQty ? (
+                  <p
+                    id="listing-stock-qty-error"
+                    role="alert"
+                    className="mt-1 text-xs text-danger"
+                  >
+                    {fieldErrors.stockQty}
+                  </p>
+                ) : null}
+              </div>
+            )
           ) : (
             <p className="mt-3 text-xs text-ink/60">
               You can restock or adjust stock later from Inventory.
