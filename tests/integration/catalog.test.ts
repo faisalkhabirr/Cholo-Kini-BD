@@ -216,7 +216,14 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
       });
 
       await expect(
-        createCategory({ name: `Parent Category ${suffix}` }, actor),
+        createCategory(
+          {
+            name: `Parent Category ${suffix}`,
+            sortOrder: 0,
+            isActive: true,
+          },
+          actor,
+        ),
       ).rejects.toMatchObject({ code: "SLUG_EXISTS" });
     } finally {
       if (childId) {
