@@ -24,19 +24,7 @@ export default async function NewProductPage() {
         Add photos and the basics. Publish now, or save as a draft and finish later.
       </p>
 
-      {categories.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-line bg-surface p-6">
-          <p className="text-sm">
-            Create a category first.{" "}
-            <Link href="/admin/categories" className="underline">
-              Go to categories
-            </Link>
-            .
-          </p>
-        </div>
-      ) : (
-        <ProductCreateForm categories={categories} canUpload={canUpload} />
-      )}
+      <ProductCreateForm categories={categories} canUpload={canUpload} />
     </main>
   );
 }

@@ -104,6 +104,9 @@ export function CategoryManager({
   const router = useRouter();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [parentId, setParentId] = useState("");
+  const [description, setDescription] = useState("");
+  const [isActive, setIsActive] = useState(true);
   const [sortOrder, setSortOrder] = useState("0");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -119,7 +122,10 @@ export function CategoryManager({
         body: JSON.stringify({
           name,
           slug: slug || undefined,
+          parentId: parentId || undefined,
+          description: description.trim() || undefined,
           sortOrder: Number(sortOrder) || 0,
+          isActive,
         }),
       });
       if (!response.ok) {
@@ -128,6 +134,9 @@ export function CategoryManager({
       }
       setName("");
       setSlug("");
+      setParentId("");
+      setDescription("");
+      setIsActive(true);
       setSortOrder("0");
       router.refresh();
     } finally {
@@ -171,7 +180,7 @@ export function CategoryManager({
     <div className="mt-6 space-y-5">
       <form
         onSubmit={create}
-        className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[1fr_1fr_100px_auto] sm:items-end"
+        className="grid gap-3 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2"
       >
         <div>
           <label htmlFor="category-name" className="text-xs font-medium text-ink/60">
@@ -197,6 +206,24 @@ export function CategoryManager({
           />
         </div>
         <div>
+          <label htmlFor="category-parent" className="text-xs font-medium text-ink/60">
+            Parent category (optional)
+          </label>
+          <select
+            id="category-parent"
+            value={parentId}
+            onChange={(event) => setParentId(event.target.value)}
+            className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
+          >
+            <option value="">No parent</option>
+            {initialCategories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
           <label htmlFor="category-sort" className="text-xs font-medium text-ink/60">
             Sort
           </label>
@@ -209,13 +236,36 @@ export function CategoryManager({
             className="mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-base"
           />
         </div>
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 rounded-lg bg-ink px-4 text-sm font-medium text-paper disabled:opacity-50"
-        >
-          Add category
-        </button>
+        <div className="sm:col-span-2">
+          <label htmlFor="category-description" className="text-xs font-medium text-ink/60">
+            Description (optional)
+          </label>
+          <textarea
+            id="category-description"
+            rows={2}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            className="mt-1 w-full rounded-lg border border-line bg-surface p-3 text-base"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(event) => setIsActive(event.target.checked)}
+              className="h-5 w-5 accent-ink"
+            />
+            Active
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className="min-h-11 rounded-lg bg-ink px-4 text-sm font-medium text-paper disabled:opacity-50"
+          >
+            Add category
+          </button>
+        </div>
       </form>
 
       {error ? (

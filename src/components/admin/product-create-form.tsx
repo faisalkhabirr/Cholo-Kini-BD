@@ -22,6 +22,7 @@ import {
   uploadProductImageFile,
   type PendingImage,
 } from "./image-upload";
+import { CategorySelect } from "./category-select";
 import { PendingImageCard } from "./pending-image-card";
 import { usePendingImages } from "./use-pending-images";
 import { useKeyboardOffset } from "./use-keyboard-offset";
@@ -659,37 +660,18 @@ export function ProductCreateForm({
               </p>
             ) : null}
           </div>
-          <div>
-            <label htmlFor="listing-category" className="text-sm font-medium">
-              Category
-            </label>
-            <select
-              id="listing-category"
-              value={categoryId}
-              onChange={(event) => {
-                setCategoryId(event.target.value);
-                clearFieldError("categoryId");
-              }}
-              disabled={formLocked}
-              aria-invalid={Boolean(fieldErrors.categoryId)}
-              aria-describedby={
-                fieldErrors.categoryId ? "listing-category-error" : undefined
-              }
-              className={inputClass("categoryId")}
-            >
-              <option value="">Choose a category</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-            {fieldErrors.categoryId ? (
-              <p id="listing-category-error" role="alert" className="mt-1 text-xs text-danger">
-                {fieldErrors.categoryId}
-              </p>
-            ) : null}
-          </div>
+          <CategorySelect
+            id="listing-category"
+            categories={categories}
+            value={categoryId}
+            onChange={(value) => {
+              setCategoryId(value);
+              clearFieldError("categoryId");
+            }}
+            disabled={formLocked}
+            error={fieldErrors.categoryId}
+            errorId="listing-category-error"
+          />
           <div className="sm:col-span-2">
             <label htmlFor="listing-description" className="text-sm font-medium">
               Description <span className="font-normal text-ink/60">(optional)</span>

@@ -22,6 +22,7 @@ import {
   uploadProductImageFile,
   type PendingImage,
 } from "./image-upload";
+import { CategorySelect } from "./category-select";
 import { PendingImageCard } from "./pending-image-card";
 import { usePendingImages } from "./use-pending-images";
 import { useKeyboardOffset } from "./use-keyboard-offset";
@@ -804,36 +805,15 @@ export function ProductEditor({
                 </p>
               ) : null}
             </div>
-            <div>
-              <label htmlFor="categoryId" className="text-sm font-medium">
-                Category
-              </label>
-              <select
-                id="categoryId"
-                value={basic.categoryId}
-                onChange={(event) => updateField("categoryId", event.target.value)}
-                disabled={basicDisabled}
-                aria-invalid={Boolean(fieldErrors.categoryId)}
-                aria-describedby={
-                  fieldErrors.categoryId ? "categoryId-error" : undefined
-                }
-                className={`mt-1 h-11 w-full rounded-lg border bg-surface px-3 text-base disabled:opacity-60 ${
-                  fieldErrors.categoryId ? "border-danger" : "border-line"
-                }`}
-              >
-                <option value="">Choose a category</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.categoryId ? (
-                <p id="categoryId-error" className="mt-1 text-xs text-danger">
-                  {fieldErrors.categoryId}
-                </p>
-              ) : null}
-            </div>
+            <CategorySelect
+              id="categoryId"
+              categories={categories}
+              value={basic.categoryId}
+              onChange={(value) => updateField("categoryId", value)}
+              disabled={basicDisabled}
+              error={fieldErrors.categoryId}
+              errorId="categoryId-error"
+            />
             <div>
               <label htmlFor="brand" className="text-sm font-medium">
                 Brand

@@ -183,6 +183,49 @@ describe.skipIf(!runIntegration)("catalogue admin", () => {
     });
   });
 
+  it("creates categories with parent, description, active flag and Bangla-safe slug", async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const parent = await createCategory(
+      {
+        name: `Parent Category ${suffix}`,
+        sortOrder: 1,
+        isActive: true,
+      },
+      actor,
+    );
+    let childId: string | null = null;
+    try {
+      const child = await createCategory(
+        {
+          name: "বাংলা ক্যাটাগরি",
+          parentId: parent.id,
+          description: "বাংলা বর্ণনা",
+          sortOrder: 2,
+          isActive: false,
+        },
+        actor,
+      );
+      childId = child.id;
+      expect(child.slug).toMatch(/^category-[a-f0-9]{8}$/);
+      expect(child).toMatchObject({
+        name: "বাংলা ক্যাটাগরি",
+        parentId: parent.id,
+        description: "বাংলা বর্ণনা",
+        sortOrder: 2,
+        isActive: false,
+      });
+
+      await expect(
+        createCategory({ name: `Parent Category ${suffix}` }, actor),
+      ).rejects.toMatchObject({ code: "SLUG_EXISTS" });
+    } finally {
+      if (childId) {
+        await pool!.query(`delete from categories where id = $1`, [childId]);
+      }
+      await pool!.query(`delete from categories where id = $1`, [parent.id]);
+    }
+  });
+
   it("clears nullable fields with null and leaves absent fields unchanged", async () => {
     const product = await createTestProduct();
     expect(product.brand).toBe("Test Brand");

@@ -241,6 +241,12 @@ Rules:
 | `POST` | `/api/v1/admin/categories` | Owner/Manager | Create |
 | `PATCH` | `/api/v1/admin/categories/{id}` | Owner/Manager | Update/reorder |
 | `DELETE` | `/api/v1/admin/categories/{id}` | Owner | Only if empty |
+
+Category creation accepts optional `parentId`, `description`, and `isActive`
+(defaults true). If `slug` is omitted and the name contains no Latin characters
+(for example a Bangla-only name), a safe fallback slug such as
+`category-a1b2c3d4` is generated. Products can also create a category inline
+from the product create/edit form using the same endpoint.
 | `GET` | `/api/v1/admin/banners` | Owner/Manager | List |
 | `POST` | `/api/v1/admin/banners` | Owner/Manager | Create |
 | `PATCH` | `/api/v1/admin/banners/{id}` | Owner/Manager | Update/reorder |

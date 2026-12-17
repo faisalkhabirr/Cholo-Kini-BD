@@ -229,7 +229,10 @@ export async function createCategory(
   input: CategoryCreateInput,
   actor: PublicUser,
 ) {
-  const slug = input.slug ?? slugify(input.name);
+  const generatedSlug = slugify(input.name);
+  const slug =
+    input.slug ??
+    (generatedSlug || `category-${randomBytes(4).toString("hex")}`);
   if (!slug) {
     throw new CatalogError("INVALID_SLUG", 400, "Category slug is required.");
   }
