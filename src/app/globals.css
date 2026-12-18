@@ -85,9 +85,18 @@ body:has(.storefront-brand) {
   --yarl__color_backdrop: rgba(12, 16, 20, 0.34);
   --yarl__color_button: rgba(255, 255, 255, 0.96);
   --yarl__color_button_active: #ffffff;
-  --yarl__thumbnails_container_background_color: transparent;
-  --yarl__thumbnails_thumbnail_background: rgba(255, 255, 255, 0.72);
+  --yarl__thumbnails_container_background_color: rgba(12, 16, 20, 0.58);
+  --yarl__thumbnails_container_padding: 14px 16px;
+  --yarl__thumbnails_thumbnail_background: rgba(255, 255, 255, 0.88);
   --yarl__thumbnails_thumbnail_active_border_color: var(--color-brand);
+}
+
+.product-lightbox .yarl__thumbnails_container {
+  background-color: rgba(12, 16, 20, 0.58);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.16);
 }
 
 .product-lightbox .yarl__toolbar {
