@@ -75,7 +75,7 @@ describe("envSchema", () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.STORE_NAME).toBe("ThreeCart");
-      expect(result.data.SUPPORT_EMAIL).toBe("support@threecartbd.shop");
+      expect(result.data.SUPPORT_EMAIL).toBe("threecartshopbd@gmail.com");
       expect(result.data.EMAIL_REPLY_TO).toBeUndefined();
     }
   });

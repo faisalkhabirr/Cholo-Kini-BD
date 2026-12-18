@@ -57,7 +57,7 @@ Rules:
 | Transactional | Resend (Brevo fallback) |
 | Sending domain | `threecartbd.shop` |
 | From | `orders@threecartbd.shop` |
-| Reply-To | `support@threecartbd.shop` |
+| Reply-To | `threecartshopbd@gmail.com` |
 
 Steps:
 1. Add domain to Resend; publish SPF/DKIM.

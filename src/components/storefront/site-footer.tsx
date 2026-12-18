@@ -5,7 +5,15 @@ import { ConsentSettingsButton } from "@/components/analytics/consent-banner";
 import {
   PhoneIcon,
   TrackIcon,
+  WhatsappIcon,
 } from "@/components/storefront/header-icons";
+import {
+  SUPPORT_PHONE,
+  SUPPORT_WHATSAPP,
+  supportMailtoHref,
+  supportTelHref,
+  supportWhatsAppHref,
+} from "@/lib/contact";
 import { SUPPORT_EMAIL } from "@/lib/contact-server";
 import { getCachedCategories } from "@/modules/catalog/cached";
 
@@ -55,15 +63,34 @@ export async function SiteFooter() {
               <div className="flex items-start gap-3 text-sm">
                 <MailIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                 <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
-                  className="text-ink/70 underline-offset-4 transition-colors hover:text-accent hover:underline"
+                  href={supportMailtoHref(SUPPORT_EMAIL)}
+                  className="break-all text-ink/70 underline-offset-4 transition-colors hover:text-accent hover:underline"
                 >
                   {SUPPORT_EMAIL}
                 </a>
               </div>
-              <div className="flex items-start gap-3 text-sm text-ink/70">
+              <div className="flex items-start gap-3 text-sm">
                 <PhoneIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <span>Phone confirmation before every dispatch</span>
+                <a
+                  href={supportTelHref()}
+                  className="text-ink/70 underline-offset-4 transition-colors hover:text-accent hover:underline"
+                >
+                  {SUPPORT_PHONE}
+                </a>
+              </div>
+              <div className="flex items-start gap-3 text-sm">
+                <WhatsappIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <a
+                  href={supportWhatsAppHref(
+                    SUPPORT_WHATSAPP,
+                    "Hi ThreeCart, I have a question.",
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-ink/70 underline-offset-4 transition-colors hover:text-accent hover:underline"
+                >
+                  WhatsApp {SUPPORT_WHATSAPP}
+                </a>
               </div>
             </div>
 

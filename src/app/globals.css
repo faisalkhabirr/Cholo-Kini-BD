@@ -11,6 +11,15 @@
   --color-danger: #b42318;
   --color-brand: #ffc901;
   --color-page: #ffffff;
+  --color-shop-cta: #b8500a;
+  --color-shop-cta-hover: #9c4307;
+  --color-shop-whatsapp: #157347;
+  --color-shop-whatsapp-hover: #10603b;
+  --color-shop-call: #284b8f;
+  --color-shop-call-hover: #1f3d78;
+  --color-shop-dark: #0e3034;
+  --color-shop-dark-hover: #0a2427;
+  --color-shop-discount: #c81e1e;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: ui-serif, Georgia, Cambria, "Times New Roman", serif;
 }

@@ -70,13 +70,13 @@ export function FrequentlyBoughtTogether({
   return (
     <section
       aria-labelledby="fbt-title"
-      className="rounded-2xl border border-ink/10 bg-page p-5 sm:p-6"
+      className="rounded-2xl border border-ink/10 bg-page p-4 shadow-sm sm:p-6"
     >
-      <h2 id="fbt-title" className="font-display text-xl sm:text-2xl">
+      <h2 id="fbt-title" className="font-sans text-base font-semibold text-ink sm:text-lg">
         Frequently bought together
       </h2>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto_1fr_auto_minmax(180px,auto)] md:items-center">
+      <div className="mt-3 grid grid-cols-2 gap-3">
         <BundleItem
           checked={includeCurrent}
           onChange={setIncludeCurrent}
@@ -84,9 +84,6 @@ export function FrequentlyBoughtTogether({
           priceMinor={currentVariant.priceMinor}
           imageUrl={product.images[0]?.thumbUrl ?? null}
         />
-        <span className="hidden text-2xl text-ink/30 md:block" aria-hidden="true">
-          +
-        </span>
         <BundleItem
           checked={includeRelated}
           onChange={setIncludeRelated}
@@ -94,30 +91,27 @@ export function FrequentlyBoughtTogether({
           priceMinor={relatedVariant.priceMinor}
           imageUrl={related.images[0]?.thumbUrl ?? null}
         />
-        <span className="hidden text-2xl text-ink/30 md:block" aria-hidden="true">
-          =
-        </span>
+      </div>
 
-        <div className="rounded-xl border border-ink/10 bg-surface p-4">
-          <p className="text-xs font-medium uppercase tracking-[0.12em] text-ink/60">
-            Total
-          </p>
-          <p className="mt-1 text-2xl font-semibold text-accent">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink/10 bg-page p-3">
+        <p className="text-sm text-ink/70">
+          Total{" "}
+          <span className="ml-1 text-lg font-bold text-shop-cta">
             {formatBdt(total)}
-          </p>
-          <button
-            type="button"
-            onClick={addBoth}
-            disabled={count === 0 || status === "adding"}
-            className="mt-3 flex h-11 w-full items-center justify-center rounded-lg bg-brand px-3 text-xs font-semibold uppercase tracking-wide text-ink transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {status === "adding"
-              ? "Adding…"
-              : count === 0
-                ? "Select an item"
-                : `Add ${count} ${count === 1 ? "item" : "items"} to cart`}
-          </button>
-        </div>
+          </span>
+        </p>
+        <button
+          type="button"
+          onClick={addBoth}
+          disabled={count === 0 || status === "adding"}
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-shop-cta px-3 text-xs font-semibold uppercase tracking-wide text-white shadow-sm transition-colors hover:bg-shop-cta-hover disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+        >
+          {status === "adding"
+            ? "Adding…"
+            : count === 0
+              ? "Select an item"
+              : `Add ${count} ${count === 1 ? "item" : "items"} to cart`}
+        </button>
       </div>
 
       <p className="mt-2 min-h-4 text-xs text-ink/60" aria-live="polite">
@@ -147,9 +141,9 @@ function BundleItem({
 }) {
   return (
     <label
-      className={`flex cursor-pointer gap-3 rounded-xl border p-3 transition-colors ${
+      className={`relative flex cursor-pointer flex-col items-center rounded-xl border p-3 text-center transition-colors ${
         checked
-          ? "border-accent bg-accent/[0.04]"
+          ? "border-shop-cta bg-shop-cta/[0.04]"
           : "border-ink/10 bg-page hover:border-ink/20"
       }`}
     >
@@ -157,17 +151,18 @@ function BundleItem({
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="mt-1 h-5 w-5 shrink-0 accent-accent"
+        aria-label={`Include ${name}`}
+        className="absolute left-2 top-2 h-5 w-5 accent-shop-cta"
       />
-      <span className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface sm:h-20 sm:w-16">
+      <span className="flex aspect-square w-full max-w-[140px] items-center justify-center overflow-hidden rounded-lg bg-sand/30">
         {imageUrl ? (
           <ProductImage
             src={imageUrl}
             alt={name}
             width={200}
             height={250}
-            sizes="80px"
-            className="h-full w-full object-contain p-1"
+            sizes="140px"
+            className="h-full w-full object-contain p-1.5"
           />
         ) : (
           <span className="font-display text-lg text-ink/60">
@@ -175,13 +170,11 @@ function BundleItem({
           </span>
         )}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-sm font-medium leading-5">
-          {name}
-        </span>
-        <span className="mt-1 block text-sm font-semibold text-accent">
-          {formatBdt(priceMinor)}
-        </span>
+      <span className="mt-2 line-clamp-2 text-xs font-medium leading-4 text-ink sm:text-sm sm:leading-5">
+        {name}
+      </span>
+      <span className="mt-1 block text-sm font-semibold text-shop-cta">
+        {formatBdt(priceMinor)}
       </span>
     </label>
   );

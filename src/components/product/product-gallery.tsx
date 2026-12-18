@@ -16,9 +16,11 @@ const ProductLightbox = dynamic(
 export function ProductGallery({
   images,
   productName,
+  discountMinor = 0,
 }: {
   images: Image[];
   productName: string;
+  discountMinor?: number;
 }) {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false });
   const [selected, setSelected] = useState(0);
@@ -43,19 +45,26 @@ export function ProductGallery({
     };
   }, [emblaApi, onSelect]);
 
+  const discountMajor =
+    discountMinor > 0
+      ? discountMinor % 100 === 0
+        ? String(discountMinor / 100)
+        : (discountMinor / 100).toFixed(2)
+      : null;
+
   if (images.length === 0) {
     return (
-      <div className="flex flex-col-reverse gap-3 sm:flex-row">
-        <div className="flex gap-2 overflow-x-auto pb-1 sm:w-24 sm:flex-col sm:overflow-visible sm:pb-0">
+      <div className="flex items-start gap-2.5 sm:gap-3">
+        <div className="flex w-14 shrink-0 flex-col gap-2 sm:w-20">
           <div
             aria-hidden="true"
-            className="flex aspect-[4/5] w-16 shrink-0 items-center justify-center rounded-lg border border-ink/10 bg-surface font-display text-sm text-ink/60 sm:w-full sm:text-base"
+            className="flex aspect-square w-full items-center justify-center rounded-lg border-2 border-ink/10 bg-page font-display text-sm text-ink/50"
           >
             {productName.slice(0, 2).toUpperCase()}
           </div>
         </div>
-        <div className="flex aspect-[6/5] min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-ink/10 bg-surface">
-          <span className="font-display text-6xl text-ink/60">
+        <div className="flex aspect-square min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-ink/10 bg-page">
+          <span className="font-display text-6xl text-ink/50">
             {productName.slice(0, 2).toUpperCase()}
           </span>
           <span className="text-xs text-ink/60">Product photo coming soon</span>
@@ -65,8 +74,11 @@ export function ProductGallery({
   }
 
   return (
-    <div className="flex flex-col-reverse gap-3 sm:flex-row">
-      <div className="flex gap-2 overflow-x-auto pb-1 sm:w-24 sm:flex-col sm:overflow-visible sm:pb-0">
+    <div className="flex items-start gap-2.5 sm:gap-3">
+      <div
+        className="flex max-h-[300px] w-14 shrink-0 flex-col gap-2 overflow-y-auto sm:max-h-[480px] sm:w-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label={`${productName} thumbnails`}
+      >
         {images.map((image, index) => (
           <button
             key={image.id}
@@ -74,9 +86,9 @@ export function ProductGallery({
             onClick={() => emblaApi?.scrollTo(index)}
             aria-label={`Show image ${index + 1}`}
             aria-current={selected === index}
-            className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-surface transition-colors sm:w-full ${
+            className={`relative aspect-square w-full shrink-0 overflow-hidden rounded-lg border-2 bg-page transition-colors ${
               selected === index
-                ? "border-accent"
+                ? "border-shop-cta"
                 : "border-ink/10 hover:border-ink/25"
             }`}
           >
@@ -86,7 +98,7 @@ export function ProductGallery({
               width={image.width}
               height={image.height}
               sizes="96px"
-              className="h-full w-full object-contain p-1"
+              className="h-full w-full object-contain p-1.5"
             />
           </button>
         ))}
@@ -95,16 +107,13 @@ export function ProductGallery({
       <div className="relative min-w-0 flex-1">
         <div
           ref={emblaRef}
-          className="aspect-[6/5] overflow-hidden rounded-xl border border-ink/10 bg-surface"
+          className="aspect-square overflow-hidden rounded-xl bg-page"
           aria-roledescription="carousel"
           aria-label={`${productName} images`}
         >
           <div className="flex h-full">
             {images.map((image, index) => (
-              <div
-                key={image.id}
-                className="h-full min-w-0 flex-[0_0_100%]"
-              >
+              <div key={image.id} className="h-full min-w-0 flex-[0_0_100%]">
                 <button
                   type="button"
                   onClick={() => setLightboxOpen(true)}
@@ -120,7 +129,7 @@ export function ProductGallery({
                     height={image.height}
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 860px"
                     priority={index === 0}
-                    className={`h-full w-full object-contain p-4 transition-transform duration-300 sm:p-8 ${
+                    className={`h-full w-full object-contain p-5 transition-transform duration-300 sm:p-8 ${
                       hoverZoom && index === selected ? "scale-[1.03]" : ""
                     }`}
                   />
@@ -130,6 +139,20 @@ export function ProductGallery({
           </div>
         </div>
 
+        {discountMajor ? (
+          <div
+            data-testid="product-discount-badge"
+            className="pointer-events-none absolute right-3 top-3 flex h-16 w-16 flex-col items-center justify-center rounded-full bg-shop-discount text-center text-white shadow-md sm:h-20 sm:w-20"
+          >
+            <span className="text-base font-bold leading-none sm:text-lg">
+              ৳{discountMajor}
+            </span>
+            <span className="mt-0.5 text-[9px] font-bold uppercase leading-none tracking-wide sm:text-[10px]">
+              Discount
+            </span>
+          </div>
+        ) : null}
+
         {images.length > 1 ? (
           <>
             <button
@@ -137,7 +160,7 @@ export function ProductGallery({
               onClick={() => emblaApi?.scrollPrev()}
               disabled={!canPrev}
               aria-label="Previous image"
-              className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-ink/10 bg-page/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-page disabled:cursor-not-allowed disabled:opacity-35"
+              className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-ink/10 bg-page/95 text-ink/70 shadow-md transition-colors hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ChevronLeftIcon className="h-5 w-5" />
             </button>
@@ -146,7 +169,7 @@ export function ProductGallery({
               onClick={() => emblaApi?.scrollNext()}
               disabled={!canNext}
               aria-label="Next image"
-              className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-ink/10 bg-page/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-page disabled:cursor-not-allowed disabled:opacity-35"
+              className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-ink/10 bg-page/95 text-ink/70 shadow-md transition-colors hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ChevronRightIcon className="h-5 w-5" />
             </button>

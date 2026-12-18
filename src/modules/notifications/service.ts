@@ -16,6 +16,7 @@ import {
   orders,
 } from "@/db/schema/index";
 import { env } from "@/lib/env";
+import { SUPPORT_EMAIL } from "@/lib/contact-server";
 import { recordAudit } from "@/modules/audit/service";
 import type { PublicUser } from "@/modules/auth/service";
 import { createEmailProvider } from "./providers";
@@ -213,7 +214,7 @@ export async function processEmailOutbox(options: {
         from,
         storeName: env.STORE_NAME,
         appUrl: env.APP_URL,
-        replyTo: env.EMAIL_REPLY_TO ?? env.SUPPORT_EMAIL,
+        replyTo: env.EMAIL_REPLY_TO ?? SUPPORT_EMAIL,
       });
       message.idempotencyKey = row.id;
 

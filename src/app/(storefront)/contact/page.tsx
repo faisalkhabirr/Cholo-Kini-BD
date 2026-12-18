@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  SUPPORT_PHONE,
+  SUPPORT_WHATSAPP,
+  supportMailtoHref,
+  supportTelHref,
+  supportWhatsAppHref,
+} from "@/lib/contact";
 import { SUPPORT_EMAIL } from "@/lib/contact-server";
 
 export const metadata: Metadata = {
   title: "Contact us",
   description:
-    "Email ThreeCart about an order, a return, or a product question. Support hours and what to include.",
+    "Call, WhatsApp or email ThreeCart about an order, a return, or a product question. Support hours and what to include.",
   alternates: { canonical: "/contact" },
 };
 
@@ -17,23 +24,48 @@ export default function ContactPage() {
       </p>
       <h1 className="mt-3 font-display text-4xl sm:text-5xl">Contact us</h1>
       <p className="mt-4 max-w-xl text-sm leading-7 text-ink/65">
-        Email is the fastest way to reach us. Include your order number so we
-        can find the order without asking twice.
+        Call, WhatsApp or email us — include your order number so we can find
+        the order without asking twice.
       </p>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+      <div className="mt-10 grid gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-line/70 bg-surface p-5">
           <h2 className="font-display text-xl">Email</h2>
           <p className="mt-2 text-sm leading-7 text-ink/65">
             <a
-              href={`mailto:${SUPPORT_EMAIL}`}
-              className="text-ink underline underline-offset-4 transition-colors hover:text-accent"
+              href={supportMailtoHref(SUPPORT_EMAIL)}
+              className="break-all text-ink underline underline-offset-4 transition-colors hover:text-accent"
             >
               {SUPPORT_EMAIL}
             </a>
           </p>
           <p className="mt-2 text-xs leading-6 text-ink/50">
             We aim to reply within one business day.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-line/70 bg-surface p-5">
+          <h2 className="font-display text-xl">Phone & WhatsApp</h2>
+          <p className="mt-2 text-sm leading-7 text-ink/65">
+            <a
+              href={supportTelHref()}
+              className="text-ink underline underline-offset-4 transition-colors hover:text-accent"
+            >
+              Call: {SUPPORT_PHONE}
+            </a>
+          </p>
+          <p className="mt-1 text-sm leading-7 text-ink/65">
+            <a
+              href={supportWhatsAppHref(
+                SUPPORT_WHATSAPP,
+                "Hi ThreeCart, I have a question.",
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ink underline underline-offset-4 transition-colors hover:text-accent"
+            >
+              WhatsApp: {SUPPORT_WHATSAPP}
+            </a>
           </p>
         </div>
 

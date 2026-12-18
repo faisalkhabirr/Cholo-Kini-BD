@@ -99,10 +99,18 @@ export default async function ProductPage({
     product.description ??
     product.shortDescription ??
     "Product details will be added soon.";
+  const discountMinor = Math.max(
+    0,
+    ...product.variants.map((variant) =>
+      variant.compareAtPriceMinor && variant.compareAtPriceMinor > variant.priceMinor
+        ? variant.compareAtPriceMinor - variant.priceMinor
+        : 0,
+    ),
+  );
 
   return (
-    <main className="bg-ink/[0.04]">
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+    <main className="bg-ink/[0.035]">
+      <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-8">
         <ProductJsonLd product={product} nonce={nonce} />
         <BreadcrumbJsonLd
           categoryName={product.categoryName}
@@ -118,44 +126,32 @@ export default async function ProductPage({
         >
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-shop-cta"
           >
             Home
           </Link>
           <span aria-hidden="true" className="text-ink/30">
-            ›
+            &gt;
           </span>
           <Link
             href="/shop"
-            className="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-shop-cta"
           >
-            Shop
+            Products
           </Link>
-          <span aria-hidden="true" className="text-ink/30">
-            ›
-          </span>
-          <Link
-            href={`/category/${product.categorySlug}`}
-            className="inline-flex min-h-11 items-center transition-colors hover:text-accent"
-          >
-            {product.categoryName}
-          </Link>
-          <span aria-hidden="true" className="text-ink/30">
-            ›
-          </span>
-          <span className="text-ink/70">{product.name}</span>
         </nav>
 
-        <div className="mt-4 space-y-5">
-          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-            <section className="rounded-2xl border border-ink/10 bg-page p-3 sm:p-5">
+        <div className="mt-2 space-y-4 sm:space-y-5">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
+            <section className="rounded-2xl border border-ink/10 bg-page p-3 shadow-sm sm:p-5">
               <ProductGallery
                 images={product.images}
                 productName={product.name}
+                discountMinor={discountMinor}
               />
             </section>
 
-            <section className="rounded-2xl border border-ink/10 bg-page p-5 sm:p-6">
+            <section className="min-w-0 lg:sticky lg:top-24 lg:rounded-2xl lg:border lg:border-ink/10 lg:bg-page lg:p-6 lg:shadow-sm">
               <ProductPurchasePanel product={product} />
             </section>
           </div>
@@ -167,16 +163,12 @@ export default async function ProductPage({
             />
           ) : null}
 
-          <div className="rounded-2xl border border-ink/10 bg-page p-2">
-            <span className="inline-flex min-h-10 items-center rounded-lg bg-brand px-5 text-sm font-semibold text-ink">
+          <section className="rounded-2xl border border-ink/10 bg-page p-5 shadow-sm sm:p-6">
+            <h2 className="inline-flex min-h-10 items-center rounded-lg bg-shop-cta px-4 text-sm font-semibold uppercase tracking-wide text-white">
               Description
-            </span>
-          </div>
-
-          <section className="rounded-2xl border border-ink/10 bg-page p-5 sm:p-6">
-            <h2 className="text-lg font-semibold">Product Details</h2>
-            <div className="mt-2 h-0.5 w-12 rounded-full bg-brand" />
-            <p className="mt-4 whitespace-pre-line text-sm leading-7 text-ink/70">
+            </h2>
+            <h3 className="mt-4 text-lg font-semibold">Product Details</h3>
+            <p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink/70">
               {details}
             </p>
 
