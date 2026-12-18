@@ -3,12 +3,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ConsentSettingsButton } from "@/components/analytics/consent-banner";
 import {
-  BanknoteIcon,
+  CashLogoIcon,
+  DeliveryLogoIcon,
+} from "@/components/ui/brand-icons";
+import {
   MailIcon,
   MapPinIcon,
   PhoneIcon,
-  ShieldIcon,
-  TrackIcon,
   WhatsappIcon,
 } from "@/components/ui/icons";
 import {
@@ -99,11 +100,12 @@ export async function SiteFooter() {
             </div>
 
             <div className="mt-6 flex flex-wrap gap-2">
-              <TrustChip icon={<BanknoteIcon />}>Cash on Delivery</TrustChip>
-              <TrustChip icon={<TrackIcon className="h-3.5 w-3.5" />}>
+              <TrustChip icon={<CashLogoIcon className="h-5 w-5" />}>
+                Cash on Delivery
+              </TrustChip>
+              <TrustChip icon={<DeliveryLogoIcon className="h-5 w-5" />}>
                 Nationwide delivery
               </TrustChip>
-              <TrustChip icon={<ShieldIcon />}>No card details</TrustChip>
             </div>
           </div>
 
@@ -170,8 +172,8 @@ export async function SiteFooter() {
             <h2 className="text-base font-semibold text-accent">Pay with</h2>
             <div className="mt-3 rounded-2xl border border-line/70 bg-surface p-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/30 text-accent">
-                  <BanknoteIcon className="h-5 w-5" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/30">
+                  <CashLogoIcon className="h-7 w-7" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold">Cash on Delivery</p>
