@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeroBannerSlider } from "@/components/storefront/hero-banner-slider";
 import { HeroCarousel } from "@/components/storefront/hero-carousel";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { StoreJsonLd } from "@/components/storefront/store-jsonld";
@@ -14,8 +15,13 @@ export const revalidate = 60;
 export default async function HomePage() {
   const nonce = await getCspNonce();
   const base = publicProductQuerySchema.parse({ sort: "newest", pageSize: 12 });
+  // Rollback switch: set HERO_BANNERS_ENABLED=0 (or false/off) in Coolify to
+  // restore the legacy gradient hero without touching the icon changes.
+  const heroBannersEnabled = !["0", "false", "off"].includes(
+    (process.env.HERO_BANNERS_ENABLED ?? "1").trim().toLowerCase(),
+  );
   const [banners, featured, newest] = await Promise.all([
-    getCachedBanners(),
+    heroBannersEnabled ? Promise.resolve(null) : getCachedBanners(),
     getCachedProductList({ ...base, sort: "featured", pageSize: 4 }),
     getCachedProductList({ ...base, sort: "newest", pageSize: 3 }),
   ]);
@@ -23,7 +29,11 @@ export default async function HomePage() {
   return (
     <main>
       <StoreJsonLd nonce={nonce} />
-      <HeroCarousel banners={banners} />
+      {heroBannersEnabled ? (
+        <HeroBannerSlider />
+      ) : (
+        <HeroCarousel banners={banners ?? []} />
+      )}
 
       {featured.items.length > 0 ? (
         <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
