@@ -1,7 +1,7 @@
 "use client";
 
 import { cartCount, useCartStore } from "./cart-store";
-import { CartIcon } from "@/components/storefront/header-icons";
+import { CartIcon } from "@/components/ui/icons";
 
 export function CartButton() {
   const items = useCartStore((state) => state.items);

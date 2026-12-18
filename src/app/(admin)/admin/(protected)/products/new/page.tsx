@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowLeftIcon } from "@/components/ui/icons";
 import { hasPermission } from "@/modules/auth/permissions";
 import { requireCurrentPermission } from "@/modules/auth/server";
 import { listCategories } from "@/modules/catalog/service";
@@ -15,9 +16,10 @@ export default async function NewProductPage() {
     <main className="mx-auto max-w-3xl px-4 pb-8 pt-6 sm:px-6 sm:py-10">
       <Link
         href="/admin/products"
-        className="inline-flex min-h-11 items-center text-sm underline"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm underline"
       >
-        ← Products
+        <ArrowLeftIcon className="h-4 w-4" />
+        Products
       </Link>
       <h1 className="mt-3 font-display text-3xl sm:text-4xl">Add product</h1>
       <p className="mt-2 text-sm text-ink/60">

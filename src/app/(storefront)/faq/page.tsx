@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PlusIcon } from "@/components/ui/icons";
 import Link from "next/link";
 import { formatBdt } from "@/lib/money";
 import { SHIPPING_METHODS } from "@/lib/shipping";
@@ -84,9 +85,9 @@ export default function FaqPage() {
               {item.question}
               <span
                 aria-hidden="true"
-                className="text-xl leading-none text-accent transition-transform duration-200 group-open:rotate-45"
+                className="flex h-6 w-6 shrink-0 items-center justify-center text-accent transition-transform duration-200 group-open:rotate-45"
               >
-                +
+                <PlusIcon className="h-5 w-5" />
               </span>
             </summary>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-ink/65">

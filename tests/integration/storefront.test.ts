@@ -160,6 +160,21 @@ describe.skipIf(!runIntegration)("public storefront queries", () => {
     expect(result.items.find((item) => item.slug === productASlug)?.imageUrl).toContain(
       "/400.webp",
     );
+
+    const productA = result.items.find((item) => item.slug === productASlug);
+    expect(
+      productA?.variants.map((variant) => ({
+        color: variant.color,
+        inStock: variant.inStock,
+      })),
+    ).toEqual([
+      { color: "Black", inStock: true },
+      { color: "White", inStock: false },
+    ]);
+    for (const variant of productA?.variants ?? []) {
+      expect(variant).not.toHaveProperty("available");
+      expect(variant).not.toHaveProperty("onHand");
+    }
   });
 
   it("filters by price, stock, brand, and search", async () => {

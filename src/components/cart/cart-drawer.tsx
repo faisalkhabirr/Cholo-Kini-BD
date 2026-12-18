@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ProductImage } from "@/components/product/product-image";
+import { CloseIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
 import { trapTabKey } from "@/lib/focus-trap";
 import { formatBdt } from "@/lib/money";
 import { displayVariantTitle } from "@/lib/variant-title";
@@ -75,8 +76,9 @@ export function CartDrawer({ notice }: { notice: string }) {
             ref={closeRef}
             type="button"
             onClick={closeCart}
-            className="flex h-11 min-w-11 items-center justify-center rounded-full text-sm text-ink/60 hover:bg-sand"
+            className="flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-sm text-ink/60 hover:bg-sand"
           >
+            <CloseIcon className="h-4 w-4" />
             Close
           </button>
         </div>
@@ -153,9 +155,9 @@ export function CartDrawer({ notice }: { notice: string }) {
                         aria-label={`Decrease quantity for ${item.name}`}
                         onClick={() => setQty(item.variantId, item.qty - 1)}
                         disabled={item.qty <= 1}
-                        className="flex h-11 w-11 items-center justify-center rounded-full text-base disabled:opacity-30"
+                        className="flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-30"
                       >
-                        −
+                        <MinusIcon className="h-4 w-4" />
                       </button>
                       <span className="w-7 text-center text-sm" aria-live="polite">
                         {item.qty}
@@ -165,9 +167,9 @@ export function CartDrawer({ notice }: { notice: string }) {
                         aria-label={`Increase quantity for ${item.name}`}
                         onClick={() => setQty(item.variantId, item.qty + 1)}
                         disabled={item.qty >= MAX_QTY_PER_ITEM}
-                        className="flex h-11 w-11 items-center justify-center rounded-full text-base disabled:opacity-30"
+                        className="flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-30"
                       >
-                        +
+                        <PlusIcon className="h-4 w-4" />
                       </button>
                     </div>
                     <button

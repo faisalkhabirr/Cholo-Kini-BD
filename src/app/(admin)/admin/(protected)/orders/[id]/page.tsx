@@ -9,6 +9,7 @@ import {
   ORDER_STATUS_LABELS,
 } from "@/components/admin/order-status-badge";
 import { PrintButton } from "@/components/admin/print-button";
+import { ArrowLeftIcon } from "@/components/ui/icons";
 import { ShipByExtension } from "@/components/admin/ship-by-extension";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
@@ -63,8 +64,9 @@ export default async function AdminOrderDetailPage({
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/admin/orders" className="inline-flex min-h-11 items-center text-sm text-ink/60 underline print:hidden">
-            ← Orders
+          <Link href="/admin/orders" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink/60 underline print:hidden">
+            <ArrowLeftIcon className="h-4 w-4" />
+            Orders
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="break-all font-display text-3xl sm:text-4xl">{order.orderNumber}</h1>

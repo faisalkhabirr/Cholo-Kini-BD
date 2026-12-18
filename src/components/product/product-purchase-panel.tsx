@@ -4,10 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addLineToCart } from "@/components/product/product-cart-actions";
 import {
+  CloseIcon,
+  MinusIcon,
   PhoneIcon,
+  PlusIcon,
   ShopIcon,
   WhatsappIcon,
-} from "@/components/storefront/header-icons";
+} from "@/components/ui/icons";
 import { trackClientEvent } from "@/lib/analytics-client";
 import {
   SUPPORT_PHONE,
@@ -230,7 +233,8 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
               onClick={clearSelection}
               className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm text-ink/60 underline-offset-2 transition-colors hover:text-ink hover:underline"
             >
-              <span aria-hidden="true">×</span> Clear
+              <CloseIcon className="h-4 w-4" />
+              Clear
             </button>
           ) : null}
         </div>
@@ -244,9 +248,9 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
             aria-label="Decrease quantity"
             onClick={() => setQty((value) => Math.max(1, value - 1))}
             disabled={qty <= 1}
-            className="flex h-11 w-11 items-center justify-center text-lg text-ink/70 transition-colors hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-11 w-11 items-center justify-center text-ink/70 transition-colors hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
           >
-            −
+            <MinusIcon className="h-4 w-4" />
           </button>
           <span
             className="w-10 text-center text-base font-medium text-ink"
@@ -259,9 +263,9 @@ export function ProductPurchasePanel({ product }: { product: PublicProductDetail
             aria-label="Increase quantity"
             onClick={() => setQty((value) => Math.min(MAX_QTY_PER_ITEM, value + 1))}
             disabled={qty >= MAX_QTY_PER_ITEM}
-            className="flex h-11 w-11 items-center justify-center text-lg text-ink/70 transition-colors hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
+            className="flex h-11 w-11 items-center justify-center text-ink/70 transition-colors hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-35"
           >
-            +
+            <PlusIcon className="h-4 w-4" />
           </button>
         </div>
       </div>

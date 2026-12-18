@@ -28,6 +28,15 @@ export type PublicProductSummary = {
   imageUrl: string | null;
   imageAlt: string | null;
   variantCount: number;
+  /** Minimal public variant data for quick add; never includes stock counts. */
+  variants: Array<{
+    id: string;
+    sku: string;
+    title: string;
+    color: string | null;
+    priceMinor: number;
+    inStock: boolean;
+  }>;
   /** Set only when the product has exactly one active variant. */
   quickAdd: {
     variantId: string;
@@ -211,6 +220,52 @@ export async function listPublicProducts(query: PublicProductQuery): Promise<{
     .limit(query.pageSize)
     .offset((query.page - 1) * query.pageSize);
 
+  const productIds = rows.map((row) => row.id);
+  const variantRows =
+    productIds.length === 0
+      ? []
+      : await db
+          .select({
+            productId: productVariants.productId,
+            id: productVariants.id,
+            sku: productVariants.sku,
+            title: productVariants.title,
+            options: productVariants.options,
+            priceMinor: productVariants.priceMinor,
+            available: inventory.available,
+          })
+          .from(productVariants)
+          .leftJoin(inventory, eq(inventory.variantId, productVariants.id))
+          .where(
+            and(
+              inArray(productVariants.productId, productIds),
+              eq(productVariants.isActive, true),
+            ),
+          )
+          .orderBy(
+            asc(productVariants.sortOrder),
+            asc(productVariants.title),
+          );
+
+  const variantsByProduct = new Map<
+    string,
+    PublicProductSummary["variants"]
+  >();
+  for (const variant of variantRows) {
+    const rawColor = variant.options?.color;
+    const color = typeof rawColor === "string" ? rawColor.trim() || null : null;
+    const list = variantsByProduct.get(variant.productId) ?? [];
+    list.push({
+      id: variant.id,
+      sku: variant.sku,
+      title: variant.title,
+      color,
+      priceMinor: variant.priceMinor,
+      inStock: (variant.available ?? 0) > 0,
+    });
+    variantsByProduct.set(variant.productId, list);
+  }
+
   const total = Number(countRow?.count ?? 0);
   const pageCount = Math.max(1, Math.ceil(total / query.pageSize));
 
@@ -233,6 +288,7 @@ export async function listPublicProducts(query: PublicProductQuery): Promise<{
           : null,
         imageAlt: row.imageAlt,
         variantCount,
+        variants: variantsByProduct.get(row.id) ?? [],
         quickAdd:
           variantCount === 1
             ? {

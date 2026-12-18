@@ -89,27 +89,69 @@ export function addProductDetailToCart(
   );
 }
 
-/** Quick add from product cards; only valid when the card carries a single variant. */
+/**
+ * Quick add from product cards. Single-variant products add directly; products
+ * with color/option variants pass the chosen variantId from the card picker.
+ */
 export function addSummaryProductToCart(
   product: PublicProductSummary,
   qty = 1,
+  variantId?: string,
 ): AddToCartResult {
   if (!product.inStock) {
     return { ok: false, message: "This product is out of stock." };
   }
-  if (!product.quickAdd) {
-    return { ok: false, message: "Choose an option on the product page." };
+
+  const variants = product.variants ?? [];
+  let selected:
+    | {
+        id: string;
+        sku: string;
+        title: string;
+        priceMinor: number;
+        inStock: boolean;
+      }
+    | null = null;
+
+  if (variantId) {
+    selected = variants.find((variant) => variant.id === variantId) ?? null;
+    if (!selected) {
+      return { ok: false, message: "That option is no longer available." };
+    }
+    if (!selected.inStock) {
+      return { ok: false, message: "That option is out of stock." };
+    }
+  } else if (product.quickAdd) {
+    selected = {
+      id: product.quickAdd.variantId,
+      sku: product.quickAdd.sku,
+      title: product.quickAdd.variantTitle,
+      priceMinor: product.quickAdd.priceMinor,
+      inStock: true,
+    };
+  } else if (variants.length === 1) {
+    selected = variants[0]!;
+    if (!selected.inStock) {
+      return { ok: false, message: "This product is out of stock." };
+    }
+  } else if (variants.length > 1) {
+    return { ok: false, message: "Choose an option first." };
   }
+
+  if (!selected) {
+    return { ok: false, message: "Choose an option first." };
+  }
+
   return addLineToCart(
     {
-      variantId: product.quickAdd.variantId,
+      variantId: selected.id,
       productId: product.id,
       productSlug: product.slug,
       name: product.name,
-      variantTitle: product.quickAdd.variantTitle,
-      priceMinor: product.quickAdd.priceMinor,
+      variantTitle: selected.title,
+      priceMinor: selected.priceMinor,
       imageUrl: product.imageUrl,
-      sku: product.quickAdd.sku,
+      sku: selected.sku,
     },
     qty,
   );

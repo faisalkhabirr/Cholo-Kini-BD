@@ -1,10 +1,7 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { ProductImage } from "./product-image";
-import { ShopIcon } from "@/components/storefront/header-icons";
-import { addProductToCart } from "./product-cart-actions";
+import { QuickAddButton } from "./quick-add-button";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatPriceRange } from "@/lib/money";
 import type { PublicProductSummary } from "@/modules/catalog/public";
 
@@ -26,9 +23,10 @@ export function RelatedProducts({
         </h2>
         <Link
           href="/shop"
-          className="text-sm font-medium text-accent hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent hover:underline"
         >
-          More Products <span aria-hidden="true">→</span>
+          More Products
+          <ArrowRightIcon className="h-4 w-4" />
         </Link>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -41,40 +39,6 @@ export function RelatedProducts({
 }
 
 function RelatedProductCard({ product }: { product: PublicProductSummary }) {
-  const [status, setStatus] = useState<
-    "idle" | "adding" | "added" | "error"
-  >("idle");
-  const timer = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timer.current !== null) window.clearTimeout(timer.current);
-    };
-  }, []);
-
-  async function add() {
-    if (!product.inStock || status === "adding") return;
-    setStatus("adding");
-    const result = await addProductToCart(product.slug);
-    if (result.ok) {
-      setStatus("added");
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setStatus("idle"), 2500);
-    } else {
-      setStatus("error");
-    }
-  }
-
-  const label = !product.inStock
-    ? "Out of Stock"
-    : status === "adding"
-      ? "Adding…"
-      : status === "added"
-        ? "Added"
-        : status === "error"
-          ? "Try Again"
-          : "Add to Cart";
-
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-xl border border-ink/10 bg-page">
       <Link
@@ -109,21 +73,8 @@ function RelatedProductCard({ product }: { product: PublicProductSummary }) {
           {formatPriceRange(product.minPriceMinor, product.maxPriceMinor)}
         </p>
         <div className="mt-auto pt-3">
-          <button
-            type="button"
-            onClick={add}
-            disabled={!product.inStock || status === "adding"}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-accent/40 px-2 text-xs font-semibold uppercase tracking-wide text-accent transition-colors hover:bg-accent/5 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <ShopIcon className="h-4 w-4" />
-            <span aria-live="polite">{label}</span>
-          </button>
+          <QuickAddButton product={product} />
         </div>
-        {status === "error" ? (
-          <span role="alert" className="sr-only">
-            Could not add this product. Please try again.
-          </span>
-        ) : null}
       </div>
     </article>
   );

@@ -4,6 +4,10 @@ import useEmblaCarousel from "embla-carousel-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { ProductImage } from "./product-image";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from "@/components/ui/icons";
 import type { PublicProductDetail } from "@/modules/catalog/public";
 
 type Image = PublicProductDetail["images"][number];
@@ -195,39 +199,5 @@ export function ProductGallery({
         />
       ) : null}
     </div>
-  );
-}
-
-function ChevronLeftIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M15 6l-6 6 6 6" />
-    </svg>
-  );
-}
-
-function ChevronRightIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M9 6l6 6-6 6" />
-    </svg>
   );
 }

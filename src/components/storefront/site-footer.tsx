@@ -3,10 +3,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ConsentSettingsButton } from "@/components/analytics/consent-banner";
 import {
+  BanknoteIcon,
+  MailIcon,
+  MapPinIcon,
   PhoneIcon,
+  ShieldIcon,
   TrackIcon,
   WhatsappIcon,
-} from "@/components/storefront/header-icons";
+} from "@/components/ui/icons";
 import {
   SUPPORT_PHONE,
   SUPPORT_WHATSAPP,
@@ -260,78 +264,5 @@ function TrustChip({
       </span>
       {children}
     </span>
-  );
-}
-
-function MapPinIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M12 21s7-5.2 7-11a7 7 0 10-14 0c0 5.8 7 11 7 11z" />
-      <circle cx="12" cy="10" r="2.4" />
-    </svg>
-  );
-}
-
-function MailIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect x="3" y="5" width="18" height="14" rx="2" />
-      <path d="M4 7l8 6 8-6" />
-    </svg>
-  );
-}
-
-function BanknoteIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <rect x="3" y="6" width="18" height="12" rx="2" />
-      <circle cx="12" cy="12" r="2.4" />
-      <path d="M7 9h.01M17 15h.01" />
-    </svg>
-  );
-}
-
-function ShieldIcon({ className = "h-4 w-4" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
-      <path d="M9 12l2 2 4-4" />
-    </svg>
   );
 }

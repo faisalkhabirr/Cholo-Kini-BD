@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { CartIcon } from "@/components/storefront/header-icons";
+import { CartIcon } from "@/components/ui/icons";
 import { formatBdt } from "@/lib/money";
 import { cartCount, cartSubtotal, useCartStore } from "./cart-store";
 

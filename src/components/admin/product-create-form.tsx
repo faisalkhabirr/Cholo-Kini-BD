@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useToast } from "@/components/admin/toast-provider";
+import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 import {
   fieldErrorSummary,
   readApiError,
@@ -737,8 +738,8 @@ export function ProductCreateForm({
                   />
                   <span className="min-w-0 flex-1 break-words">{color.name}</span>
                   {selected ? (
-                    <span aria-hidden="true" className="text-xs font-semibold">
-                      ✓
+                    <span aria-hidden="true" className="flex h-5 w-5 shrink-0 items-center justify-center text-ink">
+                      <CheckIcon className="h-4 w-4" />
                     </span>
                   ) : null}
                 </button>
@@ -764,7 +765,7 @@ export function ProductCreateForm({
                     className={`h-4 w-4 rounded-full border border-ink/20 ${colorSwatchClass(color)}`}
                   />
                   <span>{color}</span>
-                  <span aria-hidden="true">×</span>
+                  <CloseIcon className="h-3.5 w-3.5" />
                 </button>
               ))}
             </div>

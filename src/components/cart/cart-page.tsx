@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ProductImage } from "@/components/product/product-image";
+import { MinusIcon, PlusIcon } from "@/components/ui/icons";
 import { formatBdt } from "@/lib/money";
 import { displayVariantTitle } from "@/lib/variant-title";
 import { MAX_QTY_PER_ITEM } from "@/modules/checkout/schemas";
@@ -109,9 +110,9 @@ export function CartPageView() {
                     aria-label={`Decrease quantity for ${item.name}`}
                     onClick={() => setQty(item.variantId, item.qty - 1)}
                     disabled={item.qty <= 1}
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-base disabled:opacity-30"
+                    className="flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-30"
                   >
-                    −
+                    <MinusIcon className="h-4 w-4" />
                   </button>
                   <span className="w-8 text-center text-sm" aria-live="polite">
                     {item.qty}
@@ -121,9 +122,9 @@ export function CartPageView() {
                     aria-label={`Increase quantity for ${item.name}`}
                     onClick={() => setQty(item.variantId, item.qty + 1)}
                     disabled={item.qty >= MAX_QTY_PER_ITEM}
-                    className="flex h-11 w-11 items-center justify-center rounded-full text-base disabled:opacity-30"
+                    className="flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-30"
                   >
-                    +
+                    <PlusIcon className="h-4 w-4" />
                   </button>
                 </div>
                 <button

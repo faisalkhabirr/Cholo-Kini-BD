@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AdminEventStream } from "@/components/admin/admin-event-stream";
+import { MenuIcon } from "@/components/ui/icons";
 import { LogoutButton } from "@/components/admin/logout-button";
 import { getAdminNavLinks, isAdminNavActive } from "@/components/admin/admin-nav";
 import { trapTabKey } from "@/lib/focus-trap";
@@ -98,17 +99,7 @@ export function AdminHeader({ user }: { user: PublicUser }) {
             aria-controls="admin-mobile-menu"
             className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-ink/50 bg-surface/70 px-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface lg:hidden ${focusRing}`}
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
+            <MenuIcon className="h-5 w-5" />
             <span className="hidden sm:inline">Menu</span>
           </button>
         </div>

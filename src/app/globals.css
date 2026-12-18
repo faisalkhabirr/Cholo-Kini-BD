@@ -79,3 +79,42 @@ body:has(.storefront-brand) {
     scroll-behavior: auto !important;
   }
 }
+
+/* Product image lightbox: frosted backdrop so the page stays softly visible. */
+.product-lightbox {
+  --yarl__color_backdrop: rgba(12, 16, 20, 0.34);
+  --yarl__color_button: rgba(255, 255, 255, 0.96);
+  --yarl__color_button_active: #ffffff;
+  --yarl__thumbnails_container_background_color: transparent;
+  --yarl__thumbnails_thumbnail_background: rgba(255, 255, 255, 0.72);
+  --yarl__thumbnails_thumbnail_active_border_color: var(--color-brand);
+}
+
+.product-lightbox .yarl__toolbar {
+  gap: 8px;
+  padding: 12px;
+}
+
+.product-lightbox .yarl__toolbar .yarl__button,
+.product-lightbox .yarl__navigation_prev,
+.product-lightbox .yarl__navigation_next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  border-radius: 9999px;
+  background-color: rgba(12, 16, 20, 0.42);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.product-lightbox .yarl__navigation_prev {
+  left: 12px;
+}
+
+.product-lightbox .yarl__navigation_next {
+  right: 12px;
+}

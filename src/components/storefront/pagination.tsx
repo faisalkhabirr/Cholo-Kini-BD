@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 function hrefFor(
   basePath: string,
@@ -45,8 +46,9 @@ export function Pagination({
       {page > 1 ? (
         <Link
           href={hrefFor(basePath, searchParams, page - 1)}
-          className="flex h-10 items-center rounded-lg border border-line px-3 text-sm"
+          className="inline-flex h-10 items-center gap-1 rounded-lg border border-line px-3 text-sm"
         >
+          <ChevronLeftIcon className="h-4 w-4" />
           Previous
         </Link>
       ) : null}
@@ -76,9 +78,10 @@ export function Pagination({
       {page < pageCount ? (
         <Link
           href={hrefFor(basePath, searchParams, page + 1)}
-          className="flex h-10 items-center rounded-lg border border-line px-3 text-sm"
+          className="inline-flex h-10 items-center gap-1 rounded-lg border border-line px-3 text-sm"
         >
           Next
+          <ChevronRightIcon className="h-4 w-4" />
         </Link>
       ) : null}
     </nav>

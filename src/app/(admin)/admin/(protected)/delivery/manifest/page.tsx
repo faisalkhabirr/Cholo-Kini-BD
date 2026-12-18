@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PrintButton } from "@/components/admin/print-button";
+import { AlertTriangleIcon, ArrowLeftIcon } from "@/components/ui/icons";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
 import { requireCurrentPermission } from "@/modules/auth/server";
@@ -30,8 +31,9 @@ export default async function DeliveryManifestPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/admin/delivery" className="inline-flex min-h-11 items-center text-sm text-ink/60 underline">
-          ← Delivery
+        <Link href="/admin/delivery" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink/60 underline">
+          <ArrowLeftIcon className="h-4 w-4" />
+          Delivery
         </Link>
         <PrintButton />
       </div>
@@ -90,7 +92,12 @@ export default async function DeliveryManifestPage() {
                                 {order.landmark ? ` · ${order.landmark}` : ""}
                               </>
                             )}
-                            {order.shippingMismatch ? " ⚠ verify area" : ""}
+                            {order.shippingMismatch ? (
+                              <span className="mt-1 flex items-center gap-1 text-xs font-medium text-danger">
+                                <AlertTriangleIcon className="h-3.5 w-3.5" />
+                                Verify area
+                              </span>
+                            ) : null}
                             {order.customerNote ? (
                               <span className="block text-ink/60">
                                 Note: {order.customerNote}

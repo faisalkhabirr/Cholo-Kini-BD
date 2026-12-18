@@ -14,7 +14,7 @@ import {
   MoreIcon,
   PhoneIcon,
   WhatsappIcon,
-} from "./header-icons";
+} from "@/components/ui/icons";
 
 export function HeaderMoreMenu() {
   const [open, setOpen] = useState(false);

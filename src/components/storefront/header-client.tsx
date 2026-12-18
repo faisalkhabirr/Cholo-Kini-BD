@@ -11,7 +11,7 @@ import {
   SearchIcon,
   ShopIcon,
   TrackIcon,
-} from "./header-icons";
+} from "@/components/ui/icons";
 
 type HeaderCategory = {
   id: string;

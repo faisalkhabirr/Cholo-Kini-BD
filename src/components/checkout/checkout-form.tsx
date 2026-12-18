@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { cartSubtotal, useCartStore } from "@/components/cart/cart-store";
 import { ProductImage } from "@/components/product/product-image";
+import { BanknoteIcon } from "@/components/ui/icons";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { currentAttribution } from "@/lib/attribution";
 import {
@@ -519,12 +520,17 @@ export function CheckoutForm() {
             <h2 id="payment-heading" className="font-display text-2xl">
               Payment
             </h2>
-            <div className="mt-4 rounded-xl border-2 border-ink bg-surface p-4">
-              <p className="text-sm font-medium">Cash on Delivery</p>
-              <p className="mt-1 text-sm leading-6 text-ink/60">
-                Pay the courier when the parcel arrives. Please keep the exact amount
-                ready.
-              </p>
+            <div className="mt-4 flex items-start gap-3 rounded-xl border-2 border-ink bg-surface p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/40 text-accent">
+                <BanknoteIcon className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-medium">Cash on Delivery</p>
+                <p className="mt-1 text-sm leading-6 text-ink/60">
+                  Pay the courier when the parcel arrives. Please keep the exact amount
+                  ready.
+                </p>
+              </div>
             </div>
           </section>
 

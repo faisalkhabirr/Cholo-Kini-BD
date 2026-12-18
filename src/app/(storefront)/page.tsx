@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { CategoryCarousel } from "@/components/storefront/category-carousel";
 import { HeroCarousel } from "@/components/storefront/hero-carousel";
 import { ProductGrid } from "@/components/storefront/product-grid";
 import { StoreJsonLd } from "@/components/storefront/store-jsonld";
 import { getCspNonce } from "@/lib/csp-nonce";
 import {
   getCachedBanners,
-  getCachedCategories,
   getCachedProductList,
 } from "@/modules/catalog/cached";
 import { publicProductQuerySchema } from "@/modules/catalog/schemas";
@@ -16,9 +14,8 @@ export const revalidate = 60;
 export default async function HomePage() {
   const nonce = await getCspNonce();
   const base = publicProductQuerySchema.parse({ sort: "newest", pageSize: 12 });
-  const [banners, categories, featured, newest] = await Promise.all([
+  const [banners, featured, newest] = await Promise.all([
     getCachedBanners(),
-    getCachedCategories(),
     getCachedProductList({ ...base, sort: "featured", pageSize: 4 }),
     getCachedProductList({ ...base, sort: "newest", pageSize: 3 }),
   ]);
@@ -28,24 +25,8 @@ export default async function HomePage() {
       <StoreJsonLd nonce={nonce} />
       <HeroCarousel banners={banners} />
 
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-accent">
-              Browse
-            </p>
-            <h2 className="mt-2 font-display text-3xl">Shop by category</h2>
-          </div>
-          <Link href="/shop" className="text-sm underline">
-            View all
-          </Link>
-        </div>
-
-        <CategoryCarousel categories={categories} />
-      </div>
-
       {featured.items.length > 0 ? (
-        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 sm:pb-16">
+        <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-xs font-medium uppercase tracking-[0.2em] text-accent">

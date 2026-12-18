@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StockAdjustmentForm } from "@/components/admin/stock-adjustment-form";
+import { ArrowLeftIcon } from "@/components/ui/icons";
 import { formatDhakaDateTime } from "@/lib/datetime";
 import { formatBdt } from "@/lib/money";
 import { hasPermission } from "@/modules/auth/permissions";
@@ -31,8 +32,9 @@ export default async function InventoryDetailPage({
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-      <Link href="/admin/inventory" className="inline-flex min-h-11 items-center text-sm text-ink/60 underline">
-        ← Inventory
+      <Link href="/admin/inventory" className="inline-flex min-h-11 items-center gap-1.5 text-sm text-ink/60 underline">
+        <ArrowLeftIcon className="h-4 w-4" />
+        Inventory
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>

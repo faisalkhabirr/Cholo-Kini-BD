@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon } from "@/components/ui/icons";
 import { useToast } from "@/components/admin/toast-provider";
 import {
   fieldErrorSummary,
@@ -705,8 +706,9 @@ export function ProductEditor({
     <div className="space-y-6 pb-36 sm:space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/admin/products" className="inline-flex min-h-11 items-center text-sm underline">
-            ← Products
+          <Link href="/admin/products" className="inline-flex min-h-11 items-center gap-1.5 text-sm underline">
+            <ArrowLeftIcon className="h-4 w-4" />
+            Products
           </Link>
           <h1 className="mt-2 break-words font-display text-3xl sm:text-4xl">{product.name}</h1>
           <p className="mt-1 text-sm text-ink/60">
@@ -1549,17 +1551,19 @@ function ImageCard({
           type="button"
           onClick={() => void onMove(image.id, -1)}
           disabled={!canUpload || disabled}
-          className="min-h-11 rounded border border-line px-2 py-1 disabled:opacity-40"
+          aria-label="Move image earlier"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line px-2 py-1 disabled:opacity-40"
         >
-          ↑
+          <ArrowUpIcon className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => void onMove(image.id, 1)}
           disabled={!canUpload || disabled}
-          className="min-h-11 rounded border border-line px-2 py-1 disabled:opacity-40"
+          aria-label="Move image later"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line px-2 py-1 disabled:opacity-40"
         >
-          ↓
+          <ArrowDownIcon className="h-4 w-4" />
         </button>
         <button
           type="button"
