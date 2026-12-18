@@ -13,15 +13,8 @@ export function MiniCart() {
 
   // These pages already show the cart and have their own checkout actions.
   const showsOwnCart = pathname === "/cart" || pathname.startsWith("/checkout");
-  const isProductPage = pathname.startsWith("/product/");
 
-  if (
-    !hasHydrated ||
-    showsOwnCart ||
-    (!isProductPage && items.length === 0)
-  ) {
-    return null;
-  }
+  if (!hasHydrated || showsOwnCart || items.length === 0) return null;
 
   const count = cartCount(items);
   const subtotal = cartSubtotal(items);
