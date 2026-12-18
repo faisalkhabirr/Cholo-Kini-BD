@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError } from "@/lib/api-problem";
+import { enforceRateLimit } from "@/lib/rate-limit-http";
 import {
   assertSameOrigin,
   requireRequestUser,
@@ -10,6 +11,14 @@ import { enableTwoFactor } from "@/modules/auth/service";
 
 export async function POST(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "auth-2fa-enable",
+      limit: 30,
+      windowMs: 5 * 60_000,
+      instance: "/api/v1/auth/2fa/enable",
+    });
+    if (limited) return limited;
+
     assertSameOrigin(request);
     const { user } = await requireRequestUser(request, { allowTwoFactorSetup: true });
     const body = enableTwoFactorSchema.parse(await request.json());

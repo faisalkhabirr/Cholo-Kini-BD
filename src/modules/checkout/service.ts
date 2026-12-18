@@ -184,6 +184,93 @@ async function findOrderByIdempotencyKey(
   return order ?? null;
 }
 
+type IdempotencyMatchInput = {
+  orderId: string;
+  input: CreateOrderInput;
+  customerPhone: string;
+  customerEmail: string;
+};
+
+/**
+ * Idempotency keys are client-generated. Only return the existing order (and
+ * re-issue its tracking cookie) when the request is truly a retry of the same
+ * order; otherwise a leaked/reused key could expose another customer's order.
+ */
+async function assertIdempotentRequestMatches(
+  match: IdempotencyMatchInput,
+): Promise<void> {
+  const [existing] = await db
+    .select({
+      customerName: orders.customerName,
+      customerPhone: orders.customerPhone,
+      customerEmail: orders.customerEmail,
+      addressLine: orders.addressLine,
+      city: orders.city,
+      postcode: orders.postcode,
+      shippingMethod: orders.shippingMethod,
+      customerNote: orders.customerNote,
+    })
+    .from(orders)
+    .where(eq(orders.id, match.orderId))
+    .limit(1);
+
+  if (!existing) {
+    throw new CheckoutError(
+      "IDEMPOTENCY_CONFLICT",
+      409,
+      "This Idempotency-Key was already used. Refresh checkout and try again.",
+    );
+  }
+
+  const existingItems = await db
+    .select({ variantId: orderItems.variantId, qty: orderItems.qty })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, match.orderId));
+
+  const aggregate = (
+    rows: Array<{ variantId: string | null; qty: number }>,
+  ): string =>
+    [...rows
+      .reduce((map, row) => {
+        const key = row.variantId ?? "";
+        map.set(key, (map.get(key) ?? 0) + row.qty);
+        return map;
+      }, new Map<string, number>())
+      .entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([variantId, qty]) => `${variantId}:${qty}`)
+      .join("|");
+
+  const normalizedPostcode = (value: string | null | undefined) =>
+    (value ?? "").trim() || "";
+
+  const same =
+    existing.customerName.trim() === match.input.customer.name.trim() &&
+    existing.customerPhone === match.customerPhone &&
+    (existing.customerEmail ?? "").trim().toLowerCase() === match.customerEmail &&
+    existing.addressLine.trim() === match.input.address.addressLine.trim() &&
+    (existing.city ?? "").trim() === match.input.address.city.trim() &&
+    normalizedPostcode(existing.postcode) ===
+      normalizedPostcode(match.input.address.postcode) &&
+    existing.shippingMethod === match.input.shippingMethod &&
+    (existing.customerNote ?? "").trim() === (match.input.note ?? "").trim() &&
+    aggregate(existingItems) ===
+      aggregate(
+        match.input.items.map((item) => ({
+          variantId: item.variantId,
+          qty: item.qty,
+        })),
+      );
+
+  if (!same) {
+    throw new CheckoutError(
+      "IDEMPOTENCY_CONFLICT",
+      409,
+      "This Idempotency-Key was already used for a different order. Refresh checkout and try again.",
+    );
+  }
+}
+
 function getOrderSource(
   attribution: CheckoutOrderInput["attribution"],
 ): "facebook" | "direct" | "google" | "other" {
@@ -232,11 +319,6 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   const accessKey = deriveOrderAccessKey(input.idempotencyKey);
   const accessKeyHash = hashOrderAccessKey(accessKey);
 
-  const existing = await findOrderByIdempotencyKey(input.idempotencyKey);
-  if (existing) {
-    return toOrderResult(existing, false);
-  }
-
   const normalizedPhone = normalizeBdPhone(input.customer.phone);
   if (!normalizedPhone.ok) {
     throw new CheckoutError("INVALID_PHONE", 400, normalizedPhone.error);
@@ -253,6 +335,17 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     );
   }
   const customerEmail = parsedEmail.data;
+
+  const existing = await findOrderByIdempotencyKey(input.idempotencyKey);
+  if (existing) {
+    await assertIdempotentRequestMatches({
+      orderId: existing.id,
+      input,
+      customerPhone,
+      customerEmail,
+    });
+    return toOrderResult(existing, false);
+  }
 
   const quote = await getCheckoutQuote({
     items: input.items,
@@ -450,6 +543,12 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     ) {
       const raced = await findOrderByIdempotencyKey(input.idempotencyKey);
       if (raced) {
+        await assertIdempotentRequestMatches({
+          orderId: raced.id,
+          input,
+          customerPhone,
+          customerEmail,
+        });
         return toOrderResult(raced, false);
       }
     }

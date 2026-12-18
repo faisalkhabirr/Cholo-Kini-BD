@@ -35,7 +35,7 @@ Time: about 3.5 hours, best split over two sessions. Section C is the core.
 
 - [ ] Log in as Owner on a laptop and on a phone; both ask for TOTP.
 - [ ] Log out on one device; the other session stays valid.
-- [ ] Invite a Manager. The invite link opens `/admin/accept-invite`, sets a
+- [ ] Invite a Manager. The invite link opens `/admin/accept-invite#token=…` (the page strips the token from the address bar), sets a
       password, and forces TOTP setup on first login.
 - [ ] Invite a Worker. The Worker sees only fulfilment states
       (`confirmed`, `ready`, `shipped`, `delivered`, `failed`, `returned`,

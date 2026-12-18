@@ -8,6 +8,7 @@ describe("buildCsp", () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("form-action 'self'");
+    expect(csp).toContain("script-src-attr 'none'");
     expect(csp).toContain("upgrade-insecure-requests");
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
   });
@@ -26,6 +27,7 @@ describe("securityHeaders", () => {
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
       "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Permitted-Cross-Domain-Policies": "none",
     });
     expect(production["Strict-Transport-Security"]).toContain("max-age=");
     expect(securityHeaders(false)["Strict-Transport-Security"]).toBeUndefined();

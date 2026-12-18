@@ -46,6 +46,7 @@ export function buildCsp(nonce: string, isProduction: boolean): string {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    "script-src-attr 'none'",
     "manifest-src 'self'",
     ...(isProduction ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
@@ -61,6 +62,7 @@ export function securityHeaders(isProduction: boolean): Record<string, string> {
     "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
     "Cross-Origin-Resource-Policy": "same-origin",
     "X-DNS-Prefetch-Control": "off",
+    "X-Permitted-Cross-Domain-Policies": "none",
     ...(isProduction
       ? { "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload" }
       : {}),

@@ -386,11 +386,15 @@ describe.skipIf(!runIntegration)("staff authentication", () => {
     );
     expect(inviteResponse.status).toBe(200);
     const inviteBody = (await inviteResponse.json()) as {
-      data?: { inviteUrl?: string; token?: string };
+      data?: { inviteUrl?: string };
     };
-    expect(inviteBody.data?.inviteUrl).toContain("/admin/accept-invite?token=");
+    expect(inviteBody.data?.inviteUrl).toContain("/admin/accept-invite#token=");
+    const inviteToken = decodeURIComponent(
+      inviteBody.data?.inviteUrl?.split("#token=")[1] ?? "",
+    );
+    expect(inviteToken.length).toBeGreaterThanOrEqual(16);
     const accepted = await acceptInvitation({
-      token: inviteBody.data?.token ?? "",
+      token: inviteToken,
       name: "API Invited",
       password,
     });

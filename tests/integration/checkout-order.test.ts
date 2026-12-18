@@ -367,6 +367,45 @@ describe.skipIf(!runIntegration)("checkout order creation", () => {
     expect(ledgerRows[0]!.count).toBe(1);
   });
 
+  it("rejects reusing an idempotency key for a different order payload", async () => {
+    const key = newKey();
+    const input = {
+      ...orderInput({
+        key,
+        items: [{ variantId: ids.variantIdem, qty: 1 }],
+      }),
+      meta: { ip: null, userAgent: "vitest" },
+    };
+
+    const first = await createOrder(input);
+    expect(first.created).toBe(true);
+    const reservedBefore = await inventoryFor(ids.variantIdem);
+
+    await expect(
+      createOrder({
+        ...input,
+        customer: {
+          ...input.customer,
+          email: "someone-else@orders.test.local",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT", status: 409 });
+
+    await expect(
+      createOrder({
+        ...input,
+        items: [{ variantId: ids.variantIdem, qty: 2 }],
+      }),
+    ).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT", status: 409 });
+
+    expect(await inventoryFor(ids.variantIdem)).toEqual(reservedBefore);
+    const { rows } = await pool!.query<{ count: number }>(
+      `select count(*)::int as count from orders where idempotency_key = $1`,
+      [key],
+    );
+    expect(rows[0]!.count).toBe(1);
+  });
+
   it("handles two identical requests racing on one idempotency key", async () => {
     const key = newKey();
     const input = {

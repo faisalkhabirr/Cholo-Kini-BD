@@ -1,13 +1,23 @@
+import type { NextRequest } from "next/server";
 import { ImageResponse } from "next/og";
+import { enforceRateLimit } from "@/lib/rate-limit-http";
 import { formatBdt } from "@/lib/money";
 import { getPublicProductBySlug } from "@/modules/catalog/public";
 
 export const runtime = "nodejs";
 
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   context: { params: Promise<{ slug: string }> },
 ) {
+  const limited = enforceRateLimit(request, {
+    key: "product-og",
+    limit: 60,
+    windowMs: 60_000,
+    instance: "/api/og/product/:slug",
+  });
+  if (limited) return limited;
+
   const { slug } = await context.params;
   const product = await getPublicProductBySlug(slug);
 

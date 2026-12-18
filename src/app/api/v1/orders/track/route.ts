@@ -25,7 +25,7 @@ const bodySchema = z.object({
 });
 
 const IP_LIMIT = 10;
-const IP_WINDOW_MS = 10 * 60 * 1000;
+const IP_WINDOW_MS = 60 * 60 * 1000;
 const ORDER_LIMIT = 5;
 const ORDER_WINDOW_MS = 15 * 60 * 1000;
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PENDING_2FA_TTL_SECONDS,
   SESSION_COOKIE,
+  SESSION_IDLE_TIMEOUT_SECONDS,
   SESSION_TTL_SECONDS,
   sessionCookieOptions,
 } from "@/modules/auth/constants";
@@ -18,5 +19,7 @@ describe("session cookie", () => {
     expect(options.path).toBe("/");
     expect(options.maxAge).toBe(SESSION_TTL_SECONDS);
     expect(PENDING_2FA_TTL_SECONDS).toBeLessThan(SESSION_TTL_SECONDS);
+    expect(SESSION_IDLE_TIMEOUT_SECONDS).toBe(12 * 60 * 60);
+    expect(SESSION_IDLE_TIMEOUT_SECONDS).toBeLessThan(SESSION_TTL_SECONDS);
   });
 });

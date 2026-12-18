@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type AcceptResponse = {
   data?: {
@@ -13,13 +13,32 @@ type AcceptResponse = {
   detail?: string;
 };
 
-export function AcceptInviteForm({ token }: { token: string }) {
+export function AcceptInviteForm({ token: legacyToken = "" }: { token?: string }) {
+  const [token, setToken] = useState(legacyToken);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [result, setResult] = useState<AcceptResponse["data"] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // New invite links put the token in the fragment (#token=...) so it never
+  // reaches server logs or Referer headers. Read it, then scrub the address bar.
+  useEffect(() => {
+    let fromHash: string | null = null;
+    if (window.location.hash.startsWith("#token=")) {
+      try {
+        fromHash = decodeURIComponent(window.location.hash.slice("#token=".length));
+      } catch {
+        fromHash = null;
+      }
+    }
+    const resolved = fromHash || legacyToken;
+    if (resolved) setToken(resolved);
+    if (legacyToken || window.location.hash.includes("token=")) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [legacyToken]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

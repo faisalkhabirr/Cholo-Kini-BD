@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError, problem } from "@/lib/api-problem";
 import { enforceRateLimit } from "@/lib/rate-limit-http";
+import { rateLimit } from "@/lib/rate-limit";
 import {
   assertSameOrigin,
   getRequestMeta,
@@ -12,6 +13,7 @@ import {
   SESSION_TTL_SECONDS,
   sessionCookieOptions,
 } from "@/modules/auth/constants";
+import { hashToken } from "@/modules/auth/crypto";
 import { twoFactorVerifySchema } from "@/modules/auth/schemas";
 import { verifyTwoFactor } from "@/modules/auth/service";
 
@@ -35,6 +37,22 @@ export async function POST(request: NextRequest) {
         "No pending session was found.",
         "/api/v1/auth/2fa/verify",
       );
+    }
+
+    const tokenAttempt = rateLimit(`auth-2fa-token:${hashToken(token)}`, {
+      limit: 5,
+      windowMs: 15 * 60_000,
+    });
+    if (!tokenAttempt.ok) {
+      const response = problem(
+        429,
+        "RATE_LIMITED",
+        "Too many verification attempts",
+        "Please wait before trying again.",
+        "/api/v1/auth/2fa/verify",
+      );
+      response.headers.set("Retry-After", String(tokenAttempt.retryAfterSeconds));
+      return response;
     }
 
     const body = twoFactorVerifySchema.parse(await request.json());

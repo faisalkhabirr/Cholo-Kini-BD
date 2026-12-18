@@ -3,7 +3,11 @@ import QRCode from "qrcode";
 import { db } from "@/db";
 import { auditLog, sessions, staffInvitations, users } from "@/db/schema/index";
 import { recordAudit } from "@/modules/audit/service";
-import { PENDING_2FA_TTL_SECONDS, SESSION_TTL_SECONDS } from "./constants";
+import {
+  PENDING_2FA_TTL_SECONDS,
+  SESSION_IDLE_TIMEOUT_SECONDS,
+  SESSION_TTL_SECONDS,
+} from "./constants";
 import {
   decryptSecret,
   encryptSecret,
@@ -169,6 +173,17 @@ function normalizeEmail(email: string): string {
 }
 
 let mustChangeColumnCache: boolean | null = null;
+let dummyPasswordHash: Promise<string> | null = null;
+
+/** Burn comparable Argon2 work when the account does not exist/is inactive. */
+async function verifyDummyPassword(password: string): Promise<void> {
+  dummyPasswordHash ??= hashPassword("threecart-dummy-password-never-used");
+  try {
+    await verifyPassword(password, await dummyPasswordHash);
+  } catch {
+    // Timing equalisation only.
+  }
+}
 
 export async function hasMustChangePasswordColumn(): Promise<boolean> {
   if (mustChangeColumnCache === true) return true;
@@ -269,6 +284,7 @@ export async function login(input: {
   const user = await findUserByEmail(input.email);
 
   if (!user || user.status !== "ACTIVE") {
+    await verifyDummyPassword(input.password);
     return { kind: "invalid" };
   }
 
@@ -447,6 +463,8 @@ export async function verifyTwoFactor(input: {
 
 export async function getSessionUser(token: string): Promise<PublicUser | null> {
   const tokenHash = hashToken(token);
+  const now = new Date();
+  const idleCutoff = new Date(now.getTime() - SESSION_IDLE_TIMEOUT_SECONDS * 1000);
   const [row] = await db
     .select({
       id: users.id,
@@ -464,7 +482,8 @@ export async function getSessionUser(token: string): Promise<PublicUser | null> 
       and(
         eq(sessions.tokenHash, tokenHash),
         eq(sessions.twoFactorVerified, true),
-        gt(sessions.expiresAt, new Date()),
+        gt(sessions.expiresAt, now),
+        gt(sessions.lastUsedAt, idleCutoff),
         eq(users.status, "ACTIVE"),
         isNull(users.deletedAt),
       ),

@@ -1,11 +1,20 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { handleApiError, problem } from "@/lib/api-problem";
+import { enforceRateLimit } from "@/lib/rate-limit-http";
 import { getTokenFromRequest } from "@/modules/auth/guard";
 import { getSessionUser } from "@/modules/auth/service";
 
 export async function GET(request: NextRequest) {
   try {
+    const limited = enforceRateLimit(request, {
+      key: "auth-session",
+      limit: 120,
+      windowMs: 60_000,
+      instance: "/api/v1/auth/session",
+    });
+    if (limited) return limited;
+
     const token = getTokenFromRequest(request);
     if (!token) {
       return problem(

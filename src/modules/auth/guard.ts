@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { getClientIp, getUserAgent } from "@/lib/request-meta";
 import { rateLimit } from "@/lib/rate-limit";
 import { SESSION_COOKIE } from "./constants";
 import { AuthError } from "./errors";
@@ -110,10 +111,8 @@ export function getRequestMeta(request: NextRequest): {
   ip: string | null;
   userAgent: string | null;
 } {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() ?? request.headers.get("x-real-ip");
   return {
-    ip: ip || null,
-    userAgent: request.headers.get("user-agent"),
+    ip: getClientIp(request),
+    userAgent: getUserAgent(request),
   };
 }

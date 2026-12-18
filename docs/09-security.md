@@ -19,9 +19,9 @@ Assumptions: single tenant; staff trusted but least-privilege; customers untrust
 - Staff-only; no public signup; storefront has no staff-login link and `/admin` is `noindex`.
 - Direct Owner-created staff receive a one-time temporary password (shown once, never emailed/logged), `must_change_password=true`, and must change password then enroll TOTP before any admin page or API works.
 - `must_change_password` is enforced server-side in `requireRequestUser`/`requireRequestPermission` (403 `PASSWORD_CHANGE_REQUIRED`), not only by redirect; only change-password and logout are allowed while set.
-- Invitations: random 32-byte token, hashed, single-use, 48h expiry.
+- Invitations: random 32-byte token, hashed, single-use, 48h expiry; the token is carried in the link fragment (`#token=…`), read client-side and stripped from the address bar, so it never reaches server logs or Referer headers.
 - Password: minimum 12 chars, passphrases allowed, no forced composition/rotation, breached-password check optional.
-- Hash: **argon2id** (memory ≥64MB, iterations ≥3, parallelism 1; benchmark on VPS).
+- Hash: **argon2id** (OWASP minimum profile: 19 MiB memory, 2 iterations, parallelism 1; recalibrate on a larger VPS if desired).
 - TOTP 2FA for Owner/Manager; optional for Moderator/Worker with strong recommendation.
 - Recovery codes: 10, hashed, single-use; regenerating invalidates old.
 - DB sessions: random token in `__Host-tc_session` cookie (production); only SHA-256 hash stored.
@@ -199,6 +199,15 @@ Start report-only, fix violations, enforce. Admin: noindex/nofollow.
 - Security alerts: repeated login failures, 403/429 spikes, unusual exports, failed webhook signatures.
 - Incident: detect → contain/revoke/rotate → assess → eradicate → recover → notify → postmortem.
 - Keep provider/lawyer contacts offline.
+
+**PerfectV1 security audit hardening (2026-12-18):**
+- Invitations moved to URL fragments; the invite API no longer returns a duplicate `token` field.
+- Idempotency keys are bound to the original order payload (customer, address, note, shipping, items); a mismatched reuse returns 409 `IDEMPOTENCY_CONFLICT` without exposing the order or re-issuing its tracking cookie.
+- Client IP resolution prefers `cf-connecting-ip` / `x-real-ip` and only falls back to the right-most valid `x-forwarded-for` entry; auth/admin audit metadata shares this helper and sanitises User-Agent values.
+- Added limits for 2FA setup/enable, per-pending-session 2FA verification (5/15 min), session lookup, product detail/availability, OG images and uploads (30/h). Login runs a dummy Argon2 verify for missing/inactive accounts.
+- Middleware rejects API request bodies over 1 MiB (uploads excepted), adds `Cache-Control: private, no-store, max-age=0` for sensitive APIs (`/admin/events` keeps SSE headers), plus `script-src-attr 'none'` and `X-Permitted-Cross-Domain-Policies: none`.
+- Image upload route caps body size at 10 × 8 MB + overhead and rejects more than 10 files before parsing buffers.
+- Sessions now expire after 12 hours idle (7-day absolute cap); `pnpm audit --prod` is clean and production containers are non-root.
 
 **WP15 local status (2026-11-26):** nonce CSP and security headers enforced; CSRF origin/fetch-site check unit-tested; login/2FA/invite/quote/search/products/admin limits added; upload tests retained; local DB bound to 127.0.0.1; secrets scan clean; `pnpm audit --prod` clean after PostCSS override. Nonce CSP forced dynamic rendering; WP16 added data caching and retained the strict CSP. Browser CSP console, ZAP, Cloudflare origin lock, production SSH/backups, and monitoring remain staging/launch checks.
 

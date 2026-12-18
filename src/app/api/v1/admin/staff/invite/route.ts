@@ -20,10 +20,12 @@ export async function POST(request: NextRequest) {
       actor: user,
     });
 
+    // The token travels in the URL fragment so it is never sent to servers,
+    // proxies or logs; the accept page reads it and strips it from history.
+    const inviteUrl = `${env.APP_URL}/admin/accept-invite#token=${encodeURIComponent(invitation.token)}`;
     return NextResponse.json({
       data: {
-        inviteUrl: `${env.APP_URL}/admin/accept-invite?token=${invitation.token}`,
-        token: invitation.token,
+        inviteUrl,
         expiresAt: invitation.expiresAt,
       },
     });
