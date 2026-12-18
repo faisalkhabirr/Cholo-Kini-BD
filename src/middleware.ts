@@ -59,9 +59,16 @@ export function middleware(request: NextRequest) {
     Number.isFinite(contentLength) &&
     contentLength > MAX_JSON_BODY_BYTES
   ) {
+    const proto =
+      request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+      (request.nextUrl.hostname === "localhost" ? "http" : "https");
+    const host =
+      request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+      request.headers.get("host") ||
+      request.nextUrl.host;
     return NextResponse.json(
       {
-        type: `${request.nextUrl.origin}/problems/payload_too_large`,
+        type: `${proto}://${host}/problems/payload_too_large`,
         title: "PAYLOAD_TOO_LARGE",
         status: 413,
         detail: "Request body is too large.",

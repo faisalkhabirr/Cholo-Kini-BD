@@ -32,7 +32,7 @@ describe("security middleware", () => {
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
-  it("rejects oversized API request bodies early, except image uploads", () => {
+  it("rejects oversized API request bodies early, except image uploads", async () => {
     const bigJson = new NextRequest("https://threecartbd.shop/api/v1/checkout/order", {
       method: "POST",
       headers: { "content-length": String(2 * 1024 * 1024), "content-type": "application/json" },
@@ -40,6 +40,9 @@ describe("security middleware", () => {
     const blocked = middleware(bigJson);
     expect(blocked.status).toBe(413);
     expect(blocked.headers.get("content-type")).toBe("application/problem+json");
+    expect((await blocked.json()).type).toBe(
+      "https://threecartbd.shop/problems/payload_too_large",
+    );
 
     const upload = new NextRequest(
       "https://threecartbd.shop/api/v1/admin/products/abc/images",
