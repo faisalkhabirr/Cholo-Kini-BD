@@ -1,11 +1,11 @@
 # Production launch runbook (WP21)
 
-Status: **production not started.** Staging is live; production has no Coolify
-application, no database, and no domain cutover yet. Staging itself is now
-Cloudflare-only: the origin firewall allows Cloudflare ranges on 80/443 and
-drops the Coolify/admin ports. The backup host install is complete except the
-R2 bucket/token and the external monitors. This is the order of operations,
-the go/no-go gate, and the first 14 days.
+Status: **completed 2026-12-13** (see the completion record in
+`docs/ops/threecart-migration.md` §0). Production runs at
+`https://threecartbd.shop` on its own database; staging runs at
+`https://staging.threecartbd.shop`. This file remains the reproducible
+procedure, rollback reference, and hypercare checklist. For an active incident
+start at `docs/ops/recovery-map.md`.
 
 Owner: the business owner. Everything marked **[you]** needs a dashboard or a
 credential; everything else can be run from the repository.

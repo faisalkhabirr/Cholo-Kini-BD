@@ -1,15 +1,17 @@
 # Monitoring and alerts
 
-Status (2026-12-08): the healthchecks.io backup check is configured and pings
-after a verified upload; the first real run and a 9 s restore from R2 passed
-(`docs/ops/backups.md`). UptimeRobot checks are not created yet. Sentry is wired
-(ADR-0011) but has no project or DSN, so the SDK stays disabled; `/api/health`
-reports `"sentry":"disabled"` until `SENTRY_DSN` is set.
+Status (updated 2026-12-19): the healthchecks.io backup check is configured and
+pings after a verified upload; restore drills and the production restore drill
+passed (`docs/ops/backups.md`). Production `/api/health` reported
+`"sentry":"configured"` at cutover on 2026-12-13
+(`docs/ops/threecart-migration.md`); verify alert routing in Sentry. UptimeRobot
+checks are not created yet and remain owner-side.
 
 ## UptimeRobot
 
-Create these monitors against staging first, then production after WP21. All
-of them use a 5-minute interval and alert after two consecutive failures.
+Create these monitors for staging and production. All of them use a 5-minute
+interval and alert after two consecutive failures. As of 2026-12-19 these
+monitors are still listed as not created (owner-side).
 
 | Monitor | URL | Type | Pass condition |
 |---|---|---|---|
@@ -43,8 +45,9 @@ minutes apart is not; deploys take 5–8 minutes.
 
 ## Sentry
 
-Wired in the repository (ADR-0011), **not yet connected to a project**: no DSN
-is set anywhere, so the SDK is never initialized. Server-side only — no browser
+Wired in the repository (ADR-0011). Production reported
+`"sentry":"configured"` at cutover on 2026-12-13; confirm the project, DSN, and
+alert rules are active for both environments. Server-side only — no browser
 SDK, no session replay, no tracing.
 
 What is in place:

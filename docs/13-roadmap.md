@@ -1,6 +1,14 @@
 # 13. Roadmap, purchase timing, and quality gates
 
-**Status:** WP0–WP17 complete locally. WP18 staging is live at `https://staging.threecartbd.shop`, built by Coolify and deployed by CI after the gate passes; acceptance record: `docs/perf/wp18-staging.md`. Open in WP18: admin browser checks. WP19 backups are live on the staging VPS (private R2 bucket, bucket-scoped token, rclone, healthchecks ping, first real upload, 9 s restore drill from R2); the Sentry DSN and UptimeRobot monitors remain owner-side. WP20 UAT pack is ready to run.
+**Status (updated 2026-12-19):** ThreeCart cutover completed 2026-12-13 —
+production is live at `https://threecartbd.shop` and staging at
+`https://staging.threecartbd.shop`, both deployed by Coolify with nightly
+encrypted R2 backups and a passed production restore drill
+(`docs/ops/threecart-migration.md`, `docs/ops/backups.md`). For incidents start
+at `docs/ops/recovery-map.md`. Owner-side open items: UptimeRobot monitors,
+two offline copies of the age private key, verified record of production
+secrets, and the WP20 UAT sign-off. Historical WP notes remain in §7 and the
+linked perf/ops docs.
 **Working brand:** ThreeCart.
 **Domain:** `threecartbd.shop` (verify availability, renewal price, and company ownership before buying).
 **Hosting:** ExonHost BDIX-VPS 4 — 8 GB RAM / 4 CPU / 150 GB NVMe / 3 TB — ৳2,800/month, monthly billing. **No remote backup**; R2 backups are mandatory.

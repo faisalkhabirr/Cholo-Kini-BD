@@ -13,8 +13,10 @@ WP0 creates the minimum guardrails so the first code is not built on assumptions
 
 The detailed documents below are created. Each work package updates the relevant document when behavior changes; do not let docs drift from code.
 
-WP18's container build and Coolify staging stack are implemented locally. The
-Coolify rollout is pending; follow `16-production-guide.md`.
+Production and staging are live (`https://threecartbd.shop`,
+`https://staging.threecartbd.shop`) after the 2026-12-13 ThreeCart cutover.
+For incidents start at `ops/recovery-map.md`; cutover evidence is in
+`ops/threecart-migration.md`.
 
 | File | Contents | Relevant phase |
 |---|---|---|
@@ -39,6 +41,7 @@ Coolify rollout is pending; follow `16-production-guide.md`.
 | `ops/launch-runbook.md` | Production cutover, Cloudflare settings, go/no-go gate, hypercare | WP21 |
 | `ops/owner-recovery.md` | VPS break-glass recovery for an Owner's password or 2FA (and staff reset runbook) | WP21+ |
 | `ops/threecart-migration.md` | Brand/domain cutover: DNS records, staging rename, production launch, redirects, rollback | WP21 |
+| `ops/recovery-map.md` | One-page incident/recovery map: names, paths, secret locations (no values), restore and rebuild quick steps | WP21+ |
 | `uat/wp20-uat.md` | Staff UAT pack: 20-order matrix, stock assertions, role/mobile/report checks, sign-off | WP20 |
 | `15-structure-agents.md` | Folder structure, module boundaries, AI workflow | WP1+ |
 | `16-production-guide.md` | Staging/Coolify build, deploy, migration, noindex, smoke, rollback runbook | WP18–WP21 |

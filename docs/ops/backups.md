@@ -38,7 +38,7 @@ Installed state (2026-12-13):
 | age keypair | public key in both env files; private key held offline at `~/.config/cholokini/age.key` on the owner's machine (verified to match the recipient on 2026-12-13) |
 | `/etc/cholokini/backup.env` | root-owned, mode `0600`; one `BACKUP_PING_URL`; staging database `postgres` |
 | `/etc/cholokini/backup-prod.env` | root-owned, mode `0600`; production database `threecart`; prefix `db/prod` |
-| `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` and `threecart-backup.timer` enabled and started |
+| `/opt/cholokini` scripts and units | installed; `cholokini-backup.timer` and `threecart-backup.timer` enabled and started. Reference unit files for both live in `deploy/systemd/` |
 | `/etc/cholokini/rclone.conf` | present, root-owned, mode `0600` |
 | `cholokini-backups` bucket | private; bucket-scoped token with Object Read & Write |
 | `BACKUP_PING_URL` | configured for staging; production uses its own heartbeat file |

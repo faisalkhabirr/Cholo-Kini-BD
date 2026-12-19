@@ -1,0 +1,13 @@
+[Unit]
+Description=Nightly ThreeCart production PostgreSQL backup
+Documentation=file:/opt/cholokini/docs/ops/backups.md
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Dhaka
+RandomizedDelaySec=15min
+AccuracySec=1min
+Persistent=true
+Unit=threecart-backup.service
+
+[Install]
+WantedBy=timers.target
