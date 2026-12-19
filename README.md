@@ -4,7 +4,7 @@ ThreeCart is a mobile-first e-commerce storefront and staff admin portal for an 
 
 - **Production:** https://threecartbd.shop
 - **Staging:** https://staging.threecartbd.shop
-- **Repository:** https://github.com/faisalkhabirr/threecart
+- **Repository:** https://github.com/faisalkhabirr/Three-Cart-BD
 
 ## How it works
 
